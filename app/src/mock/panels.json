@@ -1,0 +1,195 @@
+﻿{
+  "network": {
+    "description": "Simulated distribution network",
+    "rows": [
+      [
+        "Reservoir",
+        "1"
+      ],
+      [
+        "Branches",
+        "3"
+      ],
+      [
+        "Demand junctions",
+        "12"
+      ],
+      [
+        "Pipes",
+        "12"
+      ]
+    ],
+    "actions": [
+      "Check connectivity",
+      "Run healthy twin"
+    ]
+  },
+  "monitor": {
+    "description": "Observed and expected readings",
+    "rows": [
+      [
+        "Q0 inlet",
+        "12.5 L/s"
+      ],
+      [
+        "P1 head",
+        "28.4 m"
+      ],
+      [
+        "P2 head",
+        "Offline"
+      ],
+      [
+        "P3 head",
+        "26.3 m"
+      ]
+    ],
+    "actions": [
+      "Link CSV",
+      "Connect ESP32",
+      "Connect MQTT"
+    ]
+  },
+  "detection": {
+    "description": "Review needed · Excess flow may reflect a refill or an unusual withdrawal.",
+    "rows": [
+      [
+        "Excess flow",
+        "+0.8 L/s"
+      ],
+      [
+        "P1 deficit",
+        "2.0 m"
+      ],
+      [
+        "Persistence",
+        "2 of 3 samples"
+      ]
+    ],
+    "actions": [
+      "Configure thresholds"
+    ]
+  },
+  "location": {
+    "description": "Weak evidence · Both branches fit within the assumed noise range.",
+    "rows": [
+      [
+        "First · Zone B",
+        "0.35 m"
+      ],
+      [
+        "Alternative · Zone A",
+        "0.41 m"
+      ]
+    ],
+    "actions": [
+      "Save prediction",
+      "Reveal event"
+    ]
+  },
+  "impact": {
+    "description": "Unexplained flow over a simulated 30-minute window.",
+    "rows": [
+      [
+        "Estimated volume",
+        "900 L"
+      ],
+      [
+        "Affected nodes",
+        "4"
+      ],
+      [
+        "Service head",
+        "12 m"
+      ],
+      [
+        "Missing intervals",
+        "Unknown"
+      ]
+    ],
+    "actions": [
+      "View node estimates"
+    ]
+  },
+  "queue": {
+    "description": "Independent incidents · 30 minutes each. Score weights volume at 60% and service impact at 40%.",
+    "rows": [
+      [
+        "B · 900 L · 4 nodes",
+        "85 points"
+      ],
+      [
+        "A · 1200 L · 1 node",
+        "70 points"
+      ],
+      [
+        "C · 600 L · 2 nodes",
+        "50 points"
+      ]
+    ],
+    "actions": [
+      "Review incomplete cases"
+    ]
+  },
+  "scenario": {
+    "description": "Private simulator setup · Keep answers separate from operator inputs.",
+    "rows": [
+      [
+        "Run",
+        "r17"
+      ],
+      [
+        "Supply",
+        "Tank refill"
+      ],
+      [
+        "Leak profile",
+        "Gradual"
+      ],
+      [
+        "Injection",
+        "Unmonitored node"
+      ],
+      [
+        "Reference",
+        "Healthy twin"
+      ]
+    ],
+    "actions": [
+      "Generate run",
+      "Export signatures"
+    ]
+  },
+  "evaluation": {
+    "description": "12 blind runs · Normal, refill, gradual, sudden and offline cases.",
+    "rows": [
+      [
+        "Combined vs flow only",
+        "Pending"
+      ],
+      [
+        "Hits / false alarms",
+        "— / —"
+      ],
+      [
+        "First zone correct",
+        "— / 6"
+      ],
+      [
+        "Median delay",
+        "— min"
+      ],
+      [
+        "Volume MAE",
+        "— L"
+      ],
+      [
+        "Top priority match",
+        "—"
+      ]
+    ],
+    "actions": [
+      "Compare results"
+    ]
+  }
+}

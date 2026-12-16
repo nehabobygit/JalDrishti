@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.inspect/
+.env*
+!.env.example
+*.log
+truth.csv
+__pycache__/
