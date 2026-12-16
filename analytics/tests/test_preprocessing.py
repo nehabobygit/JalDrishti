@@ -55,10 +55,11 @@ class TestBwssbPreprocessing(unittest.TestCase):
     def test_no_absolute_local_paths_in_outputs(self) -> None:
         self.assertEqual(self.summary_json["metadata"]["raw_dir"], "data/raw")
         self.assertEqual(self.summary_json["metadata"]["processed_dir"], "data/processed")
-        abs_path_pattern = re.compile(r"([A-Za-z]:[/\\]|/Users/|/home/|\\\\)")
+        abs_path_pattern = re.compile(r"(?<![A-Za-z0-9+.-])[A-Za-z]:[/\\]|/Users/|/home/|\\\\")
         for out_file in PROCESSED_DIR.iterdir():
             if out_file.is_file():
                 content = out_file.read_text(encoding="utf-8")
+                self.assertNotIn(str(REPO_ROOT), content)
                 self.assertIsNone(
                     abs_path_pattern.search(content),
                     msg=f"Absolute path found in {out_file.name}",
