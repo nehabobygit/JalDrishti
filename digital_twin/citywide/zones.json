@@ -1,0 +1,26 @@
+{
+  "boundary_relation": 7902476,
+  "elevation_zoom": 11,
+  "satellite_offset_km": 1.65,
+  "maximum_snap_m": 2500,
+  "assumed_residents_per_zone": 1200,
+  "local_pipe_diameter_m": 0.125,
+  "local_loop_diameter_m": 0.100,
+  "interzone_link_diameter_m": 0.035,
+  "reservoir_feed_length_m": 60,
+  "reservoir_feed_diameter_m": 0.160,
+  "reservoir_head_above_highest_zone_ground_m": 32,
+  "roughness_hw": 130,
+  "leak_reference_pressure_m": 30,
+  "zones": {
+    "CTR": {"name": "Central / Shivajinagar", "anchor": [77.603, 12.986]},
+    "N": {"name": "North / Yelahanka", "anchor": [77.598, 13.099]},
+    "NE": {"name": "Northeast / Thanisandra", "anchor": [77.632, 13.060]},
+    "E": {"name": "East / Whitefield", "anchor": [77.741, 12.976]},
+    "SE": {"name": "Southeast / Bellandur–Sarjapur Road", "anchor": [77.677, 12.919]},
+    "S": {"name": "South / JP Nagar", "anchor": [77.580, 12.900]},
+    "SW": {"name": "Southwest / Kengeri", "anchor": [77.484, 12.920]},
+    "W": {"name": "West / Nagarbhavi", "anchor": [77.515, 12.962]},
+    "NW": {"name": "Northwest / Dasarahalli", "anchor": [77.513, 13.047]}
+  }
+}

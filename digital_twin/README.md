@@ -1,5 +1,7 @@
 # JalDrishti digital twin
 
+The [Bengaluru citywide twin](citywide/README.md) runs separately from this Kengeri model and can export the same Q0/P1–P3 replay format for a selected city zone.
+
 This package generates the Member 2 data handoff for the simulated Kengeri network. It uses the existing OpenStreetMap-derived basemap and map coordinates, samples approximate ground elevations from the bundled terrain image, and models the illustrated assets with NetworkX, WNTR, and EPANET 2.2.
 
 ## Install once

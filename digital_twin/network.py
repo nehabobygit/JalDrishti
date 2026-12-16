@@ -28,6 +28,14 @@ class Network:
         return self.sensors["Q0"]["node_id"]
 
     @property
+    def reservoir_ids(self):
+        return (self.source_id,)
+
+    @property
+    def inlet_pipe_ids(self):
+        return self.sensors["Q0"]["pipe_ids"]
+
+    @property
     def zones(self):
         return tuple(self.site["paths"])
 

@@ -45,8 +45,9 @@ def make_model(network, scenario, step=None):
     model.options.time.hydraulic_timestep = STEP_SECONDS
     model.options.time.report_timestep = STEP_SECONDS
     model.options.time.pattern_timestep = STEP_SECONDS
-    source = network.graph.nodes[network.source_id]
-    model.add_reservoir(network.source_id, base_head=source["source_head_m"], coordinates=tuple(source["at"]))
+    for reservoir in network.reservoir_ids:
+        source = network.graph.nodes[reservoir]
+        model.add_reservoir(reservoir, base_head=source["source_head_m"], coordinates=tuple(source["at"]))
 
     for name in network.junctions:
         node = network.graph.nodes[name]
@@ -69,7 +70,8 @@ def make_model(network, scenario, step=None):
 
     for start, end, pipe in network.graph.edges(data=True):
         model.add_pipe(pipe["pipe_id"], start, end, length=pipe["length_m"],
-                       diameter=pipe["diameter_m"], roughness=pipe["roughness_hw"])
+                       diameter=pipe["diameter_m"], roughness=pipe["roughness_hw"],
+                       check_valve=pipe.get("check_valve", False))
 
     if step is not None and (area := scenario.leak_area(step)) > 0:
         model.get_node(scenario.leak_node).add_leak(
@@ -85,7 +87,7 @@ def read_snapshot(network, results, seconds):
     pipe_flows = results.link["flowrate"].loc[seconds] * 1000
     leak = results.node.get("leak_demand")
     leak_lps = {} if leak is None else (leak.loc[seconds, junctions] * 1000).to_dict()
-    inflow = sum(float(pipe_flows[pipe]) for pipe in network.sensors["Q0"]["pipe_ids"])
+    inflow = sum(float(pipe_flows[pipe]) for pipe in network.inlet_pipe_ids)
     snapshot = Snapshot(inflow, pressure.to_dict(), pipe_flows.to_dict(), delivery.to_dict(), leak_lps)
     if not all(isfinite(value) for values in (
         [inflow], snapshot.pressure_m.values(), snapshot.pipe_flow_lps.values(),
@@ -97,16 +99,17 @@ def read_snapshot(network, results, seconds):
     return snapshot
 
 
-def simulate(network, scenario):
+def simulate(network, scenario, *, state_cache=None, solver_options=None):
     """Solve 13 independent steady states in a piecewise-constant, storage-free system."""
     snapshots = []
-    solved = {}
+    solved = {} if state_cache is None else state_cache
     for step in STEPS:
         area = scenario.leak_area(step)
-        state = (area, *(scenario.demand_multiplier(zone, step) for zone in network.zones))
+        state = (scenario.leak_node if area else None, area,
+                 *(scenario.demand_multiplier(zone, step) for zone in network.zones))
         if state not in solved:
             model = make_model(network, scenario, step)
-            results = wntr.sim.WNTRSimulator(model).run_sim(convergence_error=True)
+            results = wntr.sim.WNTRSimulator(model).run_sim(convergence_error=True, solver_options=solver_options)
             snapshot = read_snapshot(network, results, seconds=0)
             if area > 0 and snapshot.leak_lps.get(scenario.leak_node, 0.0) <= 0:
                 raise ValueError(f"The active leak at {scenario.leak_node} produced no discharge at step {step}")

@@ -1,0 +1,32 @@
+{
+  "note": "Different simulated service footprints and source-head assumptions. Flow ratios express model scale.",
+  "kengeri_bundle": "bundle-69722e85118a",
+  "kengeri": {
+    "zones": 3,
+    "reservoirs": 1,
+    "junctions": 12,
+    "pipelines": 12,
+    "sensors": 4,
+    "normal_inlet_lps": 2.276815,
+    "minimum_healthy_pressure_m": 38.996195124534665,
+    "epanet_max_pressure_difference_m": 4.035240954181063e-05
+  },
+  "citywide": {
+    "zones": 9,
+    "reservoirs": 9,
+    "junctions": 45,
+    "pipelines": 65,
+    "sensors": 36,
+    "pressure_sensors": 27,
+    "flow_sensors": 9,
+    "normal_inlet_lps": 10.245667082119773,
+    "pipeline_types": {
+      "local": 36,
+      "interzone": 11,
+      "local_loop": 9,
+      "feed": 9
+    },
+    "minimum_healthy_pressure_m": 31.964905999259145,
+    "epanet_max_pressure_difference_m": 4.498648411299655e-05
+  }
+}

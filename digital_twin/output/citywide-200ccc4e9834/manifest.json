@@ -1,0 +1,564 @@
+{
+  "bundle": "citywide-200ccc4e9834",
+  "schema_version": 1,
+  "scope": "bengaluru_citywide_representative",
+  "simulated": true,
+  "boundary_osm_relation": 7902476,
+  "sample_seconds": 300,
+  "steps": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "stats": {
+    "zones": 9,
+    "reservoirs": 9,
+    "junctions": 45,
+    "pipelines": 65,
+    "sensors": 36,
+    "pressure_sensors": 27,
+    "flow_sensors": 9,
+    "normal_inlet_lps": 10.245667082119773,
+    "pipeline_types": {
+      "local": 36,
+      "interzone": 11,
+      "local_loop": 9,
+      "feed": 9
+    }
+  },
+  "sensors": {
+    "BLR-CTR-Q0": {
+      "node_id": "BLR-CTR-R",
+      "pipe_id": "BLR-CTR-FEED",
+      "legacy_id": "Q0",
+      "zone": "CTR",
+      "kind": "flow",
+      "unit": "L/s",
+      "at": [
+        77.6031395,
+        12.9850638
+      ]
+    },
+    "BLR-CTR-P1": {
+      "node_id": "BLR-CTR-J0",
+      "pipe_id": "",
+      "legacy_id": "P1",
+      "zone": "CTR",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.6031395,
+        12.9850638
+      ]
+    },
+    "BLR-CTR-P2": {
+      "node_id": "BLR-CTR-J1",
+      "pipe_id": "",
+      "legacy_id": "P2",
+      "zone": "CTR",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.6024395,
+        13.0014605
+      ]
+    },
+    "BLR-CTR-P3": {
+      "node_id": "BLR-CTR-J3",
+      "pipe_id": "",
+      "legacy_id": "P3",
+      "zone": "CTR",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.6037113,
+        12.9703682
+      ]
+    },
+    "BLR-N-Q0": {
+      "node_id": "BLR-N-R",
+      "pipe_id": "BLR-N-FEED",
+      "legacy_id": "Q0",
+      "zone": "N",
+      "kind": "flow",
+      "unit": "L/s",
+      "at": [
+        77.5978761,
+        13.0987241
+      ]
+    },
+    "BLR-N-P1": {
+      "node_id": "BLR-N-J0",
+      "pipe_id": "",
+      "legacy_id": "P1",
+      "zone": "N",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5978761,
+        13.0987241
+      ]
+    },
+    "BLR-N-P2": {
+      "node_id": "BLR-N-J1",
+      "pipe_id": "",
+      "legacy_id": "P2",
+      "zone": "N",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.6040023,
+        13.1104941
+      ]
+    },
+    "BLR-N-P3": {
+      "node_id": "BLR-N-J3",
+      "pipe_id": "",
+      "legacy_id": "P3",
+      "zone": "N",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5947979,
+        13.0855748
+      ]
+    },
+    "BLR-NE-Q0": {
+      "node_id": "BLR-NE-R",
+      "pipe_id": "BLR-NE-FEED",
+      "legacy_id": "Q0",
+      "zone": "NE",
+      "kind": "flow",
+      "unit": "L/s",
+      "at": [
+        77.6328307,
+        13.0598988
+      ]
+    },
+    "BLR-NE-P1": {
+      "node_id": "BLR-NE-J0",
+      "pipe_id": "",
+      "legacy_id": "P1",
+      "zone": "NE",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.6328307,
+        13.0598988
+      ]
+    },
+    "BLR-NE-P2": {
+      "node_id": "BLR-NE-J1",
+      "pipe_id": "",
+      "legacy_id": "P2",
+      "zone": "NE",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.63369,
+        13.0748721
+      ]
+    },
+    "BLR-NE-P3": {
+      "node_id": "BLR-NE-J3",
+      "pipe_id": "",
+      "legacy_id": "P3",
+      "zone": "NE",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.6284315,
+        13.0470472
+      ]
+    },
+    "BLR-E-Q0": {
+      "node_id": "BLR-E-R",
+      "pipe_id": "BLR-E-FEED",
+      "legacy_id": "Q0",
+      "zone": "E",
+      "kind": "flow",
+      "unit": "L/s",
+      "at": [
+        77.7413357,
+        12.9760344
+      ]
+    },
+    "BLR-E-P1": {
+      "node_id": "BLR-E-J0",
+      "pipe_id": "",
+      "legacy_id": "P1",
+      "zone": "E",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.7413357,
+        12.9760344
+      ]
+    },
+    "BLR-E-P2": {
+      "node_id": "BLR-E-J1",
+      "pipe_id": "",
+      "legacy_id": "P2",
+      "zone": "E",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.7402737,
+        12.9876124
+      ]
+    },
+    "BLR-E-P3": {
+      "node_id": "BLR-E-J3",
+      "pipe_id": "",
+      "legacy_id": "P3",
+      "zone": "E",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.7421095,
+        12.9610668
+      ]
+    },
+    "BLR-SE-Q0": {
+      "node_id": "BLR-SE-R",
+      "pipe_id": "BLR-SE-FEED",
+      "legacy_id": "Q0",
+      "zone": "SE",
+      "kind": "flow",
+      "unit": "L/s",
+      "at": [
+        77.6755627,
+        12.9225934
+      ]
+    },
+    "BLR-SE-P1": {
+      "node_id": "BLR-SE-J0",
+      "pipe_id": "",
+      "legacy_id": "P1",
+      "zone": "SE",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.6755627,
+        12.9225934
+      ]
+    },
+    "BLR-SE-P2": {
+      "node_id": "BLR-SE-J1",
+      "pipe_id": "",
+      "legacy_id": "P2",
+      "zone": "SE",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.6769185,
+        12.9341531
+      ]
+    },
+    "BLR-SE-P3": {
+      "node_id": "BLR-SE-J3",
+      "pipe_id": "",
+      "legacy_id": "P3",
+      "zone": "SE",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.675938,
+        12.9040878
+      ]
+    },
+    "BLR-S-Q0": {
+      "node_id": "BLR-S-R",
+      "pipe_id": "BLR-S-FEED",
+      "legacy_id": "Q0",
+      "zone": "S",
+      "kind": "flow",
+      "unit": "L/s",
+      "at": [
+        77.5817101,
+        12.900021
+      ]
+    },
+    "BLR-S-P1": {
+      "node_id": "BLR-S-J0",
+      "pipe_id": "",
+      "legacy_id": "P1",
+      "zone": "S",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5817101,
+        12.900021
+      ]
+    },
+    "BLR-S-P2": {
+      "node_id": "BLR-S-J1",
+      "pipe_id": "",
+      "legacy_id": "P2",
+      "zone": "S",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5792486,
+        12.9154515
+      ]
+    },
+    "BLR-S-P3": {
+      "node_id": "BLR-S-J3",
+      "pipe_id": "",
+      "legacy_id": "P3",
+      "zone": "S",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5796477,
+        12.8856581
+      ]
+    },
+    "BLR-SW-Q0": {
+      "node_id": "BLR-SW-R",
+      "pipe_id": "BLR-SW-FEED",
+      "legacy_id": "Q0",
+      "zone": "SW",
+      "kind": "flow",
+      "unit": "L/s",
+      "at": [
+        77.4836062,
+        12.9200242
+      ]
+    },
+    "BLR-SW-P1": {
+      "node_id": "BLR-SW-J0",
+      "pipe_id": "",
+      "legacy_id": "P1",
+      "zone": "SW",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.4836062,
+        12.9200242
+      ]
+    },
+    "BLR-SW-P2": {
+      "node_id": "BLR-SW-J1",
+      "pipe_id": "",
+      "legacy_id": "P2",
+      "zone": "SW",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.484029,
+        12.9342816
+      ]
+    },
+    "BLR-SW-P3": {
+      "node_id": "BLR-SW-J3",
+      "pipe_id": "",
+      "legacy_id": "P3",
+      "zone": "SW",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.4826156,
+        12.9049028
+      ]
+    },
+    "BLR-W-Q0": {
+      "node_id": "BLR-W-R",
+      "pipe_id": "BLR-W-FEED",
+      "legacy_id": "Q0",
+      "zone": "W",
+      "kind": "flow",
+      "unit": "L/s",
+      "at": [
+        77.5151453,
+        12.963626
+      ]
+    },
+    "BLR-W-P1": {
+      "node_id": "BLR-W-J0",
+      "pipe_id": "",
+      "legacy_id": "P1",
+      "zone": "W",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5151453,
+        12.963626
+      ]
+    },
+    "BLR-W-P2": {
+      "node_id": "BLR-W-J1",
+      "pipe_id": "",
+      "legacy_id": "P2",
+      "zone": "W",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5146123,
+        12.9771155
+      ]
+    },
+    "BLR-W-P3": {
+      "node_id": "BLR-W-J3",
+      "pipe_id": "",
+      "legacy_id": "P3",
+      "zone": "W",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.513944,
+        12.9498886
+      ]
+    },
+    "BLR-NW-Q0": {
+      "node_id": "BLR-NW-R",
+      "pipe_id": "BLR-NW-FEED",
+      "legacy_id": "Q0",
+      "zone": "NW",
+      "kind": "flow",
+      "unit": "L/s",
+      "at": [
+        77.5140459,
+        13.0465444
+      ]
+    },
+    "BLR-NW-P1": {
+      "node_id": "BLR-NW-J0",
+      "pipe_id": "",
+      "legacy_id": "P1",
+      "zone": "NW",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5140459,
+        13.0465444
+      ]
+    },
+    "BLR-NW-P2": {
+      "node_id": "BLR-NW-J1",
+      "pipe_id": "",
+      "legacy_id": "P2",
+      "zone": "NW",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5139338,
+        13.0612257
+      ]
+    },
+    "BLR-NW-P3": {
+      "node_id": "BLR-NW-J3",
+      "pipe_id": "",
+      "legacy_id": "P3",
+      "zone": "NW",
+      "kind": "pressure",
+      "unit": "m",
+      "at": [
+        77.5128727,
+        13.0317395
+      ]
+    }
+  },
+  "zones": {
+    "CTR": {
+      "name": "Central / Shivajinagar",
+      "anchor": [
+        77.603,
+        12.986
+      ]
+    },
+    "N": {
+      "name": "North / Yelahanka",
+      "anchor": [
+        77.598,
+        13.099
+      ]
+    },
+    "NE": {
+      "name": "Northeast / Thanisandra",
+      "anchor": [
+        77.632,
+        13.06
+      ]
+    },
+    "E": {
+      "name": "East / Whitefield",
+      "anchor": [
+        77.741,
+        12.976
+      ]
+    },
+    "SE": {
+      "name": "Southeast / Bellandur–Sarjapur Road",
+      "anchor": [
+        77.677,
+        12.919
+      ]
+    },
+    "S": {
+      "name": "South / JP Nagar",
+      "anchor": [
+        77.58,
+        12.9
+      ]
+    },
+    "SW": {
+      "name": "Southwest / Kengeri",
+      "anchor": [
+        77.484,
+        12.92
+      ]
+    },
+    "W": {
+      "name": "West / Nagarbhavi",
+      "anchor": [
+        77.515,
+        12.962
+      ]
+    },
+    "NW": {
+      "name": "Northwest / Dasarahalli",
+      "anchor": [
+        77.513,
+        13.047
+      ]
+    }
+  },
+  "example_run_count": 38,
+  "blind_run_count": 12,
+  "files": [
+    "blind_runs.json",
+    "boundary.geojson",
+    "demand_allocation.csv",
+    "example_runs.json",
+    "example_scenarios.csv",
+    "geography.json",
+    "healthy.inp",
+    "healthy_baseline.json",
+    "kengeri_comparison.json",
+    "leak_sensor_sensitivity.csv",
+    "manifest.json",
+    "model_assumptions.json",
+    "network.geojson",
+    "nodes.csv",
+    "normal_baseline.json",
+    "pipes.csv",
+    "pressure_signatures.csv",
+    "road_corridors.geojson",
+    "sensor_coverage.csv",
+    "sensors.csv",
+    "validation.json",
+    "zone_impact.csv"
+  ]
+}

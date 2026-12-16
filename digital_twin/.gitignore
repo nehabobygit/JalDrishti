@@ -11,6 +11,7 @@ __pycache__/
 private_scenarios.json
 evaluator/
 
-# Publish only the reviewed shareable bundle. Other generated bundles stay local.
+# Publish only reviewed shareable bundles. Other generated bundles stay local.
 /output/*
 !/output/bundle-69722e85118a/
+!/output/citywide-200ccc4e9834/
