@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Radio, Waves, MapPin, ChevronLeft, PanelLeft, Play, Pause, RotateCcw, X, Info, Database, Menu, ArrowLeft, Activity } from 'lucide-react'
 import NetworkMap from './map/Map'
+import { espTiming } from './features/monitor/esp32Demo'
 import { useTelemetry } from './features/monitor/useTelemetry'
-import { countActiveChannels, sampleReadingsMap, scenarioOptions, blindScenarioOptions } from './features/monitor/telemetry'
+import { countActiveChannels, isCitywideSample, sampleReadingsMap, scenarioOptions, blindScenarioOptions } from './features/monitor/telemetry'
 import { normalizeAnalysis } from './features/analysis'
 import { analyzeTelemetryRun, computeIncidentPriorityQueue } from './features/analyticsEngine'
 import { digitalTwin, digitalTwinLoadError } from './features/digitalTwinBundle'
@@ -17,25 +18,36 @@ export default function Workspace({ featureId }) {
   const [incidentMap, setIncidentMap] = useState(() => new Map())
 
   const computedAnalysis = useMemo(() => {
+    if (telemetry.live && !telemetry.sample) return null
     if (telemetry.live && telemetry.analysis) return telemetry.analysis
     return analyzeTelemetryRun({
       history: telemetry.history,
       reference: telemetry.reference,
-      network: activeNetwork,
-      digitalTwin,
+      network: telemetry.fourChannel ? null : activeNetwork,
+      digitalTwin: telemetry.fourChannel ? espTiming : digitalTwin,
       periodicBaseline: telemetry.live || telemetry.source === 'custom' || telemetry.hasCustomReference,
     })
   }, [
     telemetry.live,
+    telemetry.sample,
     telemetry.analysis,
     telemetry.history,
     telemetry.reference,
     telemetry.source,
     telemetry.hasCustomReference,
+    telemetry.fourChannel,
     activeNetwork,
   ])
 
-  const analysis = useMemo(() => normalizeAnalysis(computedAnalysis), [computedAnalysis])
+  const incompatibleReference = telemetry.sample && telemetry.reference?.length &&
+    isCitywideSample(telemetry.sample) !== isCitywideSample(telemetry.reference[0])
+  const analysis = useMemo(() => {
+    const result = normalizeAnalysis(computedAnalysis)
+    if (incompatibleReference && result?.status === 'Insufficient data') {
+      return { ...result, reason: 'The healthy reference uses different sensors. Load a matching reference in Sensor trends or select a Digital Twin scenario.' }
+    }
+    return result
+  }, [computedAnalysis, incompatibleReference])
 
   // Track distinct suspected incidents across runs in the session; clear run on reset
   useEffect(() => {
@@ -56,30 +68,59 @@ export default function Workspace({ featureId }) {
         return changed ? next : prev
       }
 
-      if (analysis?.status === 'Suspected leak' && analysis.zone && analysis.lossLitres != null) {
-        const key = `${activeRun}:${analysis.zone}`
+      const runIncidents =
+        Array.isArray(analysis?.incidents) && analysis.incidents.length > 0
+          ? analysis.incidents
+          : analysis?.status === 'Suspected leak' && analysis.zone && analysis.lossLitres != null
+            ? [
+                {
+                  run: activeRun,
+                  zone: analysis.zone,
+                  status: analysis.recoveryStatus === 'recovering' ? 'recovering' : 'active',
+                  lossLitres: analysis.lossLitres,
+                  affectedNodes: analysis.affectedNodes,
+                  reason: analysis.reason,
+                },
+              ]
+            : []
+
+      const activeKeysForRun = new Set()
+      for (const inc of runIncidents) {
+        if (!inc.zone || inc.lossLitres == null) continue
+        const incRun = inc.run ?? activeRun
+        const key = `${incRun}:${inc.zone}`
+        activeKeysForRun.add(key)
         const entry = {
-          run: activeRun,
-          zone: analysis.zone,
-          lossLitres: analysis.lossLitres,
-          affectedNodes: analysis.affectedNodes,
-          reason: analysis.reason,
+          run: incRun,
+          zone: inc.zone,
+          status: inc.status ?? 'active',
+          firstAbnormalStep: inc.firstAbnormalStep ?? null,
+          firstDetectionStep: inc.firstDetectionStep ?? null,
+          estimatedOnsetStep: inc.estimatedOnsetStep ?? null,
+          lastAbnormalStep: inc.lastAbnormalStep ?? null,
+          recoveryStep: inc.recoveryStep ?? null,
+          lossLitres: inc.lossLitres,
+          affectedNodes: inc.affectedNodes ?? analysis?.affectedNodes ?? null,
+          reason: inc.reason || analysis?.reason || '',
         }
         const existing = next.get(key)
         if (
           !existing ||
           existing.lossLitres !== entry.lossLitres ||
-          existing.affectedNodes !== entry.affectedNodes
+          existing.affectedNodes !== entry.affectedNodes ||
+          existing.status !== entry.status ||
+          existing.recoveryStep !== entry.recoveryStep ||
+          existing.lastAbnormalStep !== entry.lastAbnormalStep
         ) {
           next.set(key, entry)
           changed = true
         }
-      } else {
-        for (const key of [...next.keys()]) {
-          if (key.startsWith(activeRun + ':')) {
-            next.delete(key)
-            changed = true
-          }
+      }
+
+      for (const key of [...next.keys()]) {
+        if (key.startsWith(activeRun + ':') && !activeKeysForRun.has(key)) {
+          next.delete(key)
+          changed = true
         }
       }
       return changed ? next : prev
@@ -90,10 +131,12 @@ export default function Workspace({ featureId }) {
     telemetry.sample?.run,
     analysis?.run,
     analysis?.status,
+    analysis?.recoveryStatus,
     analysis?.zone,
     analysis?.lossLitres,
     analysis?.affectedNodes,
     analysis?.reason,
+    analysis?.incidents,
   ])
 
   const sessionIncidents = useMemo(
@@ -151,6 +194,9 @@ export default function Workspace({ featureId }) {
     if (active.id === 'evaluation') {
       return 'Blind-run evaluation · Import independent truth.csv / predictions to calculate metrics'
     }
+    if (telemetry.source === 'espDemo') return 'ESP32 demo · Local replay · A, B and C correspond to P1, P2 and P3'
+    if (telemetry.source === 'custom') return 'Imported sensor log · Local replay'
+    if (telemetry.live && telemetry.sample) return 'Live ESP32 · Simulated readings'
     if (telemetry.live && !telemetry.sample) {
       return 'Waiting for simulated ESP32 telemetry · Switch to Digital Twin replay to inspect runs'
     }
@@ -223,6 +269,9 @@ export default function Workspace({ featureId }) {
                 {analysis.financialImpactInr != null ? ' · ₹' + analysis.financialImpactInr.toFixed(2) : ''}
               </span>
             )}
+            {analysis.status === 'Suspected leak' && analysis.candidateNode && !customNetwork && !telemetry.hasCustomReference &&
+              [...scenarioOptions, ...blindScenarioOptions].some(([id]) => id === telemetry.source) &&
+              <a className="pg-brief-link" href={'#pipeline-gps/' + telemetry.source + '/' + telemetry.position}>Pipeline GPS ↗</a>}
             <button onClick={() => openFeature(analysis.zone ? 'location' : 'detection')}>{analysis.zone ? 'View localisation' : 'View details'}</button>
           </section>}
         <Replay feed={telemetry} channelCounts={channelCounts} stepMinutes={stepMinutes} openMonitor={() => openFeature('monitor')} />
@@ -238,6 +287,7 @@ function Replay({ feed, channelCounts, stepMinutes, openMonitor }) {
       {live ? <Radio/> : <Database/>}
       <select aria-label="Sensor source" value={source} onChange={e => choose(e.target.value)}>
         <option value="live">Live ESP32 (simulated)</option>
+          <option value="espDemo">ESP32 demo · Normal to leak (local)</option>
         {scenarioOptions.length > 0 && (
           <optgroup label={`Digital Twin · Example runs (${scenarioOptions.length})`}>
             {scenarioOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
@@ -260,7 +310,7 @@ function Replay({ feed, channelCounts, stepMinutes, openMonitor }) {
         <button className="play" disabled={!end} aria-label={playing ? 'Pause replay' : 'Play replay'}
           onClick={() => { if (position === end) seek(0); play(!playing) }}>{playing ? <Pause /> : <Play />}</button>
         <input aria-label="Replay position" type="range" min="0" max={end} value={position} onChange={e => seek(+e.target.value)} />
-        <strong>{(sample?.step ?? 0) * stepMinutes} min</strong>
+        <strong>{feed.fourChannel ? 'Step ' + (sample?.step ?? 0) : (sample?.step ?? 0) * stepMinutes + ' min'}</strong>
         <select aria-label="Replay speed" value={speed} onChange={e => setSpeed(+e.target.value)}>
           {[0.5, 1, 2, 4].map(n => <option key={n} value={n}>{n}×</option>)}
         </select>

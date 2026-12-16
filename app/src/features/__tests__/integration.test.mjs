@@ -324,15 +324,24 @@ test('Citywide 9-zone Digital Twin bundle integrates end-to-end with dynamic sen
   assert.ok(offlineMid.missingChannels.includes('BLR-CTR-P2'))
   assert.equal(offlineMid.latestResiduals.sensorResiduals['BLR-CTR-P2'], null)
 
-  // 3. Gradual / sudden SUEZ physical prior scenarios stay honest under prototype thresholds (no synthetic threshold lowering)
+  // 3. Per-zone CUSUM + simulator noise priors detect sustained city-W-sudden (major) while small city-CTR-gradual stays below noise floor
   const suddenW = analyzeTelemetryRun({
     history: twin.exampleRunsById.get('city-W-sudden'),
     reference: twin.healthyBaseline,
     network: twin.network,
     digitalTwin: twin,
   })
-  assert.ok(suddenW.latestResiduals.flowResidualLps > 0)
-  assert.equal(suddenW.status, 'Normal')
+  assert.ok(suddenW.latestResiduals.topZoneFlowResidualLps > 0.1)
+  assert.equal(suddenW.status, 'Suspected leak')
+  assert.equal(suddenW.zone, 'W')
+
+  const gradualCtr = analyzeTelemetryRun({
+    history: twin.exampleRunsById.get('city-CTR-gradual'),
+    reference: twin.healthyBaseline,
+    network: twin.network,
+    digitalTwin: twin,
+  })
+  assert.equal(gradualCtr.status, 'Normal')
 
   // 4. Multi-zone signature matching localises a persistent suprathreshold NE disturbance at active step 7 without reading run IDs
   const injectedNe = twin.healthyBaseline.slice(0, 8).map(row => {

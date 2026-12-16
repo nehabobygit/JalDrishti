@@ -1,3 +1,5 @@
+import { espDemo, espReference } from './esp32Demo'
+import { isCitywideSample } from './telemetryCore'
 import { useEffect, useState } from 'react'
 import {
   appendReading,
@@ -37,6 +39,10 @@ function useLive(enabled) {
     }
     let client, closed = false, expiry
     const status = (status, clearAnalysis = false) => {
+      if (clearAnalysis) {
+        currentAnalysis = null
+        pendingAnalysis.clear()
+      }
       if (!closed) setFeed(prev => ({ ...prev, status, analysis: clearAnalysis ? null : prev.analysis }))
     }
     async function subscribe() {
@@ -64,7 +70,7 @@ function useLive(enabled) {
           while (pendingAnalysis.size > 8) pendingAnalysis.delete(pendingAnalysis.keys().next().value)
           if (current.at(-1)?.run === packetData.run) {
             currentAnalysis = packetData.result
-            setFeed(prev => ({ ...prev, analysis: currentAnalysis }))
+            setFeed(prev => prev.status === 'Receiving' ? { ...prev, analysis: packetData.result } : prev)
           }
           return
         }
@@ -73,7 +79,10 @@ function useLive(enabled) {
         if (!row) return
         const history = appendReading(current, row)
         if (current === history) return
-        if (current.at(-1)?.run !== row.run) currentAnalysis = pendingAnalysis.get(row.run) || null
+        if (current.at(-1)?.run !== row.run) {
+          currentAnalysis = pendingAnalysis.get(row.run) || null
+          pendingAnalysis.clear()
+        }
         current = history
         setFeed({ history, status: 'Receiving', lastSeen: Date.now(), analysis: currentAnalysis })
         clearTimeout(expiry)
@@ -110,7 +119,7 @@ export function useTelemetry(openMonitor) {
   const [speed, setSpeed] = useState(1)
   const live = source === 'live'
   const feed = useLive(live)
-  const rows = source === 'custom' ? custom : (twinRuns.get(source) ?? [])
+  const rows = source === 'espDemo' ? espDemo : source === 'custom' ? custom : (twinRuns.get(source) ?? [])
   const end = live ? 0 : Math.max(0, rows.length - 1)
 
   useEffect(() => {
@@ -131,7 +140,9 @@ export function useTelemetry(openMonitor) {
     setCustomReference(Array.isArray(imported) && imported.length ? imported : null)
   }
 
-  const reference = customReference ?? twinHealthyBaseline
+  const fourChannel = live ? !isCitywideSample(feed.history.at(-1)) : !!rows.length && !isCitywideSample(rows[0])
+  const hasCustomReference = !!customReference && isCitywideSample(customReference[0]) !== fourChannel
+  const reference = hasCustomReference ? customReference : fourChannel ? espReference : twinHealthyBaseline
   const history = live ? feed.history : rows.slice(Math.max(0, position + 1 - historyLimit), position + 1)
   const status = live
     ? feed.status
@@ -139,7 +150,7 @@ export function useTelemetry(openMonitor) {
       ? 'Digital Twin unavailable'
       : playing
         ? 'Playing'
-        : 'Digital Twin'
+        : source === 'espDemo' ? 'ESP32 demo' : source === 'custom' ? 'Imported replay' : 'Digital Twin'
   const sample = live && status !== 'Receiving' ? null : history.at(-1)
 
   return {
@@ -148,7 +159,8 @@ export function useTelemetry(openMonitor) {
     choose,
     history,
     reference,
-    hasCustomReference: Boolean(customReference),
+    hasCustomReference,
+    fourChannel,
     digitalTwinAvailable: Boolean(digitalTwin),
     bundleId: digitalTwin?.bundle ?? null,
     chooseReference,

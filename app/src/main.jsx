@@ -5,11 +5,13 @@ import './theme.css'
 import Landing from './landing/Landing'
 import { features } from './featureRegistry'
 
+const Repair = lazy(() => import('./repair/Repair'))
 const Workspace = lazy(() => import('./Workspace'))
 
 function App() {
   const [hash, setHash] = useState(location.hash)
   const [route, feature] = hash.split('/')
+  const repair = route === '#pipeline-gps'
   const workspace = route === '#workspace'
   const id = features.some(item => item.id === feature) ? feature : null
 
@@ -20,13 +22,15 @@ function App() {
   }, [])
 
   useLayoutEffect(() => {
-    document.title = workspace
+    document.title = repair ? 'Pipeline GPS · JalDrishti' : workspace
       ? 'JalDrishti — Bengaluru Workspace'
       : 'JalDrishti — Bengaluru Water Distribution Monitoring'
     // Restore the requested section when it did not exist during the hash change.
-    if (workspace) window.scrollTo(0, 0)
+    if (workspace || repair) window.scrollTo(0, 0)
     else if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
-  }, [workspace])
+  }, [workspace, repair])
+
+  if (repair) return <Suspense fallback={<div role="status">Preparing inspection brief…</div>}><Repair key={hash} hash={hash}/></Suspense>
 
   if (!workspace) return <Landing />
   return (
@@ -37,4 +41,3 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App />)
-
