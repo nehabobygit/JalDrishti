@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { ArrowRight, ArrowDown, MapPin, Pause, Play, Activity, Waves, Droplets } from 'lucide-react'
 import './hero.css'
 
@@ -73,7 +73,7 @@ export default function Hero({ choose, paused, setPaused }) {
         <Neighbourhood choose={choose} animated={visible && !paused} />
         <div className="hero-foot">
           <a href="#problem"><span className="mouse" />Scroll to discover</a>
-          <span className="site-name"><MapPin />Kengeri Satellite Town, Bengaluru</span>
+          <span className="site-name"><MapPin />Bengaluru, Karnataka</span>
           <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? 'Play animations' : 'Pause animations'} title={paused ? 'Play animations' : 'Pause animations'}>
             {paused ? <Play /> : <Pause />}
           </button>

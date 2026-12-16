@@ -1,0 +1,55 @@
+{
+  "area": "Kengeri Satellite Town, Bengaluru",
+  "coordinates": "WGS84 longitude, latitude",
+  "site_id": "kengeri",
+  "asset_directory": "../app/public/tiles",
+  "center": [77.4855, 12.9235],
+  "map_bounds": [77.454, 12.898, 77.496, 12.939],
+  "vector_tiles": {
+    "provider": "OpenFreeMap / OpenMapTiles",
+    "snapshot": "20261214_190122_pt",
+    "attribution": "© OpenStreetMap contributors (ODbL)",
+    "source_url": "https://tiles.openfreemap.org/planet/20261214_190122_pt/14/11718/7598.pbf",
+    "attribution_url": "https://www.openstreetmap.org/copyright",
+    "zoom": 14,
+    "tiles_xy": [[11717, 7598], [11717, 7599], [11718, 7598], [11718, 7599]],
+    "context_layers": ["transportation", "building", "water", "waterway", "place", "poi"]
+  },
+  "terrain": {
+    "file": "terrain.png",
+    "provider": "AWS Terrain Tiles",
+    "source_url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2929/1899.png",
+    "encoding": "terrarium",
+    "xyz": [2929, 1899, 12],
+    "method": "Nearest raster pixel, rounded to the nearest metre. Approximate surface elevation used as junction elevation."
+  },
+  "map_fixture": "app/src/mock/network.js",
+  "landmark_source": "OpenStreetMap via the existing map fixture",
+  "landmarks": [
+    ["Kengeri Church", 77.48672, 12.92848],
+    ["National Public School", 77.4889, 12.92236],
+    ["Kengeri Lake", 77.48723, 12.91593],
+    ["Kengeri Railway Station", 77.48235, 12.91658],
+    ["Kengeri Club", 77.47287, 12.9234]
+  ],
+  "inlet": [77.4835, 12.9235],
+  "hydraulics": {
+    "source_id": "R0",
+    "source_head_above_ground_m": 38.0,
+    "pressure_sensors": {"P1": "A3", "P2": "B3", "P3": "C3"},
+    "pipe_diameters_m": [0.150, 0.125, 0.110, 0.090],
+    "roughness_hw": 130,
+    "legacy_demands_lps": [0.80, 1.00, 1.05, 0.95]
+  },
+  "demand_profile": {
+    "assumed_residents": 2400,
+    "non_domestic_weights": {"A1": 1, "A3": 1, "B1": 3, "B2": 2, "B3": 1, "C1": 1, "C2": 1},
+    "industrial_weights": {"B4": 2, "C4": 1},
+    "leak_reference_pressure_m": 30.0
+  },
+  "paths": {
+    "A": [[77.4835, 12.9245], [77.4835, 12.926], [77.4859, 12.926], [77.4875, 12.926]],
+    "B": [[77.4846, 12.9235], [77.4864, 12.9235], [77.4881, 12.9235], [77.4893, 12.92415]],
+    "C": [[77.4835, 12.9221], [77.4849, 12.9213], [77.4869, 12.9213], [77.4881, 12.9205]]
+  }
+}

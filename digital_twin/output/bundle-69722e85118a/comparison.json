@@ -1,0 +1,3170 @@
+{
+  "previous_bundle": "bundle-f223f070272f",
+  "site": "Kengeri Satellite Town, Bengaluru",
+  "matching_samples": [
+    {
+      "run": "normal",
+      "step": 0,
+      "before": {
+        "run": "normal",
+        "step": 0,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 0,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 1,
+      "before": {
+        "run": "normal",
+        "step": 1,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 1,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 2,
+      "before": {
+        "run": "normal",
+        "step": 2,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 2,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 3,
+      "before": {
+        "run": "normal",
+        "step": 3,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 3,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 4,
+      "before": {
+        "run": "normal",
+        "step": 4,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 4,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 5,
+      "before": {
+        "run": "normal",
+        "step": 5,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 5,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 6,
+      "before": {
+        "run": "normal",
+        "step": 6,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 6,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 7,
+      "before": {
+        "run": "normal",
+        "step": 7,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 7,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 8,
+      "before": {
+        "run": "normal",
+        "step": 8,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 8,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 9,
+      "before": {
+        "run": "normal",
+        "step": 9,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 9,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 10,
+      "before": {
+        "run": "normal",
+        "step": 10,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 10,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 11,
+      "before": {
+        "run": "normal",
+        "step": 11,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 11,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "normal",
+      "step": 12,
+      "before": {
+        "run": "normal",
+        "step": 12,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "normal",
+        "step": 12,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 0,
+      "before": {
+        "run": "healthy",
+        "step": 0,
+        "flow_lps": 15.96,
+        "head_m": [
+          42.398753,
+          55.441712,
+          51.399637
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 0,
+        "flow_lps": 3.187541,
+        "head_m": [
+          42.977472,
+          55.970027,
+          51.97733
+        ]
+      },
+      "delta_flow_lps": -12.772459,
+      "delta_head_m": [
+        0.578719,
+        0.528315,
+        0.577693
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 1,
+      "before": {
+        "run": "healthy",
+        "step": 1,
+        "flow_lps": 15.048,
+        "head_m": [
+          42.460829,
+          55.499352,
+          51.461621
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 1,
+        "flow_lps": 3.005396,
+        "head_m": [
+          42.979798,
+          55.973121,
+          51.979671
+        ]
+      },
+      "delta_flow_lps": -12.042604,
+      "delta_head_m": [
+        0.518969,
+        0.473769,
+        0.51805
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 2,
+      "before": {
+        "run": "healthy",
+        "step": 2,
+        "flow_lps": 14.136,
+        "head_m": [
+          42.519779,
+          55.554091,
+          51.520484
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 2,
+        "flow_lps": 2.82325,
+        "head_m": [
+          42.982006,
+          55.97606,
+          51.981893
+        ]
+      },
+      "delta_flow_lps": -11.31275,
+      "delta_head_m": [
+        0.462227,
+        0.421969,
+        0.461409
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 3,
+      "before": {
+        "run": "healthy",
+        "step": 3,
+        "flow_lps": 13.224,
+        "head_m": [
+          42.575575,
+          55.6059,
+          51.576199
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 3,
+        "flow_lps": 2.641105,
+        "head_m": [
+          42.984097,
+          55.978841,
+          51.983997
+        ]
+      },
+      "delta_flow_lps": -10.582895,
+      "delta_head_m": [
+        0.408522,
+        0.372941,
+        0.407798
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 4,
+      "before": {
+        "run": "healthy",
+        "step": 4,
+        "flow_lps": 12.312,
+        "head_m": [
+          42.628186,
+          55.654752,
+          51.628732
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 4,
+        "flow_lps": 2.45896,
+        "head_m": [
+          42.986068,
+          55.981464,
+          51.985981
+        ]
+      },
+      "delta_flow_lps": -9.85304,
+      "delta_head_m": [
+        0.357882,
+        0.326712,
+        0.357249
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 5,
+      "before": {
+        "run": "healthy",
+        "step": 5,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 5,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 6,
+      "before": {
+        "run": "healthy",
+        "step": 6,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 6,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 7,
+      "before": {
+        "run": "healthy",
+        "step": 7,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 7,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 8,
+      "before": {
+        "run": "healthy",
+        "step": 8,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 8,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 9,
+      "before": {
+        "run": "healthy",
+        "step": 9,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 9,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 10,
+      "before": {
+        "run": "healthy",
+        "step": 10,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 10,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 11,
+      "before": {
+        "run": "healthy",
+        "step": 11,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 11,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "healthy",
+      "step": 12,
+      "before": {
+        "run": "healthy",
+        "step": 12,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "healthy",
+        "step": 12,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 0,
+      "before": {
+        "run": "example-normal",
+        "step": 0,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 0,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 1,
+      "before": {
+        "run": "example-normal",
+        "step": 1,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 1,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 2,
+      "before": {
+        "run": "example-normal",
+        "step": 2,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 2,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 3,
+      "before": {
+        "run": "example-normal",
+        "step": 3,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 3,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 4,
+      "before": {
+        "run": "example-normal",
+        "step": 4,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 4,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 5,
+      "before": {
+        "run": "example-normal",
+        "step": 5,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 5,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 6,
+      "before": {
+        "run": "example-normal",
+        "step": 6,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 6,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 7,
+      "before": {
+        "run": "example-normal",
+        "step": 7,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 7,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 8,
+      "before": {
+        "run": "example-normal",
+        "step": 8,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 8,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 9,
+      "before": {
+        "run": "example-normal",
+        "step": 9,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 9,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 10,
+      "before": {
+        "run": "example-normal",
+        "step": 10,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 10,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 11,
+      "before": {
+        "run": "example-normal",
+        "step": 11,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 11,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-normal",
+      "step": 12,
+      "before": {
+        "run": "example-normal",
+        "step": 12,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-normal",
+        "step": 12,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 0,
+      "before": {
+        "run": "example-refill",
+        "step": 0,
+        "flow_lps": 19.152,
+        "head_m": [
+          42.157256,
+          55.217471,
+          51.158494
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 0,
+        "flow_lps": 3.825049,
+        "head_m": [
+          42.968423,
+          55.957988,
+          51.968225
+        ]
+      },
+      "delta_flow_lps": -15.326951,
+      "delta_head_m": [
+        0.811167,
+        0.740517,
+        0.809731
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 1,
+      "before": {
+        "run": "example-refill",
+        "step": 1,
+        "flow_lps": 17.6016,
+        "head_m": [
+          42.279228,
+          55.330727,
+          51.280287
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 1,
+        "flow_lps": 3.515402,
+        "head_m": [
+          42.972993,
+          55.964068,
+          51.972824
+        ]
+      },
+      "delta_flow_lps": -14.086198,
+      "delta_head_m": [
+        0.693765,
+        0.633341,
+        0.692537
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 2,
+      "before": {
+        "run": "example-refill",
+        "step": 2,
+        "flow_lps": 16.0512,
+        "head_m": [
+          42.392375,
+          55.43579,
+          51.393268
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 2,
+        "flow_lps": 3.205755,
+        "head_m": [
+          42.977233,
+          55.969709,
+          51.97709
+        ]
+      },
+      "delta_flow_lps": -12.845445,
+      "delta_head_m": [
+        0.584858,
+        0.533919,
+        0.583822
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 3,
+      "before": {
+        "run": "example-refill",
+        "step": 3,
+        "flow_lps": 14.5008,
+        "head_m": [
+          42.496576,
+          55.532545,
+          51.497315
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 3,
+        "flow_lps": 2.896109,
+        "head_m": [
+          42.981137,
+          55.974903,
+          51.981018
+        ]
+      },
+      "delta_flow_lps": -11.604691,
+      "delta_head_m": [
+        0.484561,
+        0.442358,
+        0.483703
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 4,
+      "before": {
+        "run": "example-refill",
+        "step": 4,
+        "flow_lps": 12.9504,
+        "head_m": [
+          42.591694,
+          55.620868,
+          51.592294
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 4,
+        "flow_lps": 2.586462,
+        "head_m": [
+          42.984701,
+          55.979645,
+          51.984605
+        ]
+      },
+      "delta_flow_lps": -10.363938,
+      "delta_head_m": [
+        0.393007,
+        0.358777,
+        0.392311
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 5,
+      "before": {
+        "run": "example-refill",
+        "step": 5,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 5,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 6,
+      "before": {
+        "run": "example-refill",
+        "step": 6,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 6,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 7,
+      "before": {
+        "run": "example-refill",
+        "step": 7,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 7,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 8,
+      "before": {
+        "run": "example-refill",
+        "step": 8,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 8,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 9,
+      "before": {
+        "run": "example-refill",
+        "step": 9,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 9,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 10,
+      "before": {
+        "run": "example-refill",
+        "step": 10,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 10,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 11,
+      "before": {
+        "run": "example-refill",
+        "step": 11,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 11,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-refill",
+      "step": 12,
+      "before": {
+        "run": "example-refill",
+        "step": 12,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-refill",
+        "step": 12,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 0,
+      "before": {
+        "run": "example-spike",
+        "step": 0,
+        "flow_lps": 15.96,
+        "head_m": [
+          42.398753,
+          55.441712,
+          51.399637
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 0,
+        "flow_lps": 3.187541,
+        "head_m": [
+          42.977472,
+          55.970027,
+          51.97733
+        ]
+      },
+      "delta_flow_lps": -12.772459,
+      "delta_head_m": [
+        0.578719,
+        0.528315,
+        0.577693
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 1,
+      "before": {
+        "run": "example-spike",
+        "step": 1,
+        "flow_lps": 15.048,
+        "head_m": [
+          42.460829,
+          55.499352,
+          51.461621
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 1,
+        "flow_lps": 3.005396,
+        "head_m": [
+          42.979798,
+          55.973121,
+          51.979671
+        ]
+      },
+      "delta_flow_lps": -12.042604,
+      "delta_head_m": [
+        0.518969,
+        0.473769,
+        0.51805
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 2,
+      "before": {
+        "run": "example-spike",
+        "step": 2,
+        "flow_lps": 14.136,
+        "head_m": [
+          42.519779,
+          55.554091,
+          51.520484
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 2,
+        "flow_lps": 2.82325,
+        "head_m": [
+          42.982006,
+          55.97606,
+          51.981893
+        ]
+      },
+      "delta_flow_lps": -11.31275,
+      "delta_head_m": [
+        0.462227,
+        0.421969,
+        0.461409
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 3,
+      "before": {
+        "run": "example-spike",
+        "step": 3,
+        "flow_lps": 13.224,
+        "head_m": [
+          42.575575,
+          55.6059,
+          51.576199
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 3,
+        "flow_lps": 2.641105,
+        "head_m": [
+          42.984097,
+          55.978841,
+          51.983997
+        ]
+      },
+      "delta_flow_lps": -10.582895,
+      "delta_head_m": [
+        0.408522,
+        0.372941,
+        0.407798
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 4,
+      "before": {
+        "run": "example-spike",
+        "step": 4,
+        "flow_lps": 15.352,
+        "head_m": [
+          42.628186,
+          55.036243,
+          51.628732
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 4,
+        "flow_lps": 3.170148,
+        "head_m": [
+          42.986068,
+          55.948258,
+          51.985981
+        ]
+      },
+      "delta_flow_lps": -12.181852,
+      "delta_head_m": [
+        0.357882,
+        0.912015,
+        0.357249
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 5,
+      "before": {
+        "run": "example-spike",
+        "step": 5,
+        "flow_lps": 14.44,
+        "head_m": [
+          42.677577,
+          55.110815,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 5,
+        "flow_lps": 2.988003,
+        "head_m": [
+          42.987919,
+          55.952262,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -11.451997,
+      "delta_head_m": [
+        0.310342,
+        0.841447,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 6,
+      "before": {
+        "run": "example-spike",
+        "step": 6,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 6,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 7,
+      "before": {
+        "run": "example-spike",
+        "step": 7,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 7,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 8,
+      "before": {
+        "run": "example-spike",
+        "step": 8,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 8,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 9,
+      "before": {
+        "run": "example-spike",
+        "step": 9,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 9,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 10,
+      "before": {
+        "run": "example-spike",
+        "step": 10,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 10,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 11,
+      "before": {
+        "run": "example-spike",
+        "step": 11,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 11,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-spike",
+      "step": 12,
+      "before": {
+        "run": "example-spike",
+        "step": 12,
+        "flow_lps": 11.4,
+        "head_m": [
+          42.677577,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-spike",
+        "step": 12,
+        "flow_lps": 2.276815,
+        "head_m": [
+          42.987919,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.123185,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 0,
+      "before": {
+        "run": "example-gradual",
+        "step": 0,
+        "flow_lps": 15.96,
+        "head_m": [
+          42.398753,
+          55.441712,
+          51.399637
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 0,
+        "flow_lps": 3.187541,
+        "head_m": [
+          42.977472,
+          55.970027,
+          51.97733
+        ]
+      },
+      "delta_flow_lps": -12.772459,
+      "delta_head_m": [
+        0.578719,
+        0.528315,
+        0.577693
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 1,
+      "before": {
+        "run": "example-gradual",
+        "step": 1,
+        "flow_lps": 15.048,
+        "head_m": [
+          42.460829,
+          55.499352,
+          51.461621
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 1,
+        "flow_lps": 3.005396,
+        "head_m": [
+          42.979798,
+          55.973121,
+          51.979671
+        ]
+      },
+      "delta_flow_lps": -12.042604,
+      "delta_head_m": [
+        0.518969,
+        0.473769,
+        0.51805
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 2,
+      "before": {
+        "run": "example-gradual",
+        "step": 2,
+        "flow_lps": 14.136,
+        "head_m": [
+          42.519779,
+          55.554091,
+          51.520484
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 2,
+        "flow_lps": 2.82325,
+        "head_m": [
+          42.982006,
+          55.97606,
+          51.981893
+        ]
+      },
+      "delta_flow_lps": -11.31275,
+      "delta_head_m": [
+        0.462227,
+        0.421969,
+        0.461409
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 3,
+      "before": {
+        "run": "example-gradual",
+        "step": 3,
+        "flow_lps": 13.224,
+        "head_m": [
+          42.575575,
+          55.6059,
+          51.576199
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 3,
+        "flow_lps": 2.641105,
+        "head_m": [
+          42.984097,
+          55.978841,
+          51.983997
+        ]
+      },
+      "delta_flow_lps": -10.582895,
+      "delta_head_m": [
+        0.408522,
+        0.372941,
+        0.407798
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 4,
+      "before": {
+        "run": "example-gradual",
+        "step": 4,
+        "flow_lps": 14.124033,
+        "head_m": [
+          42.022591,
+          55.654752,
+          51.628732
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 4,
+        "flow_lps": 4.289385,
+        "head_m": [
+          42.713713,
+          55.981464,
+          51.985981
+        ]
+      },
+      "delta_flow_lps": -9.834648,
+      "delta_head_m": [
+        0.691122,
+        0.326712,
+        0.357249
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 5,
+      "before": {
+        "run": "example-gradual",
+        "step": 5,
+        "flow_lps": 14.966498,
+        "head_m": [
+          41.288373,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 5,
+        "flow_lps": 5.892335,
+        "head_m": [
+          42.172567,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.074163,
+      "delta_head_m": [
+        0.884194,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 6,
+      "before": {
+        "run": "example-gradual",
+        "step": 6,
+        "flow_lps": 16.630445,
+        "head_m": [
+          40.300378,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 6,
+        "flow_lps": 7.601198,
+        "head_m": [
+          41.404786,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -9.029247,
+      "delta_head_m": [
+        1.104408,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 7,
+      "before": {
+        "run": "example-gradual",
+        "step": 7,
+        "flow_lps": 18.186913,
+        "head_m": [
+          39.191251,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 7,
+        "flow_lps": 9.211963,
+        "head_m": [
+          40.475319,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.97495,
+      "delta_head_m": [
+        1.284068,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 8,
+      "before": {
+        "run": "example-gradual",
+        "step": 8,
+        "flow_lps": 18.186913,
+        "head_m": [
+          39.191251,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 8,
+        "flow_lps": 9.211963,
+        "head_m": [
+          40.475319,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.97495,
+      "delta_head_m": [
+        1.284068,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 9,
+      "before": {
+        "run": "example-gradual",
+        "step": 9,
+        "flow_lps": 18.186913,
+        "head_m": [
+          39.191251,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 9,
+        "flow_lps": 9.211963,
+        "head_m": [
+          40.475319,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.97495,
+      "delta_head_m": [
+        1.284068,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 10,
+      "before": {
+        "run": "example-gradual",
+        "step": 10,
+        "flow_lps": 18.186913,
+        "head_m": [
+          39.191251,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 10,
+        "flow_lps": 9.211963,
+        "head_m": [
+          40.475319,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.97495,
+      "delta_head_m": [
+        1.284068,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 11,
+      "before": {
+        "run": "example-gradual",
+        "step": 11,
+        "flow_lps": 18.186913,
+        "head_m": [
+          39.191251,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 11,
+        "flow_lps": 9.211963,
+        "head_m": [
+          40.475319,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.97495,
+      "delta_head_m": [
+        1.284068,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-gradual",
+      "step": 12,
+      "before": {
+        "run": "example-gradual",
+        "step": 12,
+        "flow_lps": 18.186913,
+        "head_m": [
+          39.191251,
+          55.700614,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-gradual",
+        "step": 12,
+        "flow_lps": 9.211963,
+        "head_m": [
+          40.475319,
+          55.983926,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.97495,
+      "delta_head_m": [
+        1.284068,
+        0.283312,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 0,
+      "before": {
+        "run": "example-sudden",
+        "step": 0,
+        "flow_lps": 15.96,
+        "head_m": [
+          42.398753,
+          55.441712,
+          51.399637
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 0,
+        "flow_lps": 3.187541,
+        "head_m": [
+          42.977472,
+          55.970027,
+          51.97733
+        ]
+      },
+      "delta_flow_lps": -12.772459,
+      "delta_head_m": [
+        0.578719,
+        0.528315,
+        0.577693
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 1,
+      "before": {
+        "run": "example-sudden",
+        "step": 1,
+        "flow_lps": 15.048,
+        "head_m": [
+          42.460829,
+          55.499352,
+          51.461621
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 1,
+        "flow_lps": 3.005396,
+        "head_m": [
+          42.979798,
+          55.973121,
+          51.979671
+        ]
+      },
+      "delta_flow_lps": -12.042604,
+      "delta_head_m": [
+        0.518969,
+        0.473769,
+        0.51805
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 2,
+      "before": {
+        "run": "example-sudden",
+        "step": 2,
+        "flow_lps": 14.136,
+        "head_m": [
+          42.519779,
+          55.554091,
+          51.520484
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 2,
+        "flow_lps": 2.82325,
+        "head_m": [
+          42.982006,
+          55.97606,
+          51.981893
+        ]
+      },
+      "delta_flow_lps": -11.31275,
+      "delta_head_m": [
+        0.462227,
+        0.421969,
+        0.461409
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 3,
+      "before": {
+        "run": "example-sudden",
+        "step": 3,
+        "flow_lps": 13.224,
+        "head_m": [
+          42.575575,
+          55.6059,
+          51.576199
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 3,
+        "flow_lps": 2.641105,
+        "head_m": [
+          42.984097,
+          55.978841,
+          51.983997
+        ]
+      },
+      "delta_flow_lps": -10.582895,
+      "delta_head_m": [
+        0.408522,
+        0.372941,
+        0.407798
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 4,
+      "before": {
+        "run": "example-sudden",
+        "step": 4,
+        "flow_lps": 35.541996,
+        "head_m": [
+          42.628186,
+          55.654752,
+          27.911446
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 4,
+        "flow_lps": 26.965125,
+        "head_m": [
+          42.986068,
+          55.981464,
+          29.495183
+        ]
+      },
+      "delta_flow_lps": -8.576871,
+      "delta_head_m": [
+        0.357882,
+        0.326712,
+        1.583737
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 5,
+      "before": {
+        "run": "example-sudden",
+        "step": 5,
+        "flow_lps": 34.745613,
+        "head_m": [
+          42.677577,
+          55.700614,
+          28.051897
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 5,
+        "flow_lps": 26.802469,
+        "head_m": [
+          42.987919,
+          55.983926,
+          29.517887
+        ]
+      },
+      "delta_flow_lps": -7.943144,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        1.46599
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 6,
+      "before": {
+        "run": "example-sudden",
+        "step": 6,
+        "flow_lps": 34.745613,
+        "head_m": [
+          42.677577,
+          55.700614,
+          28.051897
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 6,
+        "flow_lps": 26.802469,
+        "head_m": [
+          42.987919,
+          55.983926,
+          29.517887
+        ]
+      },
+      "delta_flow_lps": -7.943144,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        1.46599
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 7,
+      "before": {
+        "run": "example-sudden",
+        "step": 7,
+        "flow_lps": 34.745613,
+        "head_m": [
+          42.677577,
+          55.700614,
+          28.051897
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 7,
+        "flow_lps": 26.802469,
+        "head_m": [
+          42.987919,
+          55.983926,
+          29.517887
+        ]
+      },
+      "delta_flow_lps": -7.943144,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        1.46599
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 8,
+      "before": {
+        "run": "example-sudden",
+        "step": 8,
+        "flow_lps": 34.745613,
+        "head_m": [
+          42.677577,
+          55.700614,
+          28.051897
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 8,
+        "flow_lps": 26.802469,
+        "head_m": [
+          42.987919,
+          55.983926,
+          29.517887
+        ]
+      },
+      "delta_flow_lps": -7.943144,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        1.46599
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 9,
+      "before": {
+        "run": "example-sudden",
+        "step": 9,
+        "flow_lps": 34.745613,
+        "head_m": [
+          42.677577,
+          55.700614,
+          28.051897
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 9,
+        "flow_lps": 26.802469,
+        "head_m": [
+          42.987919,
+          55.983926,
+          29.517887
+        ]
+      },
+      "delta_flow_lps": -7.943144,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        1.46599
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 10,
+      "before": {
+        "run": "example-sudden",
+        "step": 10,
+        "flow_lps": 34.745613,
+        "head_m": [
+          42.677577,
+          55.700614,
+          28.051897
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 10,
+        "flow_lps": 26.802469,
+        "head_m": [
+          42.987919,
+          55.983926,
+          29.517887
+        ]
+      },
+      "delta_flow_lps": -7.943144,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        1.46599
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 11,
+      "before": {
+        "run": "example-sudden",
+        "step": 11,
+        "flow_lps": 34.745613,
+        "head_m": [
+          42.677577,
+          55.700614,
+          28.051897
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 11,
+        "flow_lps": 26.802469,
+        "head_m": [
+          42.987919,
+          55.983926,
+          29.517887
+        ]
+      },
+      "delta_flow_lps": -7.943144,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        1.46599
+      ]
+    },
+    {
+      "run": "example-sudden",
+      "step": 12,
+      "before": {
+        "run": "example-sudden",
+        "step": 12,
+        "flow_lps": 34.745613,
+        "head_m": [
+          42.677577,
+          55.700614,
+          28.051897
+        ]
+      },
+      "after": {
+        "run": "example-sudden",
+        "step": 12,
+        "flow_lps": 26.802469,
+        "head_m": [
+          42.987919,
+          55.983926,
+          29.517887
+        ]
+      },
+      "delta_flow_lps": -7.943144,
+      "delta_head_m": [
+        0.310342,
+        0.283312,
+        1.46599
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 0,
+      "before": {
+        "run": "example-offline",
+        "step": 0,
+        "flow_lps": 15.96,
+        "head_m": [
+          42.398753,
+          55.441712,
+          51.399637
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 0,
+        "flow_lps": 3.187541,
+        "head_m": [
+          42.977472,
+          55.970027,
+          51.97733
+        ]
+      },
+      "delta_flow_lps": -12.772459,
+      "delta_head_m": [
+        0.578719,
+        0.528315,
+        0.577693
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 1,
+      "before": {
+        "run": "example-offline",
+        "step": 1,
+        "flow_lps": 15.048,
+        "head_m": [
+          42.460829,
+          55.499352,
+          51.461621
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 1,
+        "flow_lps": 3.005396,
+        "head_m": [
+          42.979798,
+          55.973121,
+          51.979671
+        ]
+      },
+      "delta_flow_lps": -12.042604,
+      "delta_head_m": [
+        0.518969,
+        0.473769,
+        0.51805
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 2,
+      "before": {
+        "run": "example-offline",
+        "step": 2,
+        "flow_lps": 14.136,
+        "head_m": [
+          42.519779,
+          55.554091,
+          51.520484
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 2,
+        "flow_lps": 2.82325,
+        "head_m": [
+          42.982006,
+          55.97606,
+          51.981893
+        ]
+      },
+      "delta_flow_lps": -11.31275,
+      "delta_head_m": [
+        0.462227,
+        0.421969,
+        0.461409
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 3,
+      "before": {
+        "run": "example-offline",
+        "step": 3,
+        "flow_lps": 13.224,
+        "head_m": [
+          42.575575,
+          null,
+          51.576199
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 3,
+        "flow_lps": 2.641105,
+        "head_m": [
+          42.984097,
+          null,
+          51.983997
+        ]
+      },
+      "delta_flow_lps": -10.582895,
+      "delta_head_m": [
+        0.408522,
+        null,
+        0.407798
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 4,
+      "before": {
+        "run": "example-offline",
+        "step": 4,
+        "flow_lps": 25.591548,
+        "head_m": [
+          42.628186,
+          null,
+          51.628732
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 4,
+        "flow_lps": 16.127431,
+        "head_m": [
+          42.986068,
+          null,
+          51.985981
+        ]
+      },
+      "delta_flow_lps": -9.464117,
+      "delta_head_m": [
+        0.357882,
+        null,
+        0.357249
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 5,
+      "before": {
+        "run": "example-offline",
+        "step": 5,
+        "flow_lps": 24.717124,
+        "head_m": [
+          42.677577,
+          null,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 5,
+        "flow_lps": 15.952335,
+        "head_m": [
+          42.987919,
+          null,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.764789,
+      "delta_head_m": [
+        0.310342,
+        null,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 6,
+      "before": {
+        "run": "example-offline",
+        "step": 6,
+        "flow_lps": 24.717124,
+        "head_m": [
+          42.677577,
+          null,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 6,
+        "flow_lps": 15.952335,
+        "head_m": [
+          42.987919,
+          null,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.764789,
+      "delta_head_m": [
+        0.310342,
+        null,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 7,
+      "before": {
+        "run": "example-offline",
+        "step": 7,
+        "flow_lps": 24.717124,
+        "head_m": [
+          42.677577,
+          null,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 7,
+        "flow_lps": 15.952335,
+        "head_m": [
+          42.987919,
+          null,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.764789,
+      "delta_head_m": [
+        0.310342,
+        null,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 8,
+      "before": {
+        "run": "example-offline",
+        "step": 8,
+        "flow_lps": 24.717124,
+        "head_m": [
+          42.677577,
+          null,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 8,
+        "flow_lps": 15.952335,
+        "head_m": [
+          42.987919,
+          null,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.764789,
+      "delta_head_m": [
+        0.310342,
+        null,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 9,
+      "before": {
+        "run": "example-offline",
+        "step": 9,
+        "flow_lps": 24.717124,
+        "head_m": [
+          42.677577,
+          47.181461,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 9,
+        "flow_lps": 15.952335,
+        "head_m": [
+          42.987919,
+          48.789959,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.764789,
+      "delta_head_m": [
+        0.310342,
+        1.608498,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 10,
+      "before": {
+        "run": "example-offline",
+        "step": 10,
+        "flow_lps": 24.717124,
+        "head_m": [
+          42.677577,
+          47.181461,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 10,
+        "flow_lps": 15.952335,
+        "head_m": [
+          42.987919,
+          48.789959,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.764789,
+      "delta_head_m": [
+        0.310342,
+        1.608498,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 11,
+      "before": {
+        "run": "example-offline",
+        "step": 11,
+        "flow_lps": 24.717124,
+        "head_m": [
+          42.677577,
+          47.181461,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 11,
+        "flow_lps": 15.952335,
+        "head_m": [
+          42.987919,
+          48.789959,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.764789,
+      "delta_head_m": [
+        0.310342,
+        1.608498,
+        0.309792
+      ]
+    },
+    {
+      "run": "example-offline",
+      "step": 12,
+      "before": {
+        "run": "example-offline",
+        "step": 12,
+        "flow_lps": 24.717124,
+        "head_m": [
+          42.677577,
+          47.181461,
+          51.678051
+        ]
+      },
+      "after": {
+        "run": "example-offline",
+        "step": 12,
+        "flow_lps": 15.952335,
+        "head_m": [
+          42.987919,
+          48.789959,
+          51.987843
+        ]
+      },
+      "delta_flow_lps": -8.764789,
+      "delta_head_m": [
+        0.310342,
+        1.608498,
+        0.309792
+      ]
+    }
+  ],
+  "matching_example_impacts": [
+    {
+      "run": "example-normal",
+      "before_unexplained_litres": 0.0,
+      "after_unexplained_litres": 0.0,
+      "before_affected_nodes": "",
+      "after_affected_nodes": ""
+    },
+    {
+      "run": "example-refill",
+      "before_unexplained_litres": 191.52,
+      "after_unexplained_litres": 38.25049,
+      "before_affected_nodes": "",
+      "after_affected_nodes": ""
+    },
+    {
+      "run": "example-spike",
+      "before_unexplained_litres": 1824.000001,
+      "after_unexplained_litres": 426.712963,
+      "before_affected_nodes": "",
+      "after_affected_nodes": ""
+    },
+    {
+      "run": "example-gradual",
+      "before_unexplained_litres": 9290.914621,
+      "after_unexplained_litres": 9472.731696,
+      "before_affected_nodes": "",
+      "after_affected_nodes": ""
+    },
+    {
+      "run": "example-sudden",
+      "before_unexplained_litres": 41987.417619,
+      "after_unexplained_litres": 44140.331225,
+      "before_affected_nodes": "C4",
+      "after_affected_nodes": "C4"
+    },
+    {
+      "run": "example-offline",
+      "before_unexplained_litres": 23959.549671,
+      "after_unexplained_litres": 24613.820746,
+      "before_affected_nodes": "",
+      "after_affected_nodes": ""
+    }
+  ]
+}

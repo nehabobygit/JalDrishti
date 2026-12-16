@@ -1,0 +1,20 @@
+{
+  "validated_steps": 13,
+  "wntr_version": "1.5.0",
+  "epanet_version": "2.2",
+  "minimum_healthy_pressure_m": 31.964905999259145,
+  "max_pressure_difference_m": 4.498648411299655e-05,
+  "max_pipe_flow_difference_lps": 0.0009544022903928973,
+  "max_inlet_flow_difference_lps": 0.0014187347224279279,
+  "max_healthy_balance_error_lps": 3.5762786865234375e-07,
+  "pressure_tolerance_m": 0.05,
+  "flow_tolerance_lps": 0.02,
+  "mass_balance_tolerance_lps": 0.002,
+  "max_healthy_pressure_m": 84.98328399360696,
+  "unique_wntr_states": 547,
+  "minimum_scenario_pressure_m": 31.943035823066907,
+  "maximum_scenario_pressure_m": 84.98462659943993,
+  "max_wntr_network_balance_error_lps": 2.345346139520643e-15,
+  "max_wntr_junction_balance_error_lps": 9.43689570931383e-16,
+  "max_wntr_zone_balance_error_lps": 8.881784197001252e-16
+}
