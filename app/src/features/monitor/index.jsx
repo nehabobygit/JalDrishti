@@ -15,6 +15,11 @@ function Trend({ label, unit, series, stationList, history, reference }) {
   const stationIds = stationList.map(s => s.id)
   const points = history.map(r => values(r, stationIds))
   const referenceByStep = new Map(reference.map(row => [row.step, values(row, stationIds)]))
+  if (reference.length && !isCitywideSample(history[0])) {
+    for (const {step} of history) {
+      if (!referenceByStep.has(step)) referenceByStep.set(step, values(reference[step % reference.length], stationIds))
+    }
+  }
   const visible = [
     ...points.flatMap(row => series.map(i => row[i])),
     ...history.flatMap(row => {
@@ -25,12 +30,14 @@ function Trend({ label, unit, series, stationList, history, reference }) {
   const lo = Math.floor(Math.min(...visible) - 0.5)
   const hi = Math.ceil(Math.max(...visible) + 0.5)
   const first = history[0]?.step, last = history.at(-1)?.step
+  const timed = isCitywideSample(history[0])
+  const axis = step => timed ? step * 5 + ' min' : 'Step ' + step
   const x = j => 30 + 218 * (history[j].step - first) / (last - first || 1)
   const y = v => 8 + 54 * (hi - v) / (hi - lo)
   return <div className="jd-trend">
     <div><strong>{label}</strong><span>{unit}</span></div>
     {!visible.length ? <div className="jd-no-data">No readings</div> :
-      <svg viewBox="0 0 254 78" role="img" aria-label={label + ' in ' + unit + ' from supply minute ' + first * 5 + ' to ' + last * 5}>
+      <svg viewBox="0 0 254 78" role="img" aria-label={label + ' in ' + unit + ' from ' + axis(first) + ' to ' + axis(last)}>
         {[hi, (hi + lo) / 2, lo].map(v => <g key={v}>
           <text y={y(v) + 3} x="0">{v}</text>
           <path d={'M30 ' + y(v) + 'h220'} stroke="#dce7ef" strokeDasharray="3 3" />
@@ -57,12 +64,12 @@ function Trend({ label, unit, series, stationList, history, reference }) {
             </g>
           })}
         </g>)}
-        <text x="30" y="76">{first * 5} min</text>
-        <text x="250" y="76" textAnchor="end">{last * 5} min</text>
+        <text x="30" y="76">{axis(first)}</text>
+        <text x="250" y="76" textAnchor="end">{axis(last)}</text>
       </svg>}
     {history.length>0&&<div className="jd-chart-key">
       {series.map(i=>stationList[i] ? <span key={i}><i style={{background:colors[i]}}/>{stationList[i].id}</span> : null)}
-      {reference.length>0&&<span><i className="jd-reference-key"/>Healthy reference</span>}
+      {history.some(row => series.some(i => Number.isFinite(referenceByStep.get(row.step)?.[i]))) && <span><i className="jd-reference-key"/>Healthy reference</span>}
     </div>}
   </div>
 }
@@ -117,7 +124,7 @@ function LogTools({ feed }) {
 export default function Monitor({ telemetry: feed, network, select }) {
   const { live, history, reference, status, sample, lastSeen } = feed
   const allStations = network?.sensors ?? defaultStations
-  const citywide = isCitywideSample(sample) || (history.length > 0 && isCitywideSample(history[0])) || allStations.length > 4
+  const citywide = isCitywideSample(sample ?? history.at(-1))
   const zoneIds = useMemo(
     () => [...new Set(allStations.map(s => s.zone).filter(Boolean))],
     [allStations]
@@ -126,18 +133,18 @@ export default function Monitor({ telemetry: feed, network, select }) {
   const activeZone = zoneIds.includes(selectedZone) ? selectedZone : (zoneIds[0] || '')
 
   const visibleStations = useMemo(() => {
-    if (!citywide || live && !isCitywideSample(sample)) {
+    if (!citywide) {
       if (allStations.length <= 4) return allStations
       return [
-        { id: 'Q0', name: 'Reservoir (live stream)', unit: 'L/s', at: allStations[0]?.at },
-        { id: 'P1', name: 'Pressure P1', unit: 'm', at: allStations[1]?.at },
-        { id: 'P2', name: 'Pressure P2', unit: 'm', at: allStations[2]?.at },
-        { id: 'P3', name: 'Pressure P3', unit: 'm', at: allStations[3]?.at },
+        { id: 'Q0', name: 'Inlet', unit: 'L/s' },
+        { id: 'P1', name: 'Pressure P1', unit: 'm' },
+        { id: 'P2', name: 'Pressure P2', unit: 'm' },
+        { id: 'P3', name: 'Pressure P3', unit: 'm' },
       ]
     }
     const zoneSensors = allStations.filter(s => s.zone === activeZone)
     return zoneSensors.length ? zoneSensors : allStations.slice(0, 4)
-  }, [citywide, live, sample, allStations, activeZone])
+  }, [citywide, allStations, activeZone])
 
   const stationIds = visibleStations.map(s => s.id)
   const stationValues = values(sample, stationIds)
@@ -149,10 +156,12 @@ export default function Monitor({ telemetry: feed, network, select }) {
   const gaps = last && last.step - first.step + 1 - history.length
   return <div className="jd-monitor">
     <div className="jd-feed" data-mode={live ? sample ? 'live' : 'wait' : 'replay'} role="status">
-      <span>{live ? 'ESP32 (simulated)' : 'Digital Twin'} · {status}</span>
+      <span>{live ? 'ESP32 (simulated) · ' + status : feed.source === 'espDemo' ? 'ESP32 demo · Local replay' : feed.source === 'custom' ? 'Imported log' : 'Digital Twin'}{!live && feed.playing ? ' · Playing' : ''}</span>
       <span>{sample ? `Step ${sample.step} (${channelCounts.active}/${channelCounts.total})` : ''}</span>
     </div>
-    {citywide && zoneIds.length > 1 && !(live && !isCitywideSample(sample)) && (
+    {!citywide && sample && allStations.length > 4 && <p>P1, P2 and P3 represent test zones A, B and C. No city location is assigned.</p>}
+    {feed.fourChannel && !feed.hasCustomReference && <p>Demo reference · 10 L/s inlet and 30 m at each pressure sensor. One sample every 2 seconds.</p>}
+    {citywide && zoneIds.length > 1 && (
       <label className="jd-zone-select">
         Monitor zone
         <select aria-label="Monitor zone" value={activeZone} onChange={e => setSelectedZone(e.target.value)}>
@@ -166,11 +175,11 @@ export default function Monitor({ telemetry: feed, network, select }) {
     )}
     {live && !sample && <p>{lastSeen ? 'Last sample at ' + new Date(lastSeen).toLocaleTimeString() + '. Charts show history.' : 'Run the JalDrishti sketch in Velxio or select a replay below.'}</p>}
     <div className="jd-readings">
-      {visibleStations.map((station, i) => <button key={station.id} title={'Locate ' + station.name} onClick={() => select(station)}>
+      {visibleStations.map((station, i) => <button key={station.id} disabled={!station.at} title={station.at ? 'Locate ' + station.name : 'No assigned location'} onClick={() => select(station)}>
         {flowSeries.includes(i) ? <Waves color={colors[i % colors.length]} /> : <Radio color={colors[i % colors.length]} />}
         <strong>{station.id}</strong>{station.name}
         <b>{sample ? displayReading(stationValues[i], station.unit || i) : '—'}</b>
-        <ChevronRight />
+        {station.at && <ChevronRight />}
       </button>)}
     </div>
     <Trend label="Inlet flow" unit="L/s" series={flowSeries} stationList={visibleStations} history={history} reference={reference}/>

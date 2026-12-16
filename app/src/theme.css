@@ -100,3 +100,20 @@ aside,.restore{left:10px;top:10px}aside{width:min(300px,100% - 75px);z-index:2}
   .workspace header em {font-size:0}
   .workspace header em::after {content:"Demo";font-size:11px}
 }
+
+.workspace aside {overflow-wrap:anywhere;overflow-x:hidden}
+.workspace aside label:has(select) {display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.workspace aside select {width:100%;min-width:0;max-width:100%}
+.workspace aside .row strong {min-width:0;max-width:60%;text-align:right}
+.workspace .jd-readings button b {flex-shrink:0}
+.workspace .jd-readings button:disabled {opacity:1;cursor:default}
+@media(max-width:660px){
+  .workspace aside.float {z-index:6}
+  .workspace aside ~ .alert {width:calc(100% - 330px);right:10px}
+}
+@media(max-width:520px){
+  .workspace aside ~ .alert {width:calc(100% - 20px);bottom:100px}
+  .workspace aside ~ .alert p,.workspace aside ~ .alert span {display:none}
+  .workspace aside ~ .alert {display:flex;align-items:center;justify-content:space-between;padding:6px 10px}
+  .workspace aside:has(~ .alert) {max-height:calc(100% - 170px)}
+}

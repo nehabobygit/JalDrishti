@@ -1,0 +1,18 @@
+.survey {margin:18px 0 16px}
+.survey-frame{margin-top:12px;position:relative;isolation:isolate;height:clamp(340px,40vh,470px);overflow:hidden;border-radius:15px;background:radial-gradient(ellipse at 65% 30%,#f9fcfc,#e4eef5);border:1px solid #d6e2ec}
+.survey-base,.survey-ink{position:absolute;inset:0;width:100%;height:100%}
+.survey-ink{pointer-events:none;overflow:hidden;z-index:1}
+.survey-tags{filter:drop-shadow(0 2px 4px #153d5a24)}
+.survey-layer,.survey-tools,.survey-note{position:absolute;z-index:2;background:white;border-radius:10px;box-shadow:0 2px 9px #203c5526;border:1px solid #dae5eb;overflow:hidden}
+.pg .survey-layer,.survey-note{top:12px;left:12px;font-size:12px;font-weight:600;color:#17334e;padding:9px 12px}
+.survey-tools{right:12px;top:12px;display:grid}
+.pg .survey-tools button{border-radius:0;padding:9px;color:#244562}
+.pg .survey-tools button+button{border-top:1px solid #e3ebf2}
+.survey .lucide{width:17px;height:17px}
+.survey-key{display:flex;align-items:center;flex-wrap:wrap;gap:9px 17px;margin-top:14px;font-size:12px;font-weight:550;color:#415a72}
+.survey-key span{display:inline-flex;align-items:center;gap:6px}
+.survey-key span:before{content:'';width:17px;border-top:4px solid #1263d5;border-radius:2px}
+.survey-key span:nth-last-child(3):not(:first-child):before{border-color:#008b81}
+.survey-key span:nth-last-child(2):before{border-top:3px dashed #637f9b}
+.survey-key span:last-child:before{width:9px;height:9px;border:0;border-radius:50%;background:#ed592c}
+@media print{.survey-tools,.survey-layer{display:none}}

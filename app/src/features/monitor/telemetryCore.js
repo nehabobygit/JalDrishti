@@ -140,20 +140,30 @@ export function toCSV(rows) {
 export function parseReplay(input) {
   if (input.length > 2_000_000) throw Error('Choose a log smaller than 2 MB.')
   const lines = input.trim().split(/\r?\n/).map(l => l.trim())
-  const csv = lines[0]?.toLowerCase() === header
+  const columns = lines[0].split(',').map(s => s.trim())
+  const csv = columns[0].toLowerCase() === 'run' && columns[1]?.toLowerCase() === 'step'
+  const ids = csv && columns.join(',').toLowerCase() !== header ? columns.slice(2) : null
+  if (ids && (!ids.length || new Set(ids).size !== ids.length ||
+      ids.some(id => !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(id)))) {
+    throw Error('Check the sensor IDs in the CSV header.')
+  }
   const rows = new Map()
   for (const [i, line] of lines.entries()) {
     if (!line || (csv ? i === 0 : !line.startsWith('{'))) continue
     let sample
     if (csv) {
       const [run, step, ...fields] = line.split(',').map(s => s.trim())
-      const [flow_lps, ...head_m] = fields.map(s => s === '' ? null : Number(s))
-      sample = check({ run, step: step ? Number(step) : null, flow_lps, head_m })
+      const numbers = fields.map(s => s === '' ? null : Number(s))
+      const reading = ids
+        ? { sensors: Object.fromEntries(ids.map((id,j) => [id,numbers[j]])) }
+        : { flow_lps: numbers[0], head_m: numbers.slice(1) }
+      if (fields.length === columns.length - 2) sample = check({ run, step: step ? Number(step) : null, ...reading })
     } else {
       try { sample = check(JSON.parse(line)) } catch { /* Report the row below. */ }
     }
     if (!sample) throw Error('Check the reading on line ' + (i + 1) + '.')
     if (rows.size && rows.values().next().value.run !== sample.run) throw Error('Choose one run at a time.')
+    if (rows.size && isCitywideSample(rows.values().next().value) !== isCitywideSample(sample)) throw Error('Use one sensor format per run.')
     if (rows.has(sample.step)) throw Error('Duplicate step on line ' + (i + 1) + '.')
     rows.set(sample.step, sample)
   }

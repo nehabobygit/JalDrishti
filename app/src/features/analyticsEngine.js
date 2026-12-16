@@ -1689,10 +1689,14 @@ export function analyzeTelemetryRun({
     status = 'Suspected leak'
     recoveryStatus = anyRecoveringLeak ? 'recovering' : 'active'
     const leadActive = activePreserved[0]
-    const displayRes = latest.zoneStats ? (latest.topZoneFlowResidualLps ?? latest.flowResidualLps ?? 0) : (latest.flowResidualLps ?? 0)
+    const activeFlowRes = latest.zoneStats ? (latest.topZoneFlowResidualLps ?? latest.flowResidualLps) : latest.flowResidualLps
+    const flowNote =
+      activeFlowRes == null
+        ? 'Inlet flow unavailable'
+        : `Inlet flow difference ${activeFlowRes > 0 ? '+' : ''}${activeFlowRes.toFixed(2)} L/s`
     reason = leadActive
-      ? `${leadActive.reason} (First detected step ${leadActive.firstDetectionStep}; onset est. step ${leadActive.estimatedOnsetStep}.)`
-      : `Persistent flow excess (${displayRes >= 0 ? '+' : ''}${displayRes.toFixed(2)} L/s) across ${Math.max(localizedInWindow, 1)} of ${latestWindow.length} recent steps.`
+      ? `${leadActive.reason} (First detected step ${leadActive.firstDetectionStep}; onset est. step ${leadActive.estimatedOnsetStep}.)${activeFlowRes == null ? ' Inlet flow unavailable.' : ''}`
+      : `Localized anomalies across ${localizedInWindow} of ${latestWindow.length} recent steps. ${flowNote}.`
     if (anyRecoveringLeak) {
       reason += ' Flow returning toward baseline; episode remains active pending full recovery verification.'
     }
