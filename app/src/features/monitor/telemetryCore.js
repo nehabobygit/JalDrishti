@@ -6,27 +6,107 @@ export const staleMs = 12000
 const header = 'run,step,flow_lps,p1_m,p2_m,p3_m'
 
 export const EXAMPLE_LABELS = {
-  'example-normal': 'Normal supply (DT)',
-  'example-refill': 'Tank refill (DT)',
-  'example-spike': 'Demand spike (DT)',
-  'example-gradual': 'Gradual leak · A4 (DT)',
-  'example-sudden': 'Sudden leak · C4 (DT)',
-  'example-offline': 'P2 offline · B4 leak (DT)',
-  'example-leak-minor_service': 'Physical ref · 0.024 L/s',
-  'example-leak-minor_joint': 'Physical ref · 0.025 L/s',
-  'example-leak-moderate': 'Physical ref · 0.038 L/s',
-  'example-leak-major': 'Physical ref · 0.114 L/s',
+  'city-normal': 'Citywide · Normal supply (DT)',
+  'city-refill': 'Citywide · Tank refill (DT)',
 }
 
-export function values(sample) {
-  return sample ? [sample.flow_lps, ...sample.head_m] : [null, null, null, null]
+export function formatExampleLabel(id, meta, zones) {
+  if (EXAMPLE_LABELS[id]) return EXAMPLE_LABELS[id]
+  if (meta) {
+    const zoneName = meta.targetZone && meta.targetZone !== 'citywide'
+      ? `${meta.targetZone}${zones?.[meta.targetZone]?.name ? ' (' + zones[meta.targetZone].name + ')' : ''}`
+      : 'Citywide'
+    const scenarioText = {
+      spike: 'Demand spike',
+      gradual: 'Gradual leak',
+      sudden: 'Sudden leak',
+      offline: 'P2 offline',
+      normal: 'Normal supply',
+      refill: 'Tank refill',
+    }[meta.scenario] || meta.scenario
+    return `${zoneName} · ${scenarioText} (DT)`
+  }
+  return id
 }
 
-export function displayReading(value, index) {
-  return value == null ? 'Offline' : value.toFixed(2) + (index ? ' m' : ' L/s')
+export function isCitywideSample(sample) {
+  return Boolean(sample && sample.sensors && typeof sample.sensors === 'object' && !Array.isArray(sample.sensors))
+}
+
+export function values(sample, stationIds = channels) {
+  if (!sample) return stationIds.map(() => null)
+  if (isCitywideSample(sample)) {
+    return stationIds.map(id => (sample.sensors[id] === undefined ? null : sample.sensors[id]))
+  }
+  return [sample.flow_lps, ...(Array.isArray(sample.head_m) ? sample.head_m : [null, null, null])]
+}
+
+export function displayReading(value, unitOrIndex) {
+  if (value == null) return 'Offline'
+  const unit = typeof unitOrIndex === 'string'
+    ? unitOrIndex
+    : unitOrIndex === 0
+      ? 'L/s'
+      : 'm'
+  return `${value.toFixed(2)} ${unit}`
+}
+
+export function sampleReadingsMap(sample, sensorList = []) {
+  if (!sample) return null
+  if (isCitywideSample(sample)) {
+    const out = {}
+    for (const s of sensorList) {
+      const unit = s.unit || (s.kind === 'flow' || s.legacyId === 'Q0' ? 'L/s' : 'm')
+      out[s.id] = displayReading(sample.sensors[s.id] ?? null, unit)
+    }
+    for (const [id, v] of Object.entries(sample.sensors)) {
+      if (!(id in out)) {
+        out[id] = displayReading(v, id.endsWith('-Q0') || id === 'Q0' ? 'L/s' : 'm')
+      }
+    }
+    return out
+  }
+  const vals = values(sample)
+  return Object.fromEntries(channels.map((id, i) => [id, displayReading(vals[i], i)]))
+}
+
+export function countActiveChannels(sample, sensorList = []) {
+  if (!sample) return { active: 0, total: sensorList.length || 4 }
+  if (isCitywideSample(sample)) {
+    const keys = sensorList.length ? sensorList.map(s => s.id) : Object.keys(sample.sensors)
+    const active = keys.filter(id => Number.isFinite(sample.sensors[id])).length
+    return { active, total: keys.length }
+  }
+  const vals = values(sample)
+  return { active: vals.filter(Number.isFinite).length, total: vals.length }
+}
+
+function checkCitywide(sample, live = false) {
+  const { run, step, sensors } = sample ?? {}
+  if (typeof run !== 'string' || !/^[a-zA-Z0-9][\w-]{0,39}$/.test(run)
+    || !Number.isSafeInteger(step) || step < 0 || step > 0xffffffff
+    || !sensors || typeof sensors !== 'object' || Array.isArray(sensors)) return null
+  const clean = {}
+  const entries = Object.entries(sensors)
+  if (!entries.length) return null
+  for (const [id, v] of entries) {
+    if (!id) return null
+    if (v === null) {
+      clean[id] = null
+      continue
+    }
+    const isFlow = id === 'Q0' || id.endsWith('-Q0')
+    const ok = typeof v === 'number' && Number.isFinite(v) && (live ? v >= 0 && v <= (isFlow ? 40 : 120) : Math.abs(v) <= 1e6)
+    if (!ok) return null
+    clean[id] = v
+  }
+  return { run, step, sensors: clean }
 }
 
 function check(sample, live = false) {
+  if (sample && sample.sensors && typeof sample.sensors === 'object' && !Array.isArray(sample.sensors)) {
+    return checkCitywide(sample, live)
+  }
   const { run, step, flow_lps, head_m } = sample ?? {}
   if (typeof run !== 'string' || !/^[a-zA-Z0-9][\w-]{0,39}$/.test(run)
     || !Number.isSafeInteger(step) || step < 0 || step > 0xffffffff
@@ -37,7 +117,7 @@ function check(sample, live = false) {
 }
 
 export function decodeLive(text) {
-  if (text.length > 512) return null
+  if (text.length > 2048) return null
   try { return check(JSON.parse(text), true) } catch { return null }
 }
 
@@ -49,13 +129,18 @@ export function appendReading(history, next) {
 }
 
 export function toCSV(rows) {
+  if (rows.length && isCitywideSample(rows[0])) {
+    const sensorIds = [...new Set(rows.flatMap(r => Object.keys(r.sensors || {})))].sort()
+    const cols = ['run', 'step', ...sensorIds]
+    return [cols.join(','), ...rows.map(r => [r.run, r.step, ...sensorIds.map(id => r.sensors?.[id] ?? '')].join(','))].join('\n')
+  }
   return [header, ...rows.map(r => [r.run, r.step, ...values(r)].join(','))].join('\n')
 }
 
 export function parseReplay(input) {
-  if (input.length > 1_000_000) throw Error('Choose a log smaller than 1 MB.')
+  if (input.length > 2_000_000) throw Error('Choose a log smaller than 2 MB.')
   const lines = input.trim().split(/\r?\n/).map(l => l.trim())
-  const csv = lines[0].toLowerCase() === header
+  const csv = lines[0]?.toLowerCase() === header
   const rows = new Map()
   for (const [i, line] of lines.entries()) {
     if (!line || (csv ? i === 0 : !line.startsWith('{'))) continue

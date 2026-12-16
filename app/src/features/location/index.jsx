@@ -21,6 +21,10 @@ export default function Feature({ telemetry, analysis, network, select, ...props
     ? `Missing ${analysis.missingChannels.join(', ')}`
     : 'All pressure channels active'
 
+  const zoneName = analysis?.zone && digitalTwin?.zones?.[analysis.zone]?.name
+    ? `${analysis.zone} (${digitalTwin.zones[analysis.zone].name})`
+    : (analysis?.zone || '—')
+
   const liveModel = analysis
     ? {
         description: analysis.zone
@@ -34,7 +38,7 @@ export default function Feature({ telemetry, analysis, network, select, ...props
           : 'Localisation unavailable — no localized anomaly detected in active window.',
         rows: [
           [
-            'Best · Zone ' + (analysis.zone || '—'),
+            'Best · Zone ' + zoneName,
             analysis.zone
               ? `${isSignatureMatched ? (analysis.candidateNode || 'Signature match') : isProvisional ? 'Provisional' : 'Confirmed'}${
                   analysis.confidence != null ? ` (${analysis.confidence}%)` : ''
@@ -72,7 +76,11 @@ export default function Feature({ telemetry, analysis, network, select, ...props
       }
 
   const sensors = network?.sensors ?? digitalTwin?.network?.sensors ?? []
-  const candidate = analysis?.zone && sensors.find(item => item.id === 'P' + (analysis.zone.charCodeAt(0) - 64))
+  const candidate =
+    analysis?.zone &&
+    (sensors.find(item => item.zone === analysis.zone && item.kind !== 'flow') ||
+      sensors.find(item => item.zone === analysis.zone) ||
+      sensors.find(item => item.id === 'P' + (analysis.zone.charCodeAt(0) - 64)))
 
   function savePrediction() {
     if (!analysis?.zone) return

@@ -22,7 +22,10 @@ export default function Feature({ analysis, ...props }) {
         description: `${analysis.status} · ${analysis.reason}`,
         rows: [
           ['Status', analysis.status],
-          ['Flow residual (Q0)', formatSigned(latest?.flowResidualLps, 'L/s')],
+          ['Flow residual (total)', formatSigned(latest?.flowResidualLps, 'L/s')],
+          ...(latest?.rankedZones?.[0]?.flowResidualLps != null
+            ? [['Top zone flow res.', `Zone ${latest.rankedZones[0].zone} (${formatSigned(latest.rankedZones[0].flowResidualLps, 'L/s')})`]]
+            : []),
           [
             'Max pressure deficit',
             latest?.maxDeficitM != null && latest?.rankedZones?.[0]

@@ -1,19 +1,20 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Activity, Download, Radio, Waves, ChevronRight } from 'lucide-react'
 import { digitalTwin } from '../digitalTwinBundle'
-import { displayReading, parseReplay, toCSV, values } from './telemetry'
+import { countActiveChannels, displayReading, isCitywideSample, parseReplay, toCSV, values } from './telemetry'
 import './monitor.css'
 
-const stations = digitalTwin?.network?.sensors ?? []
+const defaultStations = digitalTwin?.network?.sensors ?? []
 
 export const title = 'Sensor trends'
 export const Icon = Activity
 
 const colors = ['#00817f', '#086be1', '#8a50ce', '#b96409']
 
-function Trend({ label, unit, series, history, reference }) {
-  const points = history.map(values)
-  const referenceByStep = new Map(reference.map(row => [row.step, values(row)]))
+function Trend({ label, unit, series, stationList, history, reference }) {
+  const stationIds = stationList.map(s => s.id)
+  const points = history.map(r => values(r, stationIds))
+  const referenceByStep = new Map(reference.map(row => [row.step, values(row, stationIds)]))
   const visible = [
     ...points.flatMap(row => series.map(i => row[i])),
     ...history.flatMap(row => {
@@ -51,7 +52,7 @@ function Trend({ label, unit, series, history, reference }) {
             return <g key={history[j].step}>
               {Boolean(join) && <line x1={x(j-1)} y1={y(points[j-1][i])} x2={x(j)} y2={y(v)} stroke={colors[i]} strokeWidth="2"/>}
               <circle cx={x(j)} cy={y(v)} r={j === points.length - 1 ? 3 : 1.6}>
-                <title>{(stations[i]?.id ?? 'S' + i) + ' · Step ' + history[j].step + ' · ' + displayReading(v, i)}</title>
+                <title>{(stationList[i]?.id ?? 'S' + i) + ' · Step ' + history[j].step + ' · ' + displayReading(v, stationList[i]?.unit || i)}</title>
               </circle>
             </g>
           })}
@@ -60,7 +61,7 @@ function Trend({ label, unit, series, history, reference }) {
         <text x="250" y="76" textAnchor="end">{last * 5} min</text>
       </svg>}
     {history.length>0&&<div className="jd-chart-key">
-      {series.map(i=>stations[i] ? <span key={i}><i style={{background:colors[i]}}/>{stations[i].id}</span> : null)}
+      {series.map(i=>stationList[i] ? <span key={i}><i style={{background:colors[i]}}/>{stationList[i].id}</span> : null)}
       {reference.length>0&&<span><i className="jd-reference-key"/>Healthy reference</span>}
     </div>}
   </div>
@@ -113,26 +114,67 @@ function LogTools({ feed }) {
   </details>
 }
 
-export default function Monitor({ telemetry: feed, select }) {
+export default function Monitor({ telemetry: feed, network, select }) {
   const { live, history, reference, status, sample, lastSeen } = feed
+  const allStations = network?.sensors ?? defaultStations
+  const citywide = isCitywideSample(sample) || (history.length > 0 && isCitywideSample(history[0])) || allStations.length > 4
+  const zoneIds = useMemo(
+    () => [...new Set(allStations.map(s => s.zone).filter(Boolean))],
+    [allStations]
+  )
+  const [selectedZone, setSelectedZone] = useState(zoneIds[0] || 'CTR')
+  const activeZone = zoneIds.includes(selectedZone) ? selectedZone : (zoneIds[0] || '')
+
+  const visibleStations = useMemo(() => {
+    if (!citywide || live && !isCitywideSample(sample)) {
+      if (allStations.length <= 4) return allStations
+      return [
+        { id: 'Q0', name: 'Reservoir (live stream)', unit: 'L/s', at: allStations[0]?.at },
+        { id: 'P1', name: 'Pressure P1', unit: 'm', at: allStations[1]?.at },
+        { id: 'P2', name: 'Pressure P2', unit: 'm', at: allStations[2]?.at },
+        { id: 'P3', name: 'Pressure P3', unit: 'm', at: allStations[3]?.at },
+      ]
+    }
+    const zoneSensors = allStations.filter(s => s.zone === activeZone)
+    return zoneSensors.length ? zoneSensors : allStations.slice(0, 4)
+  }, [citywide, live, sample, allStations, activeZone])
+
+  const stationIds = visibleStations.map(s => s.id)
+  const stationValues = values(sample, stationIds)
+  const flowSeries = visibleStations.map((s, i) => (s.kind === 'flow' || s.id === 'Q0' || s.id.endsWith('-Q0') ? i : -1)).filter(i => i >= 0)
+  const pressureSeries = visibleStations.map((s, i) => (s.kind === 'flow' || s.id === 'Q0' || s.id.endsWith('-Q0') ? -1 : i)).filter(i => i >= 0)
+  const channelCounts = countActiveChannels(sample, allStations)
+
   const first = history[0], last = history.at(-1)
   const gaps = last && last.step - first.step + 1 - history.length
   return <div className="jd-monitor">
     <div className="jd-feed" data-mode={live ? sample ? 'live' : 'wait' : 'replay'} role="status">
       <span>{live ? 'ESP32 (simulated)' : 'Digital Twin'} · {status}</span>
-      <span>{sample && 'Step ' + sample.step}</span>
+      <span>{sample ? `Step ${sample.step} (${channelCounts.active}/${channelCounts.total})` : ''}</span>
     </div>
+    {citywide && zoneIds.length > 1 && !(live && !isCitywideSample(sample)) && (
+      <label className="jd-zone-select">
+        Monitor zone
+        <select aria-label="Monitor zone" value={activeZone} onChange={e => setSelectedZone(e.target.value)}>
+          {zoneIds.map(id => (
+            <option key={id} value={id}>
+              Zone {id}{digitalTwin?.zones?.[id]?.name ? ` · ${digitalTwin.zones[id].name}` : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+    )}
     {live && !sample && <p>{lastSeen ? 'Last sample at ' + new Date(lastSeen).toLocaleTimeString() + '. Charts show history.' : 'Run the JalDrishti sketch in Velxio or select a replay below.'}</p>}
     <div className="jd-readings">
-      {stations.map((station, i) => <button key={station.id} title={'Locate ' + station.name} onClick={() => select(station)}>
-        {i ? <Radio color={colors[i]} /> : <Waves color={colors[i]} />}
+      {visibleStations.map((station, i) => <button key={station.id} title={'Locate ' + station.name} onClick={() => select(station)}>
+        {flowSeries.includes(i) ? <Waves color={colors[i % colors.length]} /> : <Radio color={colors[i % colors.length]} />}
         <strong>{station.id}</strong>{station.name}
-        <b>{sample ? displayReading(values(sample)[i], i) : '—'}</b>
+        <b>{sample ? displayReading(stationValues[i], station.unit || i) : '—'}</b>
         <ChevronRight />
       </button>)}
     </div>
-    <Trend label="Inlet flow" unit="L/s" series={[0]} history={history} reference={reference}/>
-    <Trend label="Pressure head" unit="m" series={[1,2,3]} history={history} reference={reference}/>
+    <Trend label="Inlet flow" unit="L/s" series={flowSeries} stationList={visibleStations} history={history} reference={reference}/>
+    <Trend label="Pressure head" unit="m" series={pressureSeries} stationList={visibleStations} history={history} reference={reference}/>
     {last && <div className="jd-range"><span>Steps {first.step}–{last.step}</span>
       <span>{gaps ? gaps + ' missed' : history.length + (history.length === 1 ? ' sample' : ' samples')}</span>
     </div>}

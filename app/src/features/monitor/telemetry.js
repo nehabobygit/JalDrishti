@@ -1,5 +1,5 @@
 import { digitalTwin } from '../digitalTwinBundle'
-import { EXAMPLE_LABELS } from './telemetryCore'
+import { formatExampleLabel } from './telemetryCore'
 
 export * from './telemetryCore'
 
@@ -12,7 +12,7 @@ export const twinRuns = new Map([
 
 export const scenarioOptions = [...(digitalTwin?.exampleRunsById?.keys() ?? [])].map(id => [
   id,
-  EXAMPLE_LABELS[id] || id,
+  formatExampleLabel(id, digitalTwin?.scenarioMeta?.get(id), digitalTwin?.zones),
 ])
 
 export const blindScenarioOptions = [...(digitalTwin?.blindRunsById?.keys() ?? [])].map((id, idx) => [

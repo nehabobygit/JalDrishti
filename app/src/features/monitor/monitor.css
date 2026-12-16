@@ -4,6 +4,8 @@
 .jd-feed[data-mode=live] {background:#def6f3;color:#006962}
 .jd-feed[data-mode=wait] {background:#fff3dc;color:#8d5006}
 .jd-feed span:first-child:before,.is-live strong:before {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.jd-zone-select {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px;font-size:12px;color:#526a85;font-weight:600}
+.jd-zone-select select {font:inherit;background:#eef5fc;color:#163756;border:1px solid #dce7ef;border-radius:7px;padding:4px 8px;cursor:pointer}
 .jd-readings button {width:100%;padding:7px 0;color:#526a85;gap:7px;font-size:12px;border-radius:6px}
 .jd-readings button b {font-weight:650;font-size:13px;letter-spacing:-.1px;color:#102f4d;margin-left:auto}
 .jd-readings svg {width:17px;height:17px}

@@ -48,7 +48,10 @@ export default function Feature({
       {incidents.length > 0 && (
         <div className="location-actions">
           {incidents.map(incident => {
-            const station = sensors.find(item => item.id === 'P' + (incident.zone.charCodeAt(0) - 64))
+            const station =
+              sensors.find(item => item.zone === incident.zone && item.kind !== 'flow') ||
+              sensors.find(item => item.zone === incident.zone) ||
+              sensors.find(item => item.id === 'P' + (incident.zone.charCodeAt(0) - 64))
             return (
               station && (
                 <button

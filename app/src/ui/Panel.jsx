@@ -12,11 +12,14 @@ export default function Panel({ id, model, select, sensors }) {
       {id === 'network' && (
         <>
           <h4>Sensor locations</h4>
-          {sensorList.length ? sensorList.map((s, i) => (
-            <button className="station" key={s.id} onClick={() => select(s)}>
-              {i ? <Radio /> : <Waves />}<strong>{s.id}</strong>{s.name}<ChevronRight />
-            </button>
-          )) : <p>Sensor locations unavailable</p>}
+          {sensorList.length ? sensorList.map(s => {
+            const isFlow = s.kind === 'flow' || s.id === 'Q0' || s.id.endsWith('-Q0')
+            return (
+              <button className="station" key={s.id} onClick={() => select(s)}>
+                {isFlow ? <Waves /> : <Radio />}<strong>{s.id}</strong>{s.name}<ChevronRight />
+              </button>
+            )
+          }) : <p>Sensor locations unavailable</p>}
         </>
       )}
       {Array.isArray(model.actions) && model.actions.length > 0 && (

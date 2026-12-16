@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Radio, Waves, MapPin, ChevronLeft, PanelLeft, Play, Pause, RotateCcw, X, Info, Database, Menu, ArrowLeft, Activity } from 'lucide-react'
 import NetworkMap from './map/Map'
 import { useTelemetry } from './features/monitor/useTelemetry'
-import { channels, values, displayReading, scenarioOptions, blindScenarioOptions } from './features/monitor/telemetry'
+import { countActiveChannels, sampleReadingsMap, scenarioOptions, blindScenarioOptions } from './features/monitor/telemetry'
 import { normalizeAnalysis } from './features/analysis'
 import { analyzeTelemetryRun, computeIncidentPriorityQueue } from './features/analyticsEngine'
 import { digitalTwin, digitalTwinLoadError } from './features/digitalTwinBundle'
@@ -101,7 +101,15 @@ export default function Workspace({ featureId }) {
     [incidentMap]
   )
 
-  const current = telemetry.sample && Object.fromEntries(channels.map((id, i) => [id, displayReading(values(telemetry.sample)[i], i)]))
+  const current = useMemo(
+    () => sampleReadingsMap(telemetry.sample, activeNetwork?.sensors),
+    [telemetry.sample, activeNetwork?.sensors]
+  )
+  const channelCounts = useMemo(
+    () => countActiveChannels(telemetry.sample, activeNetwork?.sensors),
+    [telemetry.sample, activeNetwork?.sensors]
+  )
+  const stepMinutes = (digitalTwin?.manifest?.sample_seconds ?? 300) / 60
   const [wide, expand] = useState(Boolean(featureId) || innerWidth > 800)
   const [point, pick] = useState()
   const [help, show] = useState(false)
@@ -146,13 +154,16 @@ export default function Workspace({ featureId }) {
     if (telemetry.live && !telemetry.sample) {
       return 'Waiting for simulated ESP32 telemetry · Switch to Digital Twin replay to inspect runs'
     }
-    return `WNTR Digital Twin (${digitalTwin?.bundle ?? 'unavailable'}) + BWSSB reference · Representative Bengaluru study`
+    return `WNTR citywide twin (${digitalTwin?.bundle ?? 'unavailable'}) + BWSSB reference · Bengaluru modelled 9-zone study`
   })()
 
+  const zoneTitle = analysis?.zone
+    ? `Zone ${analysis.zone}${digitalTwin?.zones?.[analysis.zone]?.name ? ' · ' + digitalTwin.zones[analysis.zone].name : ''}`
+    : ''
   const locLabel = analysis?.candidateNode
-    ? `Zone ${analysis.zone} (${analysis.candidateNode})`
+    ? `${zoneTitle} (${analysis.candidateNode})`
     : analysis?.zone
-      ? `Zone ${analysis.zone} (provisional)`
+      ? `${zoneTitle} (provisional)`
       : 'Sensor evidence'
 
   return (
@@ -160,7 +171,7 @@ export default function Workspace({ featureId }) {
       <header>
         <button className="mobile" aria-label="Workspace menu" aria-expanded={nav} onClick={() => toggle(!nav)}><Menu /></button>
         <Brand />
-        <div className="town"><MapPin />Bengaluru, Karnataka <small>Representative network</small></div>
+        <div className="town"><MapPin />Bengaluru, Karnataka <small>Modelled 9-zone network</small></div>
         <em>Simulation demo</em>
         <button title="About this demo" onClick={() => show(!help)}><Info /></button>
         <a className="workspace-back" href="#home" aria-label="Back to home"><ArrowLeft /><span>Home</span></a>
@@ -199,9 +210,9 @@ export default function Workspace({ featureId }) {
           <p>{point.at[1].toFixed(5)}° N · {point.at[0].toFixed(5)}° E</p>
           {point.id ? (current?.[point.id] ?? 'No current reading') + ' · ' + telemetry.status : 'Map selection'}
         </section>}
-        {help && <section className="about float"><strong>Explore the digital twin</strong>
+        {help && <section className="about float"><strong>JalDrishti — Bengaluru Water Distribution Monitoring</strong>
           <p>Drag to pan, scroll to zoom, or right-drag to rotate and tilt. Select a sensor or any location.</p>
-          Geography from OpenStreetMap (representative Kengeri study tileset in Bengaluru). Hydraulic assets and readings are simulated; BWSSB and SUEZ metrics are historical Bengaluru reference statistics.
+          Representative 9-zone modelled hydraulic network anchored to Bengaluru OpenStreetMap boundary/corridors (with detailed z14 offline tiles over Kengeri/SW). Pipes are modelled links, not verified underground BWSSB routes; BWSSB and SUEZ metrics are historical Bengaluru reference statistics.
         </section>}
           {analysis && analysis.status !== 'Normal' && <section className={'alert float alert-' + analysis.status.toLowerCase().replaceAll(' ', '-')}>
             <strong>{analysis.status === 'Suspected leak' ? 'Suspected leak' : analysis.status}</strong>
@@ -214,13 +225,13 @@ export default function Workspace({ featureId }) {
             )}
             <button onClick={() => openFeature(analysis.zone ? 'location' : 'detection')}>{analysis.zone ? 'View localisation' : 'View details'}</button>
           </section>}
-        <Replay feed={telemetry} openMonitor={() => openFeature('monitor')} />
+        <Replay feed={telemetry} channelCounts={channelCounts} stepMinutes={stepMinutes} openMonitor={() => openFeature('monitor')} />
       </article>
     </main>
   )
 }
 
-function Replay({ feed, openMonitor }) {
+function Replay({ feed, channelCounts, stepMinutes, openMonitor }) {
   const { live, source, choose, status, sample, position, end, seek, playing, play, speed, setSpeed } = feed
   return (
     <section className={'replay float' + (live ? ' is-live' : '')} aria-label="Sensor source and playback">
@@ -228,12 +239,12 @@ function Replay({ feed, openMonitor }) {
       <select aria-label="Sensor source" value={source} onChange={e => choose(e.target.value)}>
         <option value="live">Live ESP32 (simulated)</option>
         {scenarioOptions.length > 0 && (
-          <optgroup label="Digital Twin · Example runs">
+          <optgroup label={`Digital Twin · Example runs (${scenarioOptions.length})`}>
             {scenarioOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </optgroup>
         )}
         {blindScenarioOptions.length > 0 && (
-          <optgroup label="Digital Twin · Blind runs (12)">
+          <optgroup label={`Digital Twin · Blind runs (${blindScenarioOptions.length})`}>
             {blindScenarioOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </optgroup>
         )}
@@ -242,14 +253,14 @@ function Replay({ feed, openMonitor }) {
       </select>
       {live ? <>
         <strong className={sample ? 'receiving' : 'waiting'}>{status}</strong>
-        <small>{sample ? 'Step ' + sample.step + ' · ' + values(sample).filter(Number.isFinite).length + '/4 sensors' : 'Public MQTT'}</small>
+        <small>{sample ? `Step ${sample.step} · ${channelCounts.active}/${channelCounts.total} sensors` : 'Public MQTT'}</small>
         <button className="view-trends" onClick={openMonitor}><Activity/>Trends</button>
       </> : <>
         <button title="Restart replay" aria-label="Restart replay" onClick={() => { play(false); seek(0) }}><RotateCcw /></button>
         <button className="play" disabled={!end} aria-label={playing ? 'Pause replay' : 'Play replay'}
           onClick={() => { if (position === end) seek(0); play(!playing) }}>{playing ? <Pause /> : <Play />}</button>
         <input aria-label="Replay position" type="range" min="0" max={end} value={position} onChange={e => seek(+e.target.value)} />
-        <strong>{(sample?.step ?? 0) * 5} min</strong>
+        <strong>{(sample?.step ?? 0) * stepMinutes} min</strong>
         <select aria-label="Replay speed" value={speed} onChange={e => setSpeed(+e.target.value)}>
           {[0.5, 1, 2, 4].map(n => <option key={n} value={n}>{n}×</option>)}
         </select>

@@ -69,10 +69,26 @@ class TestIntegrationAdapter(unittest.TestCase):
 
     def test_load_digital_twin_bundle(self) -> None:
         bundle = load_digital_twin_bundle()
-        self.assertEqual(bundle["manifest"]["bundle"], "bundle-69722e85118a")
+        self.assertEqual(bundle["manifest"]["bundle"], "citywide-200ccc4e9834")
+        self.assertEqual(bundle["manifest"]["stats"]["zones"], 9)
+        self.assertEqual(bundle["manifest"]["stats"]["sensors"], 36)
         self.assertEqual(len(bundle["healthy_baseline"]), 13)
-        self.assertEqual(len(bundle["example_runs"]), 130)
+        self.assertEqual(len(bundle["example_runs"]), 494)
         self.assertEqual(len(bundle["blind_runs"]), 156)
+
+        adapted_city = adapt_analysis({
+            "status": "Suspected leak",
+            "zone": "NE",
+            "alternative": "CTR",
+            "confidence": 80,
+            "estimated_loss_litres": 1440,
+            "affected_nodes": None,
+            "priority_score": 60,
+            "reason": "Citywide test",
+            "incidents": [{"zone": "NE", "lossLitres": 1440, "affectedNodes": None, "priority": 60}],
+        })
+        self.assertEqual(adapted_city["zone"], "NE")
+        self.assertEqual(adapted_city["incidents"][0]["zone"], "NE")
 
 
 if __name__ == "__main__":

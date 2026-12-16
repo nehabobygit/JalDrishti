@@ -59,19 +59,27 @@ export default function Feature({ model, network, onNetworkLoaded, ...props }) {
   const totalBaseDemandLps = digitalTwin?.demandAllocation?.length
     ? digitalTwin.demandAllocation.reduce((sum, row) => sum + (Number.isFinite(row.totalLps) ? row.totalLps : 0), 0)
     : null
+  const unmonitoredCount = digitalTwin?.sensorCoverage?.length
+    ? digitalTwin.sensorCoverage.filter(r => !r.pressureMeterAtNode).length
+    : null
   const activeCounts = customLoaded ?? twinCounts
+  const zonesCount = activeCounts?.zones ?? digitalTwin?.network?.zones?.length
 
   const activeModel = activeCounts
     ? {
         description: customLoaded
           ? 'Custom Member 2 CSV network loaded on map.'
-          : `Validated WNTR Digital Twin (${digitalTwin.bundle}) · Representative Bengaluru radial network (Kengeri study coordinates).`,
+          : `Modelled citywide WNTR Digital Twin (${digitalTwin.bundle}) · ${zonesCount ?? '—'} Bengaluru supply zones (representative links, not verified underground routes).`,
         rows: [
+          ...(zonesCount ? [['Supply zones', String(zonesCount)]] : []),
           ['Nodes', String(activeCounts.nodes)],
           ['Pipes', String(activeCounts.pipes)],
           ['Sensors', String(activeCounts.sensors)],
-          ['Connected to Q0', activeCounts.connectedNodes + '/' + activeCounts.nodes],
+          ['Connected to inlets', activeCounts.connectedNodes + '/' + activeCounts.nodes],
           ['Disconnected nodes', activeCounts.disconnectedNodes.length ? activeCounts.disconnectedNodes.join(', ') : 'None'],
+          ...(!customLoaded && unmonitoredCount != null
+            ? [['Unmonitored junctions', `${unmonitoredCount} of ${digitalTwin.sensorCoverage.length}`]]
+            : []),
           ...(!customLoaded && totalBaseDemandLps != null
             ? [['Normal base demand', `${totalBaseDemandLps.toFixed(3)} L/s`]]
             : []),
@@ -93,7 +101,7 @@ export default function Feature({ model, network, onNetworkLoaded, ...props }) {
     <>
       <Panel {...props} id="network" model={activeModel} sensors={activeSensors} />
       <div className="network-import">
-        <p>Load Member 2 CSVs to override the bundled Digital Twin network. BWSSB rows are city-wide context (not Kengeri).</p>
+        <p>Load Member 2 CSVs to override the bundled Digital Twin network. BWSSB rows are city-wide historical statistics.</p>
         {['nodes', 'pipes', 'sensors'].map(name => (
           <label key={name}>
             {name}.csv

@@ -3,12 +3,14 @@
 import csv
 import json
 import math
+import re
 from pathlib import Path
 
 
 READINGS_HEADER = ("run", "step", "flow_lps", "p1_m", "p2_m", "p3_m")
 DEFAULT_PROCESSED_DIR = Path(__file__).resolve().parent.parent / "data" / "processed"
-DEFAULT_BUNDLE_DIR = Path(__file__).resolve().parent.parent / "digital_twin" / "output" / "bundle-69722e85118a"
+DEFAULT_BUNDLE_DIR = Path(__file__).resolve().parent.parent / "digital_twin" / "output" / "citywide-200ccc4e9834"
+ZONE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,15}$")
 
 
 def load_digital_twin_bundle(bundle_dir=DEFAULT_BUNDLE_DIR):
@@ -127,10 +129,10 @@ def adapt_analysis(result):
         raise ValueError("Unsupported analysis status")
     zone = result.get("zone", result.get("predicted_zone"))
     alternative = result.get("alternative", result.get("alternative_zone"))
-    if zone is not None and zone not in {"A", "B", "C"}:
-        raise ValueError("zone must be A, B, C or null")
-    if alternative is not None and alternative not in {"A", "B", "C"}:
-        raise ValueError("alternative must be A, B, C or null")
+    if zone is not None and (not isinstance(zone, str) or not ZONE_PATTERN.match(zone)):
+        raise ValueError("zone must be a valid zone identifier or null")
+    if alternative is not None and (not isinstance(alternative, str) or not ZONE_PATTERN.match(alternative)):
+        raise ValueError("alternative must be a valid zone identifier or null")
 
     def nonnegative_number(*keys):
         value = next((result[key] for key in keys if key in result), None)
@@ -145,12 +147,12 @@ def adapt_analysis(result):
         raise ValueError("incidents must be a list")
     clean_incidents = []
     for item in incidents:
-        if not isinstance(item, dict) or item.get("zone") not in {"A", "B", "C"}:
-            raise ValueError("Each incident must identify zone A, B or C")
+        if not isinstance(item, dict) or not isinstance(item.get("zone"), str) or not ZONE_PATTERN.match(item["zone"]):
+            raise ValueError("Each incident must identify a valid zone")
         clean_incidents.append({
             "zone": item["zone"],
             "lossLitres": nonnegative_number_from(item, "lossLitres", "estimated_loss_litres"),
-            "affectedNodes": nonnegative_number_from(item, "affectedNodes", "affected_nodes"),
+            "affectedNodes": optional_nonnegative_number_from(item, "affectedNodes", "affected_nodes"),
             "priority": nonnegative_number_from(item, "priority", "priority_score"),
             "reason": str(item.get("reason", "")),
         })
@@ -174,4 +176,13 @@ def nonnegative_number_from(source, *keys):
         raise ValueError(keys[0] + " is required")
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
         raise ValueError(keys[0] + " must be a finite non-negative number")
+    return value
+
+
+def optional_nonnegative_number_from(source, *keys):
+    value = next((source[key] for key in keys if key in source), None)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+        raise ValueError(keys[0] + " must be a finite non-negative number or null")
     return value

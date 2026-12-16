@@ -24,7 +24,7 @@ export default function Feature({ telemetry, ...props }) {
 
   const modelNow = {
     description: meta
-      ? `WNTR scenario: ${meta.scenario} (leak basis: ${meta.leakBasis}${meta.leakProfile ? ` · ${meta.leakProfile}` : ''}).`
+      ? `WNTR scenario: ${meta.scenario}${meta.targetZone ? ` · Zone ${meta.targetZone}` : ''} (${meta.leakBasis}${meta.leakProfile ? ` · ${meta.leakProfile}` : ''}${meta.offlineSensor ? ` · offline ${meta.offlineSensor}` : ''}).`
       : telemetry?.live
         ? 'Live simulated ESP32 MQTT telemetry.'
         : blindScenarioOptions.some(([id]) => id === telemetry?.source)
@@ -34,6 +34,12 @@ export default function Feature({ telemetry, ...props }) {
       ['Run', run],
       ['Source', sourceLabel],
       ['Bundle', digitalTwin?.bundle ?? 'Unavailable'],
+      [
+        'Model scale',
+        digitalTwin?.network?.counts
+          ? `${digitalTwin.network.counts.zones ?? '—'} zones · ${digitalTwin.network.counts.sensors} sensors`
+          : 'Unavailable',
+      ],
       ['Step', String(telemetry?.sample?.step ?? '—')],
       ['Samples', String(telemetry?.history.length ?? 0)],
       ...(meta?.nominalLeakLps != null ? [['Nominal leak ref.', `${meta.nominalLeakLps.toFixed(4)} L/s`]] : []),
@@ -53,7 +59,7 @@ export default function Feature({ telemetry, ...props }) {
         >
           <option value="live">Live ESP32 (simulated)</option>
           {scenarioOptions.length > 0 && (
-            <optgroup label="Digital Twin · Example runs">
+            <optgroup label={`Digital Twin · Example runs (${scenarioOptions.length})`}>
               {scenarioOptions.map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
@@ -62,7 +68,7 @@ export default function Feature({ telemetry, ...props }) {
             </optgroup>
           )}
           {blindScenarioOptions.length > 0 && (
-            <optgroup label="Digital Twin · Blind runs (12)">
+            <optgroup label={`Digital Twin · Blind runs (${blindScenarioOptions.length})`}>
               {blindScenarioOptions.map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
@@ -76,8 +82,8 @@ export default function Feature({ telemetry, ...props }) {
       </label>
       <p>
         Use the shared playback bar below the map to play, pause, seek, change speed or reset this
-        run. WNTR reference bounds come from SUEZ/BWSSB sub-divisions (not Kengeri; exclude
-        commercial categories).
+        run. Historical SUEZ/BWSSB references come from 4 Bengaluru sub-divisions (commercial
+        categories excluded) and are not direct Kengeri measurements.
       </p>
       <Panel {...props} id="scenario" model={modelNow} />
     </>

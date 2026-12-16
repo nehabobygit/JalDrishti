@@ -11,7 +11,11 @@ export default function Feature({ analysis, ...props }) {
   const intervals = analysis?.persistence?.suspectedIntervalCount ?? 0
 
   const affectedDisplay = (() => {
-    if (analysis?.affectedNodes == null) return 'Unavailable'
+    if (analysis?.affectedNodes == null) {
+      return analysis?.impactSource === 'unavailable_citywide_node_heads'
+        ? 'Unavailable (citywide node heads not exported)'
+        : 'Unavailable'
+    }
     if (analysis.impactSource === 'wntr_node_heads') {
       const ids = analysis.affectedNodeIds?.length ? ` (${analysis.affectedNodeIds.join(', ')})` : ''
       return `${analysis.affectedNodes} below ${analysis.serviceThresholdM} m${ids}`

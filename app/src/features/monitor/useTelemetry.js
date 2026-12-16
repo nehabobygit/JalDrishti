@@ -68,7 +68,7 @@ function useLive(enabled) {
           }
           return
         }
-        if (name !== topic || bytes.length > 512) return
+        if (name !== topic || bytes.length > 2048) return
         const row = decodeLive(bytes.toString())
         if (!row) return
         const history = appendReading(current, row)

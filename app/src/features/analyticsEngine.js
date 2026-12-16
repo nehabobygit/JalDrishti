@@ -25,6 +25,56 @@ function isValidNumber(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
 }
 
+function isValidZoneId(zone) {
+  return typeof zone === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,15}$/.test(zone)
+}
+
+function parseSensorMeta(sensorId, catalog) {
+  if (catalog?.has?.(sensorId)) return catalog.get(sensorId)
+  const parts = String(sensorId).split('-')
+  if (parts.length >= 3) {
+    const legacyId = parts.at(-1)
+    const zone = parts.slice(1, -1).join('-')
+    return {
+      id: sensorId,
+      zone,
+      legacyId,
+      kind: legacyId === 'Q0' ? 'flow' : 'pressure',
+    }
+  }
+  return {
+    id: sensorId,
+    zone: sensorId === 'Q0' ? '' : sensorId.slice(1),
+    legacyId: sensorId,
+    kind: sensorId === 'Q0' ? 'flow' : 'pressure',
+  }
+}
+
+function buildSensorCatalog(digitalTwin, network) {
+  const catalog = new Map()
+  if (digitalTwin?.manifest?.sensors) {
+    for (const [id, spec] of Object.entries(digitalTwin.manifest.sensors)) {
+      catalog.set(id, {
+        id,
+        zone: spec.zone || '',
+        legacyId: spec.legacy_id || id.split('-').at(-1),
+        kind: spec.kind || (spec.legacy_id === 'Q0' ? 'flow' : 'pressure'),
+      })
+    }
+  }
+  if (!catalog.size && Array.isArray(network?.sensors)) {
+    for (const s of network.sensors) {
+      catalog.set(s.id, {
+        id: s.id,
+        zone: s.zone || '',
+        legacyId: s.legacyId || (s.id.includes('-') ? s.id.split('-').at(-1) : s.id),
+        kind: s.kind || (s.id === 'Q0' || s.id.endsWith('-Q0') ? 'flow' : 'pressure'),
+      })
+    }
+  }
+  return catalog
+}
+
 function mean(values) {
   return values.length ? values.reduce((acc, v) => acc + v, 0) / values.length : 0
 }
@@ -46,6 +96,7 @@ function median(values) {
 /**
  * Deduplicate and validate incoming telemetry samples for a single active run.
  * Preserves null channels while rejecting invalid numbers or negative steps.
+ * Supports both native multi-zone ({ run, step, sensors }) and legacy 4-channel ({ run, step, flow_lps, head_m }).
  */
 export function prepareRunSamples(history) {
   if (!Array.isArray(history) || !history.length) {
@@ -67,6 +118,41 @@ export function prepareRunSamples(history) {
       invalidCount++
       continue
     }
+
+    if (row.sensors && typeof row.sensors === 'object' && !Array.isArray(row.sensors)) {
+      const entries = Object.entries(row.sensors)
+      if (!entries.length) {
+        invalidCount++
+        continue
+      }
+      const cleanSensors = {}
+      let invalidSensor = false
+      for (const [id, v] of entries) {
+        if (!id) {
+          invalidSensor = true
+          break
+        }
+        if (v === null) {
+          cleanSensors[id] = null
+        } else if (isValidNumber(v)) {
+          cleanSensors[id] = v
+        } else {
+          invalidSensor = true
+          break
+        }
+      }
+      if (invalidSensor) {
+        invalidCount++
+        continue
+      }
+      if (byStep.has(step)) {
+        duplicateCount++
+        continue
+      }
+      byStep.set(step, { run: activeRun, step, sensors: cleanSensors })
+      continue
+    }
+
     if (!Array.isArray(row.head_m) || row.head_m.length !== 3) {
       invalidCount++
       continue
@@ -129,7 +215,7 @@ export function computeIncidentPriorityQueue(incidents) {
 
   const deduped = new Map()
   for (const item of incidents) {
-    if (!item || !ZONES.includes(item.zone)) continue
+    if (!item || !isValidZoneId(item.zone)) continue
     const key = `${item.run || 'unknown'}:${item.zone}`
     deduped.set(key, item)
   }
@@ -175,6 +261,7 @@ export function analyzeTelemetryRun({
   const cfg = { ...DEFAULT_DETECTOR_CONFIG, ...config }
   const stepSeconds = digitalTwin?.manifest?.sample_seconds ?? STEP_DURATION_SECONDS
   const serviceThresholdM = digitalTwin?.manifest?.service_threshold_m ?? 12.0
+  const sensorCatalog = buildSensorCatalog(digitalTwin, network)
   const { run, samples, duplicateCount, invalidCount } = prepareRunSamples(history)
   const calibration = calibrateThresholds(reference, cfg, healthyResiduals)
 
@@ -229,6 +316,117 @@ export function analyzeTelemetryRun({
     let baseline = refByStep.get(sample.step) ?? null
     if (!baseline && periodicBaseline && orderedRef.length) {
       baseline = orderedRef[sample.step % orderedRef.length]
+    }
+
+    if (sample.sensors) {
+      const obsSensors = sample.sensors
+      const expSensors = baseline?.sensors ?? null
+      const sensorIds = sensorCatalog.size
+        ? [...new Set([...sensorCatalog.keys(), ...Object.keys(obsSensors)])]
+        : Object.keys(obsSensors)
+
+      const sensorResiduals = {}
+      const missingChannels = []
+      const zoneFlowMap = new Map()
+      const zonePressureMap = new Map()
+      let obsFlowSum = 0
+      let expFlowSum = 0
+      let validFlowCount = 0
+      let validPressureCount = 0
+      let totalPressureCount = 0
+
+      for (const id of sensorIds) {
+        const meta = parseSensorMeta(id, sensorCatalog)
+        const obs = obsSensors[id] ?? null
+        const exp = expSensors?.[id] ?? null
+        if (obs === null) missingChannels.push(id)
+
+        if (meta.kind === 'flow') {
+          if (baseline && isValidNumber(obs) && isValidNumber(exp)) {
+            const diff = Number((obs - exp).toFixed(4))
+            sensorResiduals[id] = diff
+            obsFlowSum += obs
+            expFlowSum += exp
+            validFlowCount++
+            if (meta.zone) zoneFlowMap.set(meta.zone, (zoneFlowMap.get(meta.zone) ?? 0) + diff)
+          } else {
+            sensorResiduals[id] = null
+          }
+        } else {
+          totalPressureCount++
+          if (baseline && isValidNumber(obs) && isValidNumber(exp)) {
+            const deficit = Number((exp - obs).toFixed(4))
+            sensorResiduals[id] = deficit
+            validPressureCount++
+            if (meta.zone) {
+              const prev = zonePressureMap.get(meta.zone)
+              if (!prev || deficit > prev.deficit) {
+                zonePressureMap.set(meta.zone, { zone: meta.zone, channel: id, deficit })
+              }
+            }
+          } else {
+            sensorResiduals[id] = null
+          }
+        }
+      }
+
+      const flowResidualLps = validFlowCount > 0 ? Number((obsFlowSum - expFlowSum).toFixed(4)) : null
+      const maxZoneFlowResidual = zoneFlowMap.size ? Math.max(...zoneFlowMap.values()) : null
+      const zoneSet = new Set([...zonePressureMap.keys(), ...zoneFlowMap.keys()])
+      const rankedZones = [...zoneSet]
+        .map(zone => {
+          const p = zonePressureMap.get(zone)
+          const zFlow = zoneFlowMap.get(zone) ?? null
+          return {
+            zone,
+            channel: p?.channel ?? (sensorIds.find(id => parseSensorMeta(id, sensorCatalog).zone === zone) || zone),
+            deficit: p?.deficit ?? 0,
+            hasPressure: Boolean(p),
+            flowResidualLps: zFlow !== null ? Number(zFlow.toFixed(4)) : null,
+          }
+        })
+        .sort((a, b) => (b.deficit - a.deficit) || ((b.flowResidualLps ?? 0) - (a.flowResidualLps ?? 0)))
+
+      const pressureZones = rankedZones.filter(z => z.hasPressure).sort((a, b) => b.deficit - a.deficit)
+      const maxDeficitM = pressureZones.length ? pressureZones[0].deficit : null
+      const spreadM = pressureZones.length >= 2 ? pressureZones[0].deficit - pressureZones[1].deficit : null
+      const allChannelsPresent = validPressureCount === totalPressureCount && totalPressureCount > 0
+
+      const flowExceeded =
+        (flowResidualLps !== null && flowResidualLps >= calibration.flowThresholdLps) ||
+        (maxZoneFlowResidual !== null && maxZoneFlowResidual >= calibration.flowThresholdLps)
+      const pressureExceeded = maxDeficitM !== null && maxDeficitM >= calibration.pressureThresholdM
+      const isUniformPulse =
+        allChannelsPresent &&
+        pressureZones.length >= 2 &&
+        spreadM <= cfg.uniformSpreadThresholdM &&
+        pressureZones[0].deficit < 2 * calibration.pressureThresholdM
+
+      const isAnomalous = flowExceeded || pressureExceeded
+      const isLocalizedLeakCandidate =
+        isAnomalous &&
+        !isUniformPulse &&
+        (pressureExceeded || (flowExceeded && !allChannelsPresent))
+
+      stepDiagnostics.push({
+        step: sample.step,
+        baselineAvailable: Boolean(baseline),
+        observedFlowLps: validFlowCount > 0 ? Number(obsFlowSum.toFixed(4)) : null,
+        expectedFlowLps: validFlowCount > 0 ? Number(expFlowSum.toFixed(4)) : null,
+        flowResidualLps,
+        sensorResiduals,
+        pressureDeficitsM: pressureZones.map(z => z.deficit),
+        rankedZones,
+        maxDeficitM,
+        spreadM,
+        flowExceeded,
+        pressureExceeded,
+        isUniformPulse,
+        isAnomalous,
+        isLocalizedLeakCandidate,
+        missingChannels,
+      })
+      continue
     }
 
     const flowResidualLps =
@@ -405,6 +603,8 @@ export function analyzeTelemetryRun({
   if ((status === 'Suspected leak' || (status === 'Review needed' && hasLocalizedSignal)) && digitalTwin?.signaturesByStep) {
     const sigMatch = matchPressureSignature({
       step: latest.step,
+      observedResiduals: latest.sensorResiduals ?? null,
+      sensorCatalog,
       flowResidualLps: latest.flowResidualLps,
       pressureDeficitsM: latest.pressureDeficitsM,
       signaturesByStep: digitalTwin.signaturesByStep,
@@ -449,11 +649,13 @@ export function analyzeTelemetryRun({
   let affectedNodes = null
   let affectedNodeIds = []
   let impactSource = 'unavailable'
+  const hasHeadTables =
+    digitalTwin?.healthyNodeHeadsByStep?.size > 0 &&
+    digitalTwin?.candidateNodeHeadsByCandidate?.size > 0
   if (
     status === 'Suspected leak' &&
     candidateId &&
-    digitalTwin?.healthyNodeHeadsByStep &&
-    digitalTwin?.candidateNodeHeadsByCandidate
+    hasHeadTables
   ) {
     const impact = computeHydraulicImpact({
       healthyNodeHeadsByStep: digitalTwin.healthyNodeHeadsByStep,
@@ -467,6 +669,8 @@ export function analyzeTelemetryRun({
       affectedNodeIds = impact.affectedNodeIds
       impactSource = 'wntr_node_heads'
     }
+  } else if (status === 'Suspected leak' && digitalTwin) {
+    impactSource = 'unavailable_citywide_node_heads'
   } else if (zone && network?.geojson?.features?.length && !digitalTwin) {
     const zoneNodeCount = network.geojson.features.filter(
       f => f?.geometry?.type === 'Point' && f?.properties?.zone === zone

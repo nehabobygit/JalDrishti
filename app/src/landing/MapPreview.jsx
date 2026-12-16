@@ -29,7 +29,7 @@ export default function MapPreview() {
           </div>
           <a className="jd-btn outline" href="#workspace"><Maximize2/> Open full map</a>
         </div>
-        <p>Explore a representative simulated pipe network anchored in Bengaluru (Kengeri study tileset). Select a sensor or any point on the map.</p>
+        <p>Explore a 9-zone modelled water distribution network anchored across Bengaluru road corridors (not verified underground BWSSB routes). Select a sensor or any point on the map.</p>
         <div className="map-window" ref={host}>
           {loaded && <Suspense fallback={<div className="jd-loading">Loading the map…</div>}>
             <Map api={api} wide={false} embedded select={pick}/>

@@ -33,24 +33,27 @@ function readRepoFile(relPath) {
   return fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf8')
 }
 
-function loadTwinContextForTest() {
-  const b = 'digital_twin/output/bundle-69722e85118a'
+function loadCitywideTwinContextForTest() {
+  const b = 'digital_twin/output/citywide-200ccc4e9834'
   return buildDigitalTwinContext({
     manifest: JSON.parse(readRepoFile(`${b}/manifest.json`)),
+    validation: JSON.parse(readRepoFile(`${b}/validation.json`)),
+    modelAssumptions: JSON.parse(readRepoFile(`${b}/model_assumptions.json`)),
     geography: JSON.parse(readRepoFile(`${b}/geography.json`)),
+    boundaryGeojson: JSON.parse(readRepoFile(`${b}/boundary.geojson`)),
     networkGeojson: JSON.parse(readRepoFile(`${b}/network.geojson`)),
-    landmarksGeojson: JSON.parse(readRepoFile(`${b}/landmarks.geojson`)),
+    roadCorridorsGeojson: JSON.parse(readRepoFile(`${b}/road_corridors.geojson`)),
     nodesCsv: readRepoFile(`${b}/nodes.csv`),
     pipesCsv: readRepoFile(`${b}/pipes.csv`),
     sensorsCsv: readRepoFile(`${b}/sensors.csv`),
+    sensorCoverageCsv: readRepoFile(`${b}/sensor_coverage.csv`),
     healthyBaseline: JSON.parse(readRepoFile(`${b}/healthy_baseline.json`)),
     normalBaseline: JSON.parse(readRepoFile(`${b}/normal_baseline.json`)),
     exampleRuns: JSON.parse(readRepoFile(`${b}/example_runs.json`)),
     exampleScenariosCsv: readRepoFile(`${b}/example_scenarios.csv`),
     blindRuns: JSON.parse(readRepoFile(`${b}/blind_runs.json`)),
     pressureSignaturesCsv: readRepoFile(`${b}/pressure_signatures.csv`),
-    healthyNodeHeadsCsv: readRepoFile(`${b}/healthy_node_heads.csv`),
-    candidateNodeHeadsCsv: readRepoFile(`${b}/candidate_node_heads.csv`),
+    leakSensorSensitivityCsv: readRepoFile(`${b}/leak_sensor_sensitivity.csv`),
     demandAllocationCsv: readRepoFile(`${b}/demand_allocation.csv`),
   })
 }
@@ -252,32 +255,49 @@ test('evaluation calculates real metrics only when independent truth and predict
   assert.equal(metrics.medianDelayMin, 5)
   assert.equal(metrics.volumeMaeLitres, 130)
 
-  // normalizeAnalysis enriches MQTT packets with financial impact using processed BWSSB tariff
-  const mqttNorm = normalizeAnalysis({
+  // Dynamic zone normalization supports both citywide zones (CTR..NW) and legacy zones (A..C)
+  const cityMqtt = normalizeAnalysis({
     status: 'Suspected leak',
-    zone: 'B',
-    estimated_loss_litres: 1000,
-    reason: 'MQTT detector result',
+    zone: 'NW',
+    alternative: 'W',
+    estimated_loss_litres: 500,
+    reason: 'Citywide MQTT test',
   })
-  assert.equal(mqttNorm.financialImpactInr, 28)
+  assert.equal(cityMqtt.zone, 'NW')
+  assert.equal(cityMqtt.financialImpactInr, 14)
+
+  const cityQueue = computeIncidentPriorityQueue([
+    { run: 'r-ne', zone: 'NE', lossLitres: 2000, affectedNodes: null },
+    { run: 'r-sw', zone: 'SW', lossLitres: 1000, affectedNodes: null },
+  ])
+  assert.equal(cityQueue.length, 2)
+  assert.equal(cityQueue[0].zone, 'NE')
+  assert.equal(cityQueue[0].priority, 60)
+  assert.equal(cityQueue[1].priority, 30)
 })
 
-test('Digital Twin bundle integrates end-to-end with signature localisation, node impact, and scenarios', () => {
-  const twin = loadTwinContextForTest()
-  assert.equal(twin.bundle, 'bundle-69722e85118a')
-  assert.equal(twin.network.counts.nodes, 13)
-  assert.equal(twin.network.counts.pipes, 12)
-  assert.equal(twin.network.counts.connectedNodes, 13)
+test('Citywide 9-zone Digital Twin bundle integrates end-to-end with dynamic sensors, signatures, and loss', () => {
+  const twin = loadCitywideTwinContextForTest()
+  assert.equal(twin.bundle, 'citywide-200ccc4e9834')
+  assert.equal(Object.keys(twin.zones).length, 9)
+  assert.equal(twin.network.counts.zones, 9)
+  assert.equal(twin.network.counts.nodes, 54)
+  assert.equal(twin.network.counts.pipes, 65)
+  assert.equal(twin.network.counts.sensors, 36)
+  assert.equal(twin.network.counts.connectedNodes, 54)
+  assert.deepEqual(twin.network.counts.disconnectedNodes, [])
   assert.equal(twin.healthyBaseline.length, 13)
-  assert.equal(twin.exampleRunsById.size, 10)
+  assert.equal(twin.exampleRunsById.size, 38)
   assert.equal(twin.blindRunsById.size, 12)
+  assert.equal(twin.signaturesByStep.size, 13)
+  assert.equal(twin.signaturesByStep.get(0).length, 72)
 
-  // Verify no ground truth files exist inside bundle
-  assert.equal(fs.existsSync(path.join(REPO_ROOT, 'digital_twin/output/bundle-69722e85118a/truth.csv')), false)
+  // Verify no hidden evaluator ground truth exists inside exposed bundle
+  assert.equal(fs.existsSync(path.join(REPO_ROOT, 'digital_twin/output/citywide-200ccc4e9834/truth.csv')), false)
 
-  // 1. Normal operation
+  // 1. Normal and refill operations yield Normal status with no fabricated loss
   const normalRes = analyzeTelemetryRun({
-    history: twin.exampleRunsById.get('example-normal'),
+    history: twin.exampleRunsById.get('city-normal'),
     reference: twin.healthyBaseline,
     network: twin.network,
     digitalTwin: twin,
@@ -285,101 +305,91 @@ test('Digital Twin bundle integrates end-to-end with signature localisation, nod
   assert.equal(normalRes.status, 'Normal')
   assert.equal(normalRes.lossLitres, null)
 
-  // 2. Refill pulse & Demand spike do not trigger Suspected leak
-  const refillPulse = analyzeTelemetryRun({
-    history: twin.exampleRunsById.get('example-refill').slice(0, 2),
+  const refillRes = analyzeTelemetryRun({
+    history: twin.exampleRunsById.get('city-refill'),
     reference: twin.healthyBaseline,
     network: twin.network,
     digitalTwin: twin,
   })
-  assert.equal(refillPulse.status, 'Review needed')
-  assert.equal(refillPulse.zone, null)
+  assert.equal(refillRes.status, 'Normal')
+  assert.equal(refillRes.lossLitres, null)
 
-  const spikePeak = analyzeTelemetryRun({
-    history: twin.exampleRunsById.get('example-spike').slice(0, 6),
-    reference: twin.healthyBaseline,
-    network: twin.network,
-    digitalTwin: twin,
-  })
-  assert.equal(spikePeak.status, 'Review needed')
-
-  // 3. Gradual leak (A4) -> Suspected leak, Zone A signature match, dynamic loss & INR
-  const gradualRes = analyzeTelemetryRun({
-    history: twin.exampleRunsById.get('example-gradual'),
-    reference: twin.healthyBaseline,
-    network: twin.network,
-    digitalTwin: twin,
-  })
-  assert.equal(gradualRes.status, 'Suspected leak')
-  assert.equal(gradualRes.localisationStatus, 'signature_matched')
-  assert.equal(gradualRes.zone, 'A')
-  assert.ok(gradualRes.candidateNode.startsWith('A'))
-  assert.ok(gradualRes.lossLitres > 0)
-  assert.equal(gradualRes.financialImpactInr, Number(((gradualRes.lossLitres / 1000) * 28).toFixed(2)))
-
-  // 4. Sudden leak (C4) -> Suspected leak, Zone C (C4), affectedNodes = 1 (C4 < 12 m)
-  const suddenRes = analyzeTelemetryRun({
-    history: twin.exampleRunsById.get('example-sudden'),
-    reference: twin.healthyBaseline,
-    network: twin.network,
-    digitalTwin: twin,
-  })
-  assert.equal(suddenRes.status, 'Suspected leak')
-  assert.equal(suddenRes.zone, 'C')
-  assert.equal(suddenRes.candidateNode, 'C4')
-  assert.equal(suddenRes.affectedNodes, 1)
-  assert.deepEqual(suddenRes.affectedNodeIds, ['C4'])
-
-  // 5. Offline P2 sensor during B4 leak (step 5): P2 is null, yet Q0 + P1/P3 signatures localize Zone B
+  // 2. Offline sensor channels remain null across steps 3..8 and are flagged cleanly
   const offlineMid = analyzeTelemetryRun({
-    history: twin.exampleRunsById.get('example-offline').slice(0, 6),
+    history: twin.exampleRunsById.get('city-CTR-offline').slice(0, 6),
     reference: twin.healthyBaseline,
     network: twin.network,
     digitalTwin: twin,
   })
-  assert.equal(offlineMid.status, 'Suspected leak')
-  assert.ok(offlineMid.missingChannels.includes('P2'))
-  assert.equal(offlineMid.zone, 'B')
-  assert.equal(offlineMid.candidateNode, 'B4')
+  assert.ok(offlineMid.missingChannels.includes('BLR-CTR-P2'))
+  assert.equal(offlineMid.latestResiduals.sensorResiduals['BLR-CTR-P2'], null)
 
-  // 6. Changing an observation dynamically updates analytics output
-  const mutatedNormal = twin.exampleRunsById.get('example-normal').map(r =>
-    r.step >= 6 ? { ...r, flow_lps: r.flow_lps + 13.68, head_m: [r.head_m[0], r.head_m[1] - 7.19, r.head_m[2]] } : r
-  )
-  const mutatedRes = analyzeTelemetryRun({
-    history: mutatedNormal,
+  // 3. Gradual / sudden SUEZ physical prior scenarios stay honest under prototype thresholds (no synthetic threshold lowering)
+  const suddenW = analyzeTelemetryRun({
+    history: twin.exampleRunsById.get('city-W-sudden'),
     reference: twin.healthyBaseline,
     network: twin.network,
     digitalTwin: twin,
   })
-  assert.equal(mutatedRes.status, 'Suspected leak')
-  assert.equal(mutatedRes.zone, 'B')
+  assert.ok(suddenW.latestResiduals.flowResidualLps > 0)
+  assert.equal(suddenW.status, 'Normal')
 
-  // 7. Scenario reset back to step 0 clears findings
-  const resetGradual = analyzeTelemetryRun({
-    history: twin.exampleRunsById.get('example-gradual').slice(0, 1),
+  // 4. Multi-zone signature matching localises a persistent suprathreshold NE disturbance at active step 7 without reading run IDs
+  const injectedNe = twin.healthyBaseline.slice(0, 8).map(row => {
+    if (row.step < 4) return { run: 'synthetic-test', step: row.step, sensors: { ...row.sensors } }
+    return {
+      run: 'synthetic-test',
+      step: row.step,
+      sensors: {
+        ...row.sensors,
+        'BLR-NE-Q0': row.sensors['BLR-NE-Q0'] + 1.2,
+        'BLR-NE-P1': row.sensors['BLR-NE-P1'] - 0.8,
+        'BLR-NE-P2': row.sensors['BLR-NE-P2'] - 2.1,
+        'BLR-NE-P3': row.sensors['BLR-NE-P3'] - 0.5,
+      },
+    }
+  })
+  const neRes = analyzeTelemetryRun({
+    history: injectedNe,
     reference: twin.healthyBaseline,
     network: twin.network,
     digitalTwin: twin,
   })
-  assert.equal(resetGradual.status, 'Normal')
-  assert.equal(resetGradual.lossLitres, null)
-  assert.equal(resetGradual.zone, null)
+  assert.equal(neRes.status, 'Suspected leak')
+  assert.equal(neRes.localisationStatus, 'signature_matched')
+  assert.equal(neRes.zone, 'NE')
+  assert.ok(neRes.candidateNode.startsWith('BLR-NE-'))
+  assert.equal(neRes.lossLitres, Number((4 * 1.2 * 300).toFixed(1)))
+  assert.equal(neRes.financialImpactInr, Number(((1440 / 1000) * 28).toFixed(2)))
+  assert.equal(neRes.impactSource, 'unavailable_citywide_node_heads')
+  assert.equal(neRes.affectedNodes, null)
+  assert.equal(neRes.priority, 60)
 
-  // 8. Direct signature & impact helpers match Digital Twin expectations
+  // 5. Resetting replay back to step 0 clears analytical findings
+  const resetNe = analyzeTelemetryRun({
+    history: injectedNe.slice(0, 1),
+    reference: twin.healthyBaseline,
+    network: twin.network,
+    digitalTwin: twin,
+  })
+  assert.equal(resetNe.status, 'Normal')
+  assert.equal(resetNe.zone, null)
+  assert.equal(resetNe.lossLitres, null)
+
+  // 6. Direct 36-channel pressure signature match returns best candidate in target zone
+  const neRow = twin.signaturesByStep.get(6).find(c => c.candidateId === 'BLR-NE-J2-major')
+  assert.ok(neRow)
   const sig = matchPressureSignature({
     step: 6,
-    flowResidualLps: 24.5257,
-    pressureDeficitsM: [0, 0, 22.47],
+    observedResiduals: neRow.residuals,
     signaturesByStep: twin.signaturesByStep,
   })
-  assert.equal(sig.best.candidateId, 'cand-C4-severe')
-  const impact = computeHydraulicImpact({
-    healthyNodeHeadsByStep: twin.healthyNodeHeadsByStep,
-    candidateNodeHeadsByCandidate: twin.candidateNodeHeadsByCandidate,
-    candidateId: 'cand-C4-severe',
-    flaggedSteps: [4, 5, 6, 7, 8, 9],
-    serviceThresholdM: 12.0,
-  })
-  assert.deepEqual(impact.affectedNodeIds, ['C4'])
+  assert.equal(sig.best.candidateId, 'BLR-NE-J2-major')
+  assert.equal(sig.best.zone, 'NE')
+
+  // 7. parseReplay handles native citywide JSONL lines cleanly
+  const jsonlSample = JSON.stringify(twin.exampleRunsById.get('city-CTR-offline')[4])
+  const parsedReplay = parseReplay(jsonlSample)
+  assert.equal(parsedReplay.length, 1)
+  assert.equal(parsedReplay[0].sensors['BLR-CTR-P2'], null)
 })

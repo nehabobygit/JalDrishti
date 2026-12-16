@@ -5,7 +5,15 @@ import { Plus, Minus, LocateFixed, Layers, Compass, Box, Radio, Waves } from 'lu
 import { digitalTwin } from '../features/digitalTwinBundle'
 import { style, groups } from './style'
 
-const defaultCenter = digitalTwin?.geography?.center ?? [77.4855, 12.9235]
+const cityBounds = digitalTwin?.geography?.bounds_lon_lat ?? digitalTwin?.geography?.map_bounds ?? [77.4598797, 12.8334905, 77.7840639, 13.1426196]
+const defaultCenter = digitalTwin?.geography?.center ?? [
+  Number(((cityBounds[0] + cityBounds[2]) / 2).toFixed(5)),
+  Number(((cityBounds[1] + cityBounds[3]) / 2).toFixed(5)),
+]
+const maxMapBounds = [
+  [cityBounds[0] - 0.08, cityBounds[1] - 0.06],
+  [cityBounds[2] + 0.08, cityBounds[3] + 0.06],
+]
 const defaultSensors = digitalTwin?.network?.sensors ?? []
 const defaultLabels = digitalTwin?.landmarks ?? []
 
@@ -13,17 +21,20 @@ export default function Map({ api, select, wide, readings, analysis, network, em
   const host = useRef(), [menu, setMenu] = useState(false), [status, setStatus] = useState('Loading Bengaluru network...')
   const [visible, set] = useState(Object.fromEntries(Object.keys(groups).map(k => [k, k !== 'Inspection zones' && k !== 'Terrain'])))
   const [bearing, rotate] = useState(0)
-  const camera = () => ({
-    center: defaultCenter,
-    zoom: embedded
-      ? Math.min(15.75, Math.log2(Math.min(host.current.clientWidth * 75, host.current.clientHeight * 94)))
-      : innerWidth < 700
-        ? 14.65
-        : Math.min(16, Math.log2((innerWidth - 380) * 880 / 10)),
-    pitch: 48,
-    bearing: -12,
-    padding: { left: wide && innerWidth > 800 ? 310 : 0, right: 0, top: 0, bottom: 55 },
-  })
+  const camera = () => {
+    const lonSpan = Math.max(0.03, cityBounds[2] - cityBounds[0])
+    const w = embedded
+      ? Math.max(260, host.current?.clientWidth || 600)
+      : Math.max(280, innerWidth - (wide && innerWidth > 800 ? 340 : 40))
+    const fittedZoom = Math.log2((w * 360) / (512 * lonSpan))
+    return {
+      center: defaultCenter,
+      zoom: Math.max(9.6, Math.min(13.5, Number(fittedZoom.toFixed(2)))),
+      pitch: embedded ? 28 : 34,
+      bearing: -6,
+      padding: { left: wide && innerWidth > 800 ? 310 : 0, right: 0, top: 10, bottom: 55 },
+    }
+  }
   useEffect(() => {
     let map
     try {
@@ -32,7 +43,7 @@ export default function Map({ api, select, wide, readings, analysis, network, em
         cooperativeGestures: embedded,
         style: style(),
         ...camera(),
-        maxBounds: [[77.456, 12.9], [77.496, 12.938]],
+        maxBounds: maxMapBounds,
         maxZoom: 19,
         attributionControl: false,
       })
@@ -46,7 +57,8 @@ export default function Map({ api, select, wide, readings, analysis, network, em
     map.on('click', e => {
       if (e.originalEvent.target.closest('.pin')) return
       const zone = map.queryRenderedFeatures(e.point, { layers: ['border', 'nodes'] })[0]?.properties.zone
-      select({ name: zone ? 'Zone ' + zone : 'Selected location', at: e.lngLat.toArray() })
+      const zoneName = zone && digitalTwin?.zones?.[zone]?.name ? `Zone ${zone} · ${digitalTwin.zones[zone].name}` : zone ? 'Zone ' + zone : 'Selected location'
+      select({ name: zoneName, at: e.lngLat.toArray() })
     })
     map.addControl(new ml.ScaleControl(), 'bottom-right')
     return () => map.remove()
@@ -141,21 +153,25 @@ function Pins({ map, show, select, readings, sensors }) {
     map.on('move', declutter)
     return () => { map.off('move', declutter); markers.forEach(m => m.remove()) }
   }, [show, sensorPoints])
-  return [...sensorPoints, ...defaultLabels].map((s, i) => (
-    <div key={i} ref={e => refs.current[i] = e}>
-      {s.id ? (
-        <button
-          hidden={!show}
-          className={'pin ' + (s.id === 'Q0' ? 'source' : '') + (readings?.[s.id] === 'Offline' ? ' offline' : '')}
-          onClick={() => select(s)}
-          title={s.name}
-        >
-          {s.id === 'Q0' ? <Waves /> : <Radio />}{s.id}
-          {readings && <span className="pin-value">{readings[s.id]}</span>}
-        </button>
-      ) : (
-        <span className="place">{s[0]}</span>
-      )}
-    </div>
-  ))
+  return [...sensorPoints, ...defaultLabels].map((s, i) => {
+    const isFlow = s.id ? (s.kind === 'flow' || s.id === 'Q0' || s.id.endsWith('-Q0')) : false
+    const shortId = s.id && s.id.startsWith('BLR-') ? s.id.slice(4) : s.id
+    return (
+      <div key={s.id || s[0] || i} ref={e => refs.current[i] = e}>
+        {s.id ? (
+          <button
+            hidden={!show}
+            className={'pin ' + (isFlow ? 'source' : '') + (readings?.[s.id] === 'Offline' ? ' offline' : '')}
+            onClick={() => select(s)}
+            title={`${s.id} · ${s.name}`}
+          >
+            {isFlow ? <Waves /> : <Radio />}{shortId}
+            {readings?.[s.id] && <span className="pin-value">{readings[s.id]}</span>}
+          </button>
+        ) : (
+          <span className="place">{s[0]}</span>
+        )}
+      </div>
+    )
+  })
 }

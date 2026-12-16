@@ -1,7 +1,10 @@
 import { compareToHistoricalLeakage, estimateFinancialImpactInr, referenceData } from './referenceData.js'
 
 const statuses = new Set(['Normal', 'Suspected leak', 'Review needed', 'Insufficient data'])
-const zones = new Set(['A', 'B', 'C'])
+
+function isValidZone(zone) {
+  return typeof zone === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,15}$/.test(zone)
+}
 
 function finiteOrNull(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
@@ -11,7 +14,7 @@ export function normalizeAnalysis(result) {
   if (!result || typeof result !== 'object' || !statuses.has(result.status)) return null
   const zone = result.zone ?? result.predicted_zone ?? null
   const alternative = result.alternative ?? result.alternative_zone ?? null
-  if ((zone !== null && !zones.has(zone)) || (alternative !== null && !zones.has(alternative))) return null
+  if ((zone !== null && !isValidZone(zone)) || (alternative !== null && !isValidZone(alternative))) return null
 
   const lossLitres = finiteOrNull(result.lossLitres ?? result.estimated_loss_litres)
   const financial =
@@ -28,7 +31,7 @@ export function normalizeAnalysis(result) {
       : null)
 
   const incidents = Array.isArray(result.incidents) ? result.incidents.flatMap(item => {
-    if (!item || !zones.has(item.zone)) return []
+    if (!item || !isValidZone(item.zone)) return []
     const itemLoss = finiteOrNull(item.lossLitres ?? item.estimated_loss_litres)
     const affectedNodes = finiteOrNull(item.affectedNodes ?? item.affected_nodes)
     const priority = finiteOrNull(item.priority ?? item.priority_score)
