@@ -1,0 +1,25 @@
+check,input,actual,expected,unit,status
+m³/s to L/s,0.012 m³/s,12.0,12,L/s,pass
+L/min to L/s,120 L/min,2.0,2,L/s,pass
+L/hour to L/s,410 L/h,0.11388888888888889,0.11388888888888889,L/s,pass
+MLD to L/s,1 MLD,11.574074074074074,11.574074074074074,L/s,pass
+daily local reference demand to L/s,1200 × 65 L/day,0.9027777777777777,0.9027777777777778,L/s,pass
+pressure head to bar,85 m at 1000 kg/m³ and standard gravity,8.3356525,8.3356525,bar,pass
+five-minute volume to L/s,300 L/5min,1.0,1,L/s,pass
+published MLD conversion,1 MLD,11.574074074074074,11.574074074074074,L/s,pass
+published hourly conversion,410 L/h,0.11388888888888889,0.11388888888888889,L/s,pass
+published interval conversion,300 L/5min,1.0,1,L/s,pass
+loss: physical_litres_30min,0.125 L/s at INR 28/kL,225.0,225,L,pass
+loss: physical_cost_inr_30min,0.125 L/s at INR 28/kL,6.3,6.3,INR,pass
+loss: litres_per_minute,0.125 L/s at INR 28/kL,7.5,7.5,L/min,pass
+loss: litres_per_hour,0.125 L/s at INR 28/kL,450.0,450,L/h,pass
+loss: litres_per_day_if_sustained,0.125 L/s at INR 28/kL,10800.0,10800,L/day,pass
+loss: cost_inr_per_minute,0.125 L/s at INR 28/kL,0.21,0.21,INR/min,pass
+loss: cost_inr_per_hour,0.125 L/s at INR 28/kL,12.6,12.6,INR/h,pass
+loss: cost_inr_per_day_if_sustained,0.125 L/s at INR 28/kL,302.4,302.4,INR/day,pass
+published loss: litres_per_minute,0.125 L/s at INR 28/kL,7.5,7.5,L,pass
+published loss: litres_per_hour,0.125 L/s at INR 28/kL,450.0,450.0,L,pass
+published loss: litres_per_day_if_sustained,0.125 L/s at INR 28/kL,10800.0,10800.0,L,pass
+published loss: cost_inr_per_minute,0.125 L/s at INR 28/kL,0.21,0.21,INR,pass
+published loss: cost_inr_per_hour,0.125 L/s at INR 28/kL,12.6,12.6,INR,pass
+published loss: cost_inr_per_day_if_sustained,0.125 L/s at INR 28/kL,302.40000000000003,302.4,INR,pass
