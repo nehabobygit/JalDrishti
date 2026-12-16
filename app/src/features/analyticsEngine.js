@@ -2534,63 +2534,88 @@ export function evaluatePredictions(predictions, truthRows) {
   }
   if (!matched.length) return null
 
-  let hits = 0
-  let falseAlarms = 0
-  let totalLeakRuns = 0
-  let totalNonLeakRuns = 0
+  let tp = 0
+  let tn = 0
+  let fp = 0
+  let fn = 0
   let zoneCorrect = 0
   const delaysMin = []
   const volumeErrors = []
+
+  const safeRatio = (num, den) => (den > 0 ? Number((num / den).toFixed(4)) : null)
 
   for (const { pred, truth } of matched) {
     const isActualLeak = Boolean(
       truth.is_leak === true || truth.is_leak === 1 || String(truth.is_leak).toLowerCase() === 'true'
     )
-    const predictedLeak = pred.status === 'Suspected leak'
-    const truthZone = truth.true_zone || truth.zone || ''
-    const truthOnset = truth.leak_start_step ?? truth.onset_step
-    const truthLoss = truth.true_loss_litres ?? truth.true_litres_30min
+    const predictedLeak =
+      typeof pred.predicted_is_leak === 'boolean'
+        ? pred.predicted_is_leak
+        : String(pred.predicted_is_leak ?? '').toLowerCase() === 'true' || pred.status === 'Suspected leak'
+    const truthZone = truth.actual_zone || truth.true_zone || truth.zone || ''
+    const predZone = pred.predicted_zone ?? pred.zone
+    const truthOnset = truth.leak_onset_step ?? truth.leak_start_step ?? truth.onset_step
+    const detStep = pred.first_detection_step ?? pred.detect_step
+    const truthLoss = truth.solver_leak_volume_l ?? truth.true_loss_litres ?? truth.true_litres_30min
+    const estLoss = pred.estimated_loss_litres ?? pred.lossLitres
 
     if (isActualLeak) {
-      totalLeakRuns++
-      if (predictedLeak) hits++
-      if (truthZone && pred.zone === truthZone) zoneCorrect++
+      if (predictedLeak) {
+        tp++
+        if (truthZone && predZone === truthZone) zoneCorrect++
+      } else {
+        fn++
+      }
       if (
-        pred.detect_step != null &&
+        detStep != null &&
         truthOnset != null &&
-        Number.isFinite(Number(pred.detect_step)) &&
+        Number.isFinite(Number(detStep)) &&
         Number.isFinite(Number(truthOnset))
       ) {
-        delaysMin.push((Number(pred.detect_step) - Number(truthOnset)) * 5)
+        delaysMin.push((Number(detStep) - Number(truthOnset)) * 5)
       }
       if (
-        (pred.lossLitres ?? pred.estimated_loss_litres) != null &&
+        estLoss != null &&
         truthLoss != null &&
-        Number.isFinite(Number(pred.lossLitres ?? pred.estimated_loss_litres)) &&
+        Number.isFinite(Number(estLoss)) &&
         Number.isFinite(Number(truthLoss))
       ) {
-        volumeErrors.push(
-          Math.abs(Number(pred.lossLitres ?? pred.estimated_loss_litres) - Number(truthLoss))
-        )
+        volumeErrors.push(Math.abs(Number(estLoss) - Number(truthLoss)))
       }
     } else {
-      totalNonLeakRuns++
-      if (predictedLeak) falseAlarms++
+      if (predictedLeak) fp++
+      else tn++
     }
   }
 
+  const totalLeakRuns = tp + fn
+  const totalNonLeakRuns = tn + fp
   const medDelay = median(delaysMin)
   const volMae = volumeErrors.length ? mean(volumeErrors) : null
+  const accuracy = safeRatio(tp + tn, tp + tn + fp + fn)
+  const precision = safeRatio(tp, tp + fp)
+  const recall = safeRatio(tp, tp + fn)
+  const f1 = safeRatio(2 * tp, 2 * tp + fp + fn)
+  const falsePositiveRate = safeRatio(fp, fp + tn)
 
   return {
     matchedRuns: matched.length,
     totalTruthRuns: truthByRun.size,
-    hits,
+    hits: tp,
     totalLeakRuns,
-    falseAlarms,
+    falseAlarms: fp,
     totalNonLeakRuns,
+    confusionMatrix: { tp, tn, fp, fn },
+    accuracy,
+    precision,
+    recall,
+    f1,
+    falsePositiveRate,
+    specificity: safeRatio(tn, tn + fp),
+    falseNegativeRate: safeRatio(fn, fn + tp),
     zoneCorrect,
-    zoneAccuracyPct: totalLeakRuns > 0 ? Number(((zoneCorrect / totalLeakRuns) * 100).toFixed(1)) : null,
+    zoneAccuracyPct: tp > 0 ? Number(((zoneCorrect / tp) * 100).toFixed(1)) : null,
+    endToEndZoneRecallPct: totalLeakRuns > 0 ? Number(((zoneCorrect / totalLeakRuns) * 100).toFixed(1)) : null,
     medianDelayMin: medDelay !== null ? Number(medDelay.toFixed(1)) : null,
     volumeMaeLitres: volMae !== null ? Number(volMae.toFixed(1)) : null,
   }
