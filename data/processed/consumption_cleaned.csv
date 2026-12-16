@@ -1,0 +1,6 @@
+consumption_type,row_type,no_of_connections,consumption_ml,reported_water_accounted_pct,demand_lakhs,reported_revenue_share_pct,reported_revenue_yield_raw,reported_revenue_yield_per_ml,connections_share_pct,consumption_share_of_accounted_pct,calculated_water_accounted_pct,water_accounted_pct_diff,water_accounted_pct_consistent,calculated_revenue_share_pct,revenue_share_pct_diff,calculated_revenue_yield_per_ml,consumption_unit,demand_unit,revenue_yield_unit,geographic_scope,is_kengeri_specific
+Domestic,category,740000,16992.0,44.67,4718.0,53.98,0.28,0.28,85.0437,79.3018,40.2435,4.4265,False,53.9817,-0.0017,0.2777,ML,INR Lakhs,INR Lakhs/ML,BWSSB City-wide,False
+Non Domestic,category,42100,1623.0,3.84,1961.0,22.44,1.21,1.21,4.8383,7.5746,3.8439,-0.0039,True,22.4371,0.0029,1.2083,ML,INR Lakhs,INR Lakhs/ML,BWSSB City-wide,False
+Partial Non Domestic,category,36300,2194.0,5.2,1291.0,14.78,0.59,0.59,4.1717,10.2394,5.1962,0.0038,True,14.7712,0.0088,0.5884,ML,INR Lakhs,INR Lakhs/ML,BWSSB City-wide,False
+"Industries, BIAL, and others",category,2641,618.0,1.56,715.0,8.18,1.16,1.16,0.3035,2.8842,1.4637,0.0963,False,8.1808,-0.0008,1.157,ML,INR Lakhs,INR Lakhs/ML,BWSSB City-wide,False
+Sanitary Connections,category,49100,0.0,0.0,54.0,0.62,-,,5.6428,0.0,0.0,0.0,True,0.6178,0.0022,,ML,INR Lakhs,INR Lakhs/ML,BWSSB City-wide,False
