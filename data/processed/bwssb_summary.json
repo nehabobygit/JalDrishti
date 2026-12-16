@@ -1,0 +1,540 @@
+{
+  "metadata": {
+    "raw_dir": "data/raw",
+    "processed_dir": "data/processed",
+    "raw_files": {
+      "consumption": "BWSSB Consumption Categories.csv",
+      "demand_supply": "BWSSB Population and Water Supply Requirements.csv",
+      "infrastructure": "BWSSB Water Supply System Key Figures.csv"
+    },
+    "reference_current_year": 2026,
+    "geographic_scope": "BWSSB City-wide (Bengaluru)",
+    "is_kengeri_specific": false
+  },
+  "dataset_inspection": {
+    "consumption": {
+      "filename": "BWSSB Consumption Categories.csv",
+      "row_count": 11,
+      "column_count": 7,
+      "raw_headers": [
+        "Consumption Type",
+        "No of Connections",
+        "Consumption ML",
+        "Water accounted %",
+        "Demand,Lakhs",
+        "Revenue share%",
+        "Revenue yield,per ML"
+      ],
+      "empty_or_blank_cells": 20,
+      "inferred_raw_types": {
+        "Consumption Type": "string (mixed categories and summary rows)",
+        "No of Connections": "comma-formatted integer string / empty in summary rows",
+        "Consumption ML": "comma-formatted integer string (row 'NRW%' embeds 49.25%)",
+        "Water accounted %": "decimal/integer string (footer row has 100)",
+        "Demand,Lakhs": "comma-formatted integer string",
+        "Revenue share%": "decimal/integer string",
+        "Revenue yield,per ML": "decimal string with '-' placeholder for 0 ML"
+      },
+      "inconsistencies": [
+        "Header punctuation/spacing inconsistencies: 'Demand,Lakhs', 'Revenue share%', 'Revenue yield,per ML'.",
+        "Summary/footer rows ('Total', 'Total Water Receipts', 'Gap', 'NRW%', unnamed '100' row) are mixed into the data table.",
+        "Row 'NRW%' places percentage value 49.25 inside the 'Consumption ML' (ML) column.",
+        "Sanitary Connections uses '-' for Revenue yield,per ML due to zero consumption (0 ML).",
+        "Comma formatting is inconsistent ('740,000' vs '2641')."
+      ]
+    },
+    "demand_supply": {
+      "filename": "BWSSB Population and Water Supply Requirements.csv",
+      "row_count": 7,
+      "column_count": 8,
+      "raw_headers": [
+        [
+          "Year",
+          "Population (Million)",
+          "Water Demand (MLD)",
+          "Water Demand (TMC)",
+          "Present Supply",
+          "",
+          "Shortfall in Demand",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "MLD",
+          "TMC",
+          "MLD",
+          "TMC"
+        ]
+      ],
+      "empty_or_blank_cells": 6,
+      "inferred_raw_types": {
+        "Year": "integer year (2011, 2021 historical; 2031-2051 projections)",
+        "Population (Million)": "decimal string (e.g. 14.296)",
+        "Water Demand (MLD)": "integer string",
+        "Water Demand (TMC)": "decimal string",
+        "Present Supply (MLD, TMC)": "2-row grouped header with blank sub-parent labels",
+        "Shortfall in Demand (MLD, TMC)": "2-row grouped header with blank sub-parent labels"
+      },
+      "inconsistencies": [
+        "Two-row merged-style header leaves column 6 and column 8 headers blank in row 1 and cols 1-4 blank in row 2.",
+        "Mixes historical years (2011, 2021) with future projections (2031, 2041, 2051) without an explicit label.",
+        "2021 Present Supply TMC (26.7) is inconsistent with 2021 Present Supply MLD (1450 MLD -> ~18.69 TMC).",
+        "2031, 2041, 2051 Shortfall in Demand (MLD) values (1450, 1950, 2650) disagree with Demand - Present Supply by +620 MLD each."
+      ]
+    },
+    "infrastructure": {
+      "filename": "BWSSB Water Supply System Key Figures.csv",
+      "row_count": 14,
+      "column_count": 2,
+      "raw_headers": null,
+      "empty_or_blank_cells": 0,
+      "inferred_raw_types": {
+        "col_0_parameter": "string label (no header row)",
+        "col_1_value": "mixed strings with embedded units, commas, ranges, and compound parenthetical capacities"
+      },
+      "inconsistencies": [
+        "No header row; structured as a 2-column key-value summary.",
+        "Character/encoding artifact in 'Pipe diameters??? range'.",
+        "Range string '100 to 1800 mm' cannot be parsed as a single scalar.",
+        "Compound count + capacity strings: '57 ( 885 ML)' (with leading space) and '36 (33 ML)'.",
+        "Every value embeds units directly in the text cell (MLD, Millions, sq. kms, lakhs, kms, mm, nos, ML, L/day, Rs/kL)."
+      ]
+    }
+  },
+  "calculated_metrics": {
+    "consumption": {
+      "total_water_received_ml": 42223.0,
+      "total_accounted_consumption_ml": 21427.0,
+      "reported_total_accounted_consumption_ml": 21427.0,
+      "unaccounted_gap_ml": 20796.0,
+      "reported_gap_ml": 20796.0,
+      "calculated_water_accounted_pct": 50.7472,
+      "reported_water_accounted_pct": 50.75,
+      "calculated_nrw_pct": 49.2528,
+      "reported_nrw_pct": 49.25,
+      "calculated_total_connections": 870141,
+      "reported_total_connections": 870141,
+      "calculated_total_demand_lakhs": 8739.0,
+      "reported_total_demand_lakhs": 8740.0,
+      "reported_total_revenue_share_pct": 100.0,
+      "calculated_total_revenue_yield_per_ml": 0.4079,
+      "reported_total_revenue_yield_per_ml": 0.41,
+      "category_distribution": [
+        {
+          "consumption_type": "Domestic",
+          "no_of_connections": 740000,
+          "connections_share_pct": 85.0437,
+          "consumption_ml": 16992.0,
+          "consumption_share_of_accounted_pct": 79.3018,
+          "reported_water_accounted_pct": 44.67,
+          "calculated_water_accounted_pct": 40.2435,
+          "demand_lakhs": 4718.0,
+          "reported_revenue_share_pct": 53.98,
+          "reported_revenue_yield_per_ml": 0.28,
+          "calculated_revenue_yield_per_ml": 0.2777
+        },
+        {
+          "consumption_type": "Non Domestic",
+          "no_of_connections": 42100,
+          "connections_share_pct": 4.8383,
+          "consumption_ml": 1623.0,
+          "consumption_share_of_accounted_pct": 7.5746,
+          "reported_water_accounted_pct": 3.84,
+          "calculated_water_accounted_pct": 3.8439,
+          "demand_lakhs": 1961.0,
+          "reported_revenue_share_pct": 22.44,
+          "reported_revenue_yield_per_ml": 1.21,
+          "calculated_revenue_yield_per_ml": 1.2083
+        },
+        {
+          "consumption_type": "Partial Non Domestic",
+          "no_of_connections": 36300,
+          "connections_share_pct": 4.1717,
+          "consumption_ml": 2194.0,
+          "consumption_share_of_accounted_pct": 10.2394,
+          "reported_water_accounted_pct": 5.2,
+          "calculated_water_accounted_pct": 5.1962,
+          "demand_lakhs": 1291.0,
+          "reported_revenue_share_pct": 14.78,
+          "reported_revenue_yield_per_ml": 0.59,
+          "calculated_revenue_yield_per_ml": 0.5884
+        },
+        {
+          "consumption_type": "Industries, BIAL, and others",
+          "no_of_connections": 2641,
+          "connections_share_pct": 0.3035,
+          "consumption_ml": 618.0,
+          "consumption_share_of_accounted_pct": 2.8842,
+          "reported_water_accounted_pct": 1.56,
+          "calculated_water_accounted_pct": 1.4637,
+          "demand_lakhs": 715.0,
+          "reported_revenue_share_pct": 8.18,
+          "reported_revenue_yield_per_ml": 1.16,
+          "calculated_revenue_yield_per_ml": 1.157
+        },
+        {
+          "consumption_type": "Sanitary Connections",
+          "no_of_connections": 49100,
+          "connections_share_pct": 5.6428,
+          "consumption_ml": 0.0,
+          "consumption_share_of_accounted_pct": 0.0,
+          "reported_water_accounted_pct": 0.0,
+          "calculated_water_accounted_pct": 0.0,
+          "demand_lakhs": 54.0,
+          "reported_revenue_share_pct": 0.62,
+          "reported_revenue_yield_per_ml": null,
+          "calculated_revenue_yield_per_ml": null
+        }
+      ]
+    },
+    "demand_supply": {
+      "historical": [
+        {
+          "year": 2011,
+          "population_million": 8.0,
+          "water_demand_mld": 1400.0,
+          "reported_present_supply_mld": 950.0,
+          "reported_shortfall_mld": 450.0,
+          "calculated_shortfall_mld": 450.0,
+          "reported_present_supply_tmc": 12.25,
+          "calculated_present_supply_tmc_from_mld": 12.25,
+          "reported_shortfall_tmc": 5.8,
+          "calculated_shortfall_pct_of_demand": 32.14
+        },
+        {
+          "year": 2021,
+          "population_million": 11.0,
+          "water_demand_mld": 2100.0,
+          "reported_present_supply_mld": 1450.0,
+          "reported_shortfall_mld": 650.0,
+          "calculated_shortfall_mld": 650.0,
+          "reported_present_supply_tmc": 26.7,
+          "calculated_present_supply_tmc_from_mld": 18.69,
+          "reported_shortfall_tmc": 0.4,
+          "calculated_shortfall_pct_of_demand": 30.95
+        }
+      ],
+      "projections": [
+        {
+          "year": 2031,
+          "population_million": 14.296,
+          "water_demand_mld": 2900.0,
+          "reported_present_supply_mld": 2070.0,
+          "reported_shortfall_mld": 1450.0,
+          "calculated_shortfall_mld": 830.0,
+          "shortfall_mld_diff": 620.0,
+          "reported_present_supply_tmc": 26.7,
+          "reported_shortfall_tmc": 10.69,
+          "calculated_shortfall_pct_of_demand": 28.62
+        },
+        {
+          "year": 2041,
+          "population_million": 17.0,
+          "water_demand_mld": 3400.0,
+          "reported_present_supply_mld": 2070.0,
+          "reported_shortfall_mld": 1950.0,
+          "calculated_shortfall_mld": 1330.0,
+          "shortfall_mld_diff": 620.0,
+          "reported_present_supply_tmc": 26.7,
+          "reported_shortfall_tmc": 17.14,
+          "calculated_shortfall_pct_of_demand": 39.12
+        },
+        {
+          "year": 2051,
+          "population_million": 21.0,
+          "water_demand_mld": 4100.0,
+          "reported_present_supply_mld": 2070.0,
+          "reported_shortfall_mld": 2650.0,
+          "calculated_shortfall_mld": 2030.0,
+          "shortfall_mld_diff": 620.0,
+          "reported_present_supply_tmc": 26.7,
+          "reported_shortfall_tmc": 26.16,
+          "calculated_shortfall_pct_of_demand": 49.51
+        }
+      ]
+    },
+    "infrastructure": {
+      "present_supply_cauvery_mld": 1350.0,
+      "present_population_served_millions": 8.5,
+      "area_served_sq_kms": 570.0,
+      "house_service_connections_lakhs": 8.65,
+      "house_service_connections_count": 865000,
+      "total_pipeline_length_kms": 8746.0,
+      "pipe_diameter_min_mm": 100.0,
+      "pipe_diameter_max_mm": 1800.0,
+      "glr_count": 57,
+      "glr_capacity_ml": 885.0,
+      "oht_count": 36,
+      "oht_capacity_ml": 33.0,
+      "total_storage_units": 93,
+      "total_storage_capacity_ml": 918.0,
+      "storage_to_daily_cauvery_supply_ratio_pct": 68.0,
+      "booster_pumping_stations_nos": 62,
+      "public_taps_nos": 7477,
+      "water_tanker_lorries_nos": 62,
+      "monthly_water_supplied_ml": 42200.0,
+      "avg_per_capita_consumption_lpcd": 65.0,
+      "avg_cost_of_water_rs_per_kl": 28.0
+    }
+  },
+  "validation_summary": {
+    "total_checks": 37,
+    "passed_checks": 17,
+    "flagged_checks": 20,
+    "discrepancy_count": 9,
+    "warning_count": 4,
+    "info_flagged_count": 7,
+    "flagged_items": [
+      {
+        "check_id": "CONS_CAT_PCT_01",
+        "dataset": "consumption",
+        "record_scope": "Domestic - Water accounted %",
+        "severity": "DISCREPANCY",
+        "reported_value": "44.67",
+        "calculated_value": "40.2435",
+        "discrepancy": "4.4265",
+        "message": "Reported Water accounted % (44.67%) differs from Consumption ML / Total Water Receipts (40.24%)."
+      },
+      {
+        "check_id": "CONS_CAT_PCT_04",
+        "dataset": "consumption",
+        "record_scope": "Industries, BIAL, and others - Water accounted %",
+        "severity": "DISCREPANCY",
+        "reported_value": "1.56",
+        "calculated_value": "1.4637",
+        "discrepancy": "0.0963",
+        "message": "Reported Water accounted % (1.56%) differs from Consumption ML / Total Water Receipts (1.46%)."
+      },
+      {
+        "check_id": "CONS_06",
+        "dataset": "consumption",
+        "record_scope": "Category Sum - Water accounted %",
+        "severity": "DISCREPANCY",
+        "reported_value": "50.75",
+        "calculated_value": "55.27",
+        "discrepancy": "4.52",
+        "message": "Sum of reported category Water accounted % (55.27%) exceeds reported Total (50.75%) due to Domestic (44.67% vs 40.24%) and Industries (1.56% vs 1.46%) discrepancies."
+      },
+      {
+        "check_id": "CONS_07",
+        "dataset": "consumption",
+        "record_scope": "Total - Demand,Lakhs",
+        "severity": "DISCREPANCY",
+        "reported_value": "8740.0",
+        "calculated_value": "8739.0",
+        "discrepancy": "1.0",
+        "message": "Sum of category Demand,Lakhs (8739) is 1 Lakh less than reported Total (8740), likely from integer rounding of sub-totals."
+      },
+      {
+        "check_id": "CONS_REV_03",
+        "dataset": "consumption",
+        "record_scope": "Partial Non Domestic - Revenue share%",
+        "severity": "WARNING",
+        "reported_value": "14.78",
+        "calculated_value": "14.77",
+        "discrepancy": "0.01",
+        "message": "Minor rounding difference between reported Revenue share% and Demand / Total Demand."
+      },
+      {
+        "check_id": "CONS_09",
+        "dataset": "consumption",
+        "record_scope": "Sanitary Connections - Revenue yield,per ML",
+        "severity": "INFO",
+        "reported_value": "-",
+        "calculated_value": "undefined (0 ML consumption)",
+        "discrepancy": "N/A",
+        "message": "Sanitary Connections has 0 ML consumption and 54 Lakhs demand; '-' preserved as NaN."
+      },
+      {
+        "check_id": "CONS_10",
+        "dataset": "consumption",
+        "record_scope": "NRW% and footer row placement",
+        "severity": "WARNING",
+        "reported_value": "NRW% in Consumption ML=49.25; unnamed row=100",
+        "calculated_value": "Separated into summary metrics",
+        "discrepancy": "Structural mismatch",
+        "message": "Raw CSV places NRW% (49.25) inside the Consumption ML (ML) column and includes an unnamed '100' check row."
+      },
+      {
+        "check_id": "DS_01",
+        "dataset": "demand_supply",
+        "record_scope": "Header rows 1-2",
+        "severity": "INFO",
+        "reported_value": "2-row header with blank sub-column labels",
+        "calculated_value": "Flattened into explicit MLD and TMC columns",
+        "discrepancy": "Structural normalization",
+        "message": "Two-row grouped header normalized without altering underlying numeric values."
+      },
+      {
+        "check_id": "DS_SUPPLY_UNIT_2021",
+        "dataset": "demand_supply",
+        "record_scope": "Year 2021 (historical) - Present Supply MLD vs TMC",
+        "severity": "DISCREPANCY",
+        "reported_value": "26.7 TMC (with 1450 MLD)",
+        "calculated_value": "18.69 TMC (implied by 1450 MLD)",
+        "discrepancy": "+8.01 TMC",
+        "message": "Year 2021: Reported Present Supply TMC (26.7) matches 2070 MLD rather than reported 1450 MLD (18.69 TMC)."
+      },
+      {
+        "check_id": "DS_SHORTFALL_TMC_2021",
+        "dataset": "demand_supply",
+        "record_scope": "Year 2021 (historical) - Shortfall in Demand (TMC) cross-check",
+        "severity": "DISCREPANCY",
+        "reported_value": "0.4",
+        "calculated_value": "8.38",
+        "discrepancy": "-7.98",
+        "message": "Year 2021: Reported Shortfall TMC (0.4) agrees with Demand TMC - reported Supply TMC (27.1 - 26.7), which inherits the Supply TMC anomaly vs 650 MLD (8.38 TMC)."
+      },
+      {
+        "check_id": "DS_SHORTFALL_MLD_2031",
+        "dataset": "demand_supply",
+        "record_scope": "Year 2031 (projection) - Shortfall in Demand (MLD)",
+        "severity": "DISCREPANCY",
+        "reported_value": "1450.0",
+        "calculated_value": "830.0",
+        "discrepancy": "620.0",
+        "message": "Year 2031: Reported Shortfall (1450 MLD) differs from Demand - Present Supply (2900 - 2070 = 830 MLD) by +620 MLD (matches subtracting 1450 MLD instead of 2070 MLD) and contradicts 10.69 TMC (10.7 TMC implied)."
+      },
+      {
+        "check_id": "DS_SHORTFALL_MLD_2041",
+        "dataset": "demand_supply",
+        "record_scope": "Year 2041 (projection) - Shortfall in Demand (MLD)",
+        "severity": "DISCREPANCY",
+        "reported_value": "1950.0",
+        "calculated_value": "1330.0",
+        "discrepancy": "620.0",
+        "message": "Year 2041: Reported Shortfall (1950 MLD) differs from Demand - Present Supply (3400 - 2070 = 1330 MLD) by +620 MLD (matches subtracting 1450 MLD instead of 2070 MLD) and contradicts 17.14 TMC (17.14 TMC implied)."
+      },
+      {
+        "check_id": "DS_SHORTFALL_MLD_2051",
+        "dataset": "demand_supply",
+        "record_scope": "Year 2051 (projection) - Shortfall in Demand (MLD)",
+        "severity": "DISCREPANCY",
+        "reported_value": "2650.0",
+        "calculated_value": "2030.0",
+        "discrepancy": "620.0",
+        "message": "Year 2051: Reported Shortfall (2650 MLD) differs from Demand - Present Supply (4100 - 2070 = 2030 MLD) by +620 MLD (matches subtracting 1450 MLD instead of 2070 MLD) and contradicts 26.16 TMC (26.17 TMC implied)."
+      },
+      {
+        "check_id": "INFRA_01",
+        "dataset": "infrastructure",
+        "record_scope": "File schema",
+        "severity": "INFO",
+        "reported_value": "No header row (14 key-value pairs)",
+        "calculated_value": "Assigned explicit parameter/value/unit schema",
+        "discrepancy": "Structural normalization",
+        "message": "Headerless 2-column key-value CSV parsed into structured columns."
+      },
+      {
+        "check_id": "INFRA_02",
+        "dataset": "infrastructure",
+        "record_scope": "Pipe diameters??? range",
+        "severity": "WARNING",
+        "reported_value": "Pipe diameters??? range",
+        "calculated_value": "Pipe diameters range",
+        "discrepancy": "Corrupted punctuation ('???')",
+        "message": "Raw parameter label contains '???' character corruption; preserved in raw_parameter."
+      },
+      {
+        "check_id": "INFRA_COMPOUND_ground_level_reservoirs",
+        "dataset": "infrastructure",
+        "record_scope": "Number of Ground Level Reservoirs",
+        "severity": "INFO",
+        "reported_value": "57 ( 885 ML)",
+        "calculated_value": "count=57 nos, capacity=885 ML",
+        "discrepancy": "Compound cell split",
+        "message": "Compound count and capacity cell parsed into separate numeric and unit columns."
+      },
+      {
+        "check_id": "INFRA_COMPOUND_overhead_tanks",
+        "dataset": "infrastructure",
+        "record_scope": "Number of Over Head Tanks",
+        "severity": "INFO",
+        "reported_value": "36 (33 ML)",
+        "calculated_value": "count=36 nos, capacity=33 ML",
+        "discrepancy": "Compound cell split",
+        "message": "Compound count and capacity cell parsed into separate numeric and unit columns."
+      },
+      {
+        "check_id": "INFRA_03",
+        "dataset": "infrastructure",
+        "record_scope": "Cauvery MLD vs Monthly ML supplied",
+        "severity": "WARNING",
+        "reported_value": "42200.0",
+        "calculated_value": "40500.0",
+        "discrepancy": "1700.0",
+        "message": "1350 MLD * 30 days = 40,500 ML vs reported 42,200 ML/month (diff +1,700 ML; implies 31.26 days or ~1,406.67 MLD over 30 days)."
+      },
+      {
+        "check_id": "CROSS_02",
+        "dataset": "cross_dataset",
+        "record_scope": "Total Connections (Dataset 1) vs House Connections (Dataset 3)",
+        "severity": "INFO",
+        "reported_value": "Dataset1=870141; Dataset3=865000",
+        "calculated_value": "Diff=+5141 (Dataset 1 includes 49,100 sanitary connections)",
+        "discrepancy": "5141",
+        "message": "Dataset 1 Total (870,141) vs Dataset 3 House service connections (8.65 lakhs = 865,000); difference likely reflects sanitary connections and reporting date offset."
+      },
+      {
+        "check_id": "CROSS_03",
+        "dataset": "cross_dataset",
+        "record_scope": "Snapshot alignment: Dataset 3 vs Dataset 2 (2011-2021)",
+        "severity": "INFO",
+        "reported_value": "Dataset3: 8.5M pop, 1350 MLD",
+        "calculated_value": "Dataset2: 2011=(8.0M, 950 MLD); 2021=(11.0M, 1450 MLD)",
+        "discrepancy": "Temporal offset between snapshots",
+        "message": "Dataset 3 figures fall between Dataset 2's 2011 and 2021 rows, indicating an intermediate city-wide BWSSB reporting snapshot."
+      }
+    ]
+  },
+  "digital_twin_guidance": {
+    "explicit_constraints": {
+      "nrw_is_not_physical_leakage": "Aggregate NRW (49.25% / 20,796 ML) combines physical pipe/storage losses with commercial losses, metering inaccuracies, unbilled authorized consumption (e.g., 7,477 free public taps), and billing discrepancies. Never treat 49.25% NRW as physical leakage.",
+      "no_fabricated_sensor_readings": "These datasets contain zero time-series hydraulic telemetry (no Q0 inlet flow in L/s, no P1-P3 pressure heads in m, no 5-minute step logs). Never synthesize sensor readings from these aggregates.",
+      "not_kengeri_specific": "All three BWSSB datasets cover city-wide Bengaluru operations (570 sq. kms, ~8.5-11M population). They must not be treated as measurements of Kengeri Satellite Town's local distribution sub-network."
+    },
+    "can_inform_digital_twin": [
+      {
+        "parameter": "Pipe diameters range (100 to 1800 mm)",
+        "source": "BWSSB Water Supply System Key Figures.csv",
+        "how_it_informs_twin": "Provides realistic diameter bounds for distinguishing distribution mains vs trunk lines in synthetic/reference hydraulic graphs."
+      },
+      {
+        "parameter": "Average per capita consumption (65 L/day) & Domestic share (79.30% of accounted consumption)",
+        "source": "BWSSB Water Supply System Key Figures.csv & BWSSB Consumption Categories.csv",
+        "how_it_informs_twin": "Informs order-of-magnitude residential demand priors and category mix for baseline demand parameterization."
+      },
+      {
+        "parameter": "Storage infrastructure (57 GLRs = 885 ML; 36 OHTs = 33 ML) & Demand-Supply shortfalls",
+        "source": "BWSSB Water Supply System Key Figures.csv & BWSSB Population and Water Supply Requirements.csv",
+        "how_it_informs_twin": "Provides macro operational context for intermittent supply, tank-refill dynamics, and storage buffering."
+      },
+      {
+        "parameter": "Average cost of water (28 Rs/kL) & Category revenue yields",
+        "source": "BWSSB Water Supply System Key Figures.csv & BWSSB Consumption Categories.csv",
+        "how_it_informs_twin": "Supports high-level economic impact framing only (not hydraulic simulation)."
+      }
+    ],
+    "cannot_use_for_leak_detection": [
+      {
+        "parameter": "Aggregate NRW% (49.25%) and Gap (20,796 ML)",
+        "reason": "Conflates commercial/unbilled losses with physical leakage; lacks temporal (5-min) and spatial (DMA/branch/node) resolution."
+      },
+      {
+        "parameter": "Monthly water receipts/supply (42,223 ML / 42,200 ML) & decadal projections (2011-2051)",
+        "reason": "Monthly and 10-year city-wide aggregates cannot resolve transient flow residuals or pressure head drops."
+      },
+      {
+        "parameter": "City-wide asset counts (8,746 kms pipes, 62 booster stations, 870,141 connections, 62 tankers)",
+        "reason": "Lacks network graph topology, pipe lengths/roughness per link, node elevations, valve states, and Kengeri boundaries."
+      },
+      {
+        "parameter": "Billing demand (Lakhs), revenue share%, and revenue yield per ML",
+        "reason": "Financial accounting metrics cannot detect physical hydraulic faults."
+      }
+    ]
+  }
+}
