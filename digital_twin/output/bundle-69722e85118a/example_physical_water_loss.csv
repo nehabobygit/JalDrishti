@@ -1,0 +1,11 @@
+run,leak_basis,leak_profile,reference_cost_inr_per_kl,physical_litres_30min,physical_cost_inr_30min,litres_per_minute,litres_per_hour,litres_per_day_if_sustained,cost_inr_per_minute,cost_inr_per_hour,cost_inr_per_day_if_sustained
+example-normal,none,,28.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+example-refill,none,,28.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+example-spike,none,,28.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+example-gradual,synthetic_stress,,28.0,9472.731696,265.236487,315.757723,18945.463391,454691.121394,8.841216,530.472975,12731.351399
+example-sudden,synthetic_stress,,28.0,44222.216228,1238.222054,1474.073874,88444.432457,2122666.378968,41.274068,2476.444109,59434.658611
+example-offline,synthetic_stress,,28.0,24613.820746,689.186981,820.460692,49227.641493,1181463.395826,22.972899,1378.373962,33080.975083
+example-leak-minor_service,physical_reference,minor_service,28.0,51.017675,1.428495,1.700589,102.035349,2448.848379,0.047616,2.85699,68.567755
+example-leak-minor_joint,physical_reference,minor_joint,28.0,56.356555,1.577984,1.878552,112.713111,2705.114662,0.052599,3.155967,75.743211
+example-leak-moderate,physical_reference,moderate,28.0,87.945809,2.462483,2.931527,175.891617,4221.398816,0.082083,4.924965,118.199167
+example-leak-major,physical_reference,major,28.0,259.271402,7.259599,8.64238,518.542804,12445.027294,0.241987,14.519199,348.460764

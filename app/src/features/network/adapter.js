@@ -60,7 +60,8 @@ export function parseNetworkFiles({ nodesText, pipesText, sensorsText }) {
     if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
       throw Error('Node ' + id + ' has coordinates outside valid latitude/longitude ranges.')
     }
-    nodes.set(id, { id, latitude, longitude, zone: field(row, 'zone') || '' })
+    const kind = (field(row, 'kind') || '').toLowerCase()
+    nodes.set(id, { id, latitude, longitude, zone: field(row, 'zone') || '', kind })
   }
 
   const features = []
@@ -73,13 +74,14 @@ export function parseNetworkFiles({ nodesText, pipesText, sensorsText }) {
     const start = nodes.get(from), end = nodes.get(to)
     if (!start || !end) throw Error('Pipe ' + id + ' references a node missing from nodes.csv.')
     const status = (field(row, 'status') || 'open').toLowerCase()
+    const pipeKind = (field(row, 'kind') || 'local').toLowerCase()
     if (status !== 'closed') {
       adjacency.get(from).add(to)
       adjacency.get(to).add(from)
     }
     features.push({
       type: 'Feature',
-      properties: { id, zone: start.zone || end.zone, status },
+      properties: { id, pipe_id: id, kind: pipeKind, zone: field(row, 'zone') || start.zone || end.zone, status },
       geometry: { type: 'LineString', coordinates: [
         [start.longitude, start.latitude], [end.longitude, end.latitude],
       ] },
@@ -89,7 +91,7 @@ export function parseNetworkFiles({ nodesText, pipesText, sensorsText }) {
   for (const node of nodes.values()) {
     features.push({
       type: 'Feature',
-      properties: { id: node.id, zone: node.zone },
+      properties: { id: node.id, node_id: node.id, kind: node.kind || 'junction', zone: node.zone },
       geometry: { type: 'Point', coordinates: [node.longitude, node.latitude] },
     })
   }
@@ -100,32 +102,61 @@ export function parseNetworkFiles({ nodesText, pipesText, sensorsText }) {
     const location = field(row, 'location', 'node_id', 'location_id')
     const node = nodes.get(location)
     if (!id || sensors.has(id) || !node) throw Error('Sensor ' + (id || '(missing ID)') + ' must reference a unique node ID.')
+    const legacyId = field(row, 'legacy_id') || (id.includes('-') ? id.split('-').at(-1) : id)
+    const zone = field(row, 'zone') || node.zone || (id === 'Q0' ? '' : id.slice(1))
+    const kind = (field(row, 'kind') || (legacyId === 'Q0' || id === 'Q0' ? 'flow' : 'pressure')).toLowerCase()
+    const unit = field(row, 'unit') || (kind === 'flow' ? 'L/s' : 'm')
+    const name = id === 'Q0'
+      ? 'Reservoir'
+      : legacyId === 'Q0'
+        ? `Zone ${zone} inlet (${location})`
+        : legacyId !== id
+          ? `Zone ${zone} ${legacyId} (${location})`
+          : `Zone ${zone} (${location})`
     sensors.set(id, {
       id,
-      name: id === 'Q0' ? 'Reservoir' : 'Zone ' + id.slice(1),
+      legacyId,
+      pipeId: field(row, 'pipe_id') || null,
+      nodeId: location,
+      zone,
+      kind,
+      name,
       at: [node.longitude, node.latitude],
+      unit,
     })
   }
 
-  const required = ['Q0', 'P1', 'P2', 'P3']
-  const missing = required.filter(id => !sensors.has(id))
-  if (missing.length) throw Error('sensors.csv is missing required channels: ' + missing.join(', ') + '.')
-  const inletNode = field(sensorsRows.find(row => field(row, 'id', 'sensor_id') === 'Q0'), 'location', 'node_id', 'location_id')
-  const reached = new Set([inletNode])
-  const pending = [inletNode]
+  if (!sensors.size) throw Error('sensors.csv must define at least one valid sensor.')
+
+  const seedNodes = new Set()
+  for (const sensor of sensors.values()) {
+    if (sensor.kind === 'flow' || sensor.id === 'Q0') seedNodes.add(sensor.nodeId)
+  }
+  for (const node of nodes.values()) {
+    if (node.kind === 'reservoir') seedNodes.add(node.id)
+  }
+  if (!seedNodes.size) {
+    const firstSensor = sensors.values().next().value
+    if (firstSensor) seedNodes.add(firstSensor.nodeId)
+  }
+
+  const reached = new Set(seedNodes)
+  const pending = [...seedNodes]
   while (pending.length) {
     for (const next of adjacency.get(pending.shift()) || []) {
       if (!reached.has(next)) { reached.add(next); pending.push(next) }
     }
   }
   const disconnectedNodes = [...nodes.keys()].filter(id => !reached.has(id))
+  const zonesCount = new Set([...nodes.values()].map(n => n.zone).filter(Boolean)).size
 
   return {
     geojson: { type: 'FeatureCollection', features },
-    sensors: required.map(id => sensors.get(id)),
+    sensors: [...sensors.values()],
     counts: {
       nodes: nodes.size, pipes: pipesRows.length, sensors: sensors.size,
       connectedNodes: reached.size, disconnectedNodes,
+      ...(zonesCount > 0 ? { zones: zonesCount } : {}),
     },
   }
 }

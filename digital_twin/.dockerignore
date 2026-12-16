@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!requirements.txt
+!citywide/
+!citywide/Dockerfile
+!citywide/requirements.txt

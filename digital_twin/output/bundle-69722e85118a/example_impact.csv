@@ -1,0 +1,11 @@
+run,scoring_start_min,scoring_end_min,unexplained_litres,affected_node_count,affected_nodes,valid_flow_intervals,valid_service_intervals,flow_gap_steps,pressure_gap_steps
+example-normal,20,50,0.0,0,,6,6,,
+example-refill,20,50,38.25049,0,,6,6,,
+example-spike,20,50,426.712963,0,,6,6,,
+example-gradual,20,50,9472.731696,0,,6,6,,
+example-sudden,20,50,44140.331225,1,C4,6,6,,
+example-offline,20,50,24613.820746,0,,6,6,,
+example-leak-minor_service,20,50,51.017675,0,,6,6,,
+example-leak-minor_joint,20,50,56.356555,0,,6,6,,
+example-leak-moderate,20,50,87.945809,0,,6,6,,
+example-leak-major,20,50,259.271402,0,,6,6,,

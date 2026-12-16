@@ -1,0 +1,5 @@
+# The bundle records the SHA-256 of the supplied reference CSV bytes.
+data/Bengaluru_Water.csv -text whitespace=cr-at-eol
+
+# Keep the validated EPANET export's original line endings and field padding.
+output/**/healthy.inp -text whitespace=-blank-at-eol

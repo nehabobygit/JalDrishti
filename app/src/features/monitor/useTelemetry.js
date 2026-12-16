@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react'
-import { appendReading, broker, decodeLive, examples, historyLimit, staleMs, topic } from './telemetry'
+import {
+  appendReading,
+  broker,
+  decodeLive,
+  historyLimit,
+  scenarioOptions,
+  staleMs,
+  topic,
+  twinHealthyBaseline,
+  twinRuns,
+} from './telemetry'
 import { normalizeAnalysis } from '../analysis'
+import { digitalTwin } from '../digitalTwinBundle'
 
 const analysisTopic = topic + '/analysis'
 const initial = { history: [], status: 'Connecting', lastSeen: 0, analysis: null }
@@ -57,7 +68,7 @@ function useLive(enabled) {
           }
           return
         }
-        if (name !== topic || bytes.length > 512) return
+        if (name !== topic || bytes.length > 2048) return
         const row = decodeLive(bytes.toString())
         if (!row) return
         const history = appendReading(current, row)
@@ -88,16 +99,20 @@ function useLive(enabled) {
 }
 
 export function useTelemetry(openMonitor) {
-  const [source, setSource] = useState(openMonitor ? 'live' : 'normal')
+  const defaultSource = openMonitor
+    ? 'live'
+    : (scenarioOptions[0]?.[0] ?? 'unavailable')
+  const [source, setSource] = useState(defaultSource)
   const [custom, setCustom] = useState([])
-  const [reference, setReference] = useState([])
-  const [position, seek] = useState(openMonitor ? 0 : 0)
+  const [customReference, setCustomReference] = useState(null)
+  const [position, seek] = useState(0)
   const [playing, play] = useState(false)
   const [speed, setSpeed] = useState(1)
   const live = source === 'live'
   const feed = useLive(live)
-  const rows = source === 'custom' ? custom : examples[source]
-  const end = live ? 0 : rows.length - 1
+  const rows = source === 'custom' ? custom : (twinRuns.get(source) ?? [])
+  const end = live ? 0 : Math.max(0, rows.length - 1)
+
   useEffect(() => {
     if (!playing || live) return
     if (position >= end) { play(false); return }
@@ -113,15 +128,41 @@ export function useTelemetry(openMonitor) {
   }
 
   function chooseReference(imported) {
-    setReference(imported)
+    setCustomReference(Array.isArray(imported) && imported.length ? imported : null)
   }
 
+  const reference = customReference ?? twinHealthyBaseline
   const history = live ? feed.history : rows.slice(Math.max(0, position + 1 - historyLimit), position + 1)
-  const status = live ? feed.status : playing ? 'Playing' : 'Replay'
+  const status = live
+    ? feed.status
+    : !rows.length
+      ? 'Digital Twin unavailable'
+      : playing
+        ? 'Playing'
+        : 'Digital Twin'
   const sample = live && status !== 'Receiving' ? null : history.at(-1)
+
   return {
-    live, source, choose, history, reference, chooseReference, sample, status, lastSeen: feed.lastSeen,
-    hasImport: !!custom.length, position, end, seek, playing, play, speed, setSpeed,
+    live,
+    source,
+    choose,
+    history,
+    reference,
+    hasCustomReference: Boolean(customReference),
+    digitalTwinAvailable: Boolean(digitalTwin),
+    bundleId: digitalTwin?.bundle ?? null,
+    chooseReference,
+    sample,
+    status,
+    lastSeen: feed.lastSeen,
+    hasImport: !!custom.length,
+    position,
+    end,
+    seek,
+    playing,
+    play,
+    speed,
+    setSpeed,
     analysis: live ? feed.analysis : null,
   }
 }

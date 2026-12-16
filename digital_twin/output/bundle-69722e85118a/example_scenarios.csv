@@ -1,0 +1,11 @@
+run,scenario,offline_sensor,leak_basis,leak_profile,nominal_leak_lps
+example-normal,normal,,none,,
+example-refill,refill,,none,,
+example-spike,consumption_spike,,none,,
+example-gradual,gradual,,synthetic_stress,,
+example-sudden,sudden,,synthetic_stress,,
+example-offline,sudden,P2,synthetic_stress,,
+example-leak-minor_service,gradual,,physical_reference,minor_service,0.024444444444444446
+example-leak-minor_joint,gradual,,physical_reference,minor_joint,0.025
+example-leak-moderate,gradual,,physical_reference,moderate,0.03833333333333333
+example-leak-major,sudden,,physical_reference,major,0.11388888888888889

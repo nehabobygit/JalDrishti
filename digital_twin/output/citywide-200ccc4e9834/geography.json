@@ -1,0 +1,38 @@
+{
+  "prepared_at_utc": "2026-12-16T12:23:24.920048+00:00",
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)",
+  "boundary_sha256": "b6c2431965afdf28ad5bee4596b7a3b6fa983504a3d2ffb16963725679ec6d23",
+  "road_extract_sha256": "9867ff1fc014a9f1ad7992667d5944b1afb2b49ce5d1a53f7217897711c86b55",
+  "road_source": "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+  "road_osm_base_utc": "2026-12-16T12:12:07Z",
+  "road_filters": [
+    "trunk",
+    "primary",
+    "secondary",
+    "tertiary",
+    "trunk_link",
+    "primary_link",
+    "secondary_link",
+    "tertiary_link"
+  ],
+  "osmnx_version": "2.1.1",
+  "road_nodes_in_selected_component": 84290,
+  "road_edges_in_selected_component": 88503,
+  "boundary_area_km2": 717.21,
+  "bounds_lon_lat": [
+    77.4598797,
+    12.8334905,
+    77.7840639,
+    13.1426196
+  ],
+  "terrain_source": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium",
+  "terrain_method": "z11 Terrarium nearest pixel, metres rounded",
+  "terrain_tiles_used": {
+    "11-1464-949.png": "1aa4c3aabd94a0d9538e251178cad8a1057e9b97b3988f7981dd6bea731956fe",
+    "11-1465-948.png": "4398996b36ce06ad850444f44b6343c0d5ca8791edbc9b98887f933eefd39ef5",
+    "11-1465-949.png": "1c315d970c985b0bf2783f7a2a131aaefd05e9ce5647b243d9fa118593fa0ec6",
+    "11-1465-950.png": "2d91ab76d3e2fb298005c33a4924bb15ad03d0f85ba0cc7b5e6603a0a53e828d",
+    "11-1466-949.png": "a2da9c364c8b131d12f1532abd5a1dc20179c26435c3882006552f346f5a1335"
+  },
+  "route_geometry": "OSMnx road graph shortest paths, displayed with 10 m simplification. Hydraulic lengths use unsimplified OSM distances. Overlapping corridors may represent separate pipes."
+}

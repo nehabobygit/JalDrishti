@@ -1,0 +1,597 @@
+[TITLE]
+
+[JUNCTIONS]
+;ID                      Elevation       Demand Pattern                 
+ BLR-CTR-J0                       912               0 demand_BLR-CTR-J0          ;
+ BLR-CTR-J1                       921               0 demand_BLR-CTR-J1          ;
+ BLR-CTR-J2                       900               0 demand_BLR-CTR-J2          ;
+ BLR-CTR-J3                       916               0 demand_BLR-CTR-J3          ;
+ BLR-CTR-J4                       941               0 demand_BLR-CTR-J4          ;
+ BLR-N-J0                         903               0 demand_BLR-N-J0            ;
+ BLR-N-J1                         912               0 demand_BLR-N-J1            ;
+ BLR-N-J2                         910               0 demand_BLR-N-J2            ;
+ BLR-N-J3                         911               0 demand_BLR-N-J3            ;
+ BLR-N-J4                         920               0 demand_BLR-N-J4            ;
+ BLR-NE-J0                        896               0 demand_BLR-NE-J0           ;
+ BLR-NE-J1                        921               0 demand_BLR-NE-J1           ;
+ BLR-NE-J2                        891               0 demand_BLR-NE-J2           ;
+ BLR-NE-J3                        883               0 demand_BLR-NE-J3           ;
+ BLR-NE-J4                        891               0 demand_BLR-NE-J4           ;
+ BLR-E-J0                         887               0 demand_BLR-E-J0            ;
+ BLR-E-J1                         896               0 demand_BLR-E-J1            ;
+ BLR-E-J2                         892               0 demand_BLR-E-J2            ;
+ BLR-E-J3                         869               0 demand_BLR-E-J3            ;
+ BLR-E-J4                         900               0 demand_BLR-E-J4            ;
+ BLR-SE-J0                        883               0 demand_BLR-SE-J0           ;
+ BLR-SE-J1                        873               0 demand_BLR-SE-J1           ;
+ BLR-SE-J2                        896               0 demand_BLR-SE-J2           ;
+ BLR-SE-J3                        900               0 demand_BLR-SE-J3           ;
+ BLR-SE-J4                        890               0 demand_BLR-SE-J4           ;
+ BLR-S-J0                         900               0 demand_BLR-S-J0            ;
+ BLR-S-J1                         928               0 demand_BLR-S-J1            ;
+ BLR-S-J2                         909               0 demand_BLR-S-J2            ;
+ BLR-S-J3                         919               0 demand_BLR-S-J3            ;
+ BLR-S-J4                         875               0 demand_BLR-S-J4            ;
+ BLR-SW-J0                        808               0 demand_BLR-SW-J0           ;
+ BLR-SW-J1                        805               0 demand_BLR-SW-J1           ;
+ BLR-SW-J2                        795               0 demand_BLR-SW-J2           ;
+ BLR-SW-J3                        785               0 demand_BLR-SW-J3           ;
+ BLR-SW-J4                        821               0 demand_BLR-SW-J4           ;
+ BLR-W-J0                         846               0 demand_BLR-W-J0            ;
+ BLR-W-J1                         857               0 demand_BLR-W-J1            ;
+ BLR-W-J2                         867               0 demand_BLR-W-J2            ;
+ BLR-W-J3                         816               0 demand_BLR-W-J3            ;
+ BLR-W-J4                         861               0 demand_BLR-W-J4            ;
+ BLR-NW-J0                        901               0 demand_BLR-NW-J0           ;
+ BLR-NW-J1                        885               0 demand_BLR-NW-J1           ;
+ BLR-NW-J2                        929               0 demand_BLR-NW-J2           ;
+ BLR-NW-J3                        909               0 demand_BLR-NW-J3           ;
+ BLR-NW-J4                        898               0 demand_BLR-NW-J4           ;
+
+[RESERVOIRS]
+;ID                                   Head                  Pattern
+ BLR-CTR-R                        973                            ;
+ BLR-N-R                          952                            ;
+ BLR-NE-R                         953                            ;
+ BLR-E-R                          932                            ;
+ BLR-SE-R                         932                            ;
+ BLR-S-R                          960                            ;
+ BLR-SW-R                         853                            ;
+ BLR-W-R                          899                            ;
+ BLR-NW-R                         961                            ;
+
+[TANKS]
+;ID                              Elevation           Init Level            Min Level            Max Level             Diameter           Min Volume Volume Curve         Overflow            
+
+[PIPES]
+;ID                   Node1                Node2                              Length             Diameter            Roughness           Minor Loss               Status
+ BLR-P001             BLR-CTR-J0           BLR-CTR-J1                   2987.34             125             130               0                 Open   ;
+ BLR-P002             BLR-CTR-J0           BLR-CTR-J2                    2011.8             125             130               0                 Open   ;
+ BLR-P003             BLR-CTR-J0           BLR-CTR-J3                   2276.82             125             130               0                 Open   ;
+ BLR-P004             BLR-CTR-J0           BLR-CTR-J4                    1977.3             125             130               0                 Open   ;
+ BLR-P046             BLR-CTR-J0           BLR-NE-J0                    9417.71              35             130               0                 Open   ;
+ BLR-P047             BLR-CTR-J0           BLR-S-J0                    11276.58              35             130               0                 Open   ;
+ BLR-P048             BLR-CTR-J0           BLR-W-J0                    12297.13              35             130               0                 Open   ;
+ BLR-P049             BLR-CTR-J0           BLR-SE-J0                   13924.59              35             130               0                 Open   ;
+ BLR-P005             BLR-CTR-J1           BLR-CTR-J2                   3371.58             100             130               0                 Open   ;
+ BLR-P006             BLR-N-J0             BLR-N-J1                      1530.8             125             130               0                 Open   ;
+ BLR-P007             BLR-N-J0             BLR-N-J2                     2920.45             125             130               0                 Open   ;
+ BLR-P008             BLR-N-J0             BLR-N-J3                     1736.94             125             130               0                 Open   ;
+ BLR-P009             BLR-N-J0             BLR-N-J4                     2172.96             125             130               0                 Open   ;
+ BLR-P050             BLR-N-J0             BLR-NE-J0                    7741.48              35             130               0                 Open   ;
+ BLR-P051             BLR-N-J0             BLR-NW-J0                   14372.32              35             130               0                 Open   ;
+ BLR-P010             BLR-N-J1             BLR-N-J2                     3102.24             100             130               0                 Open   ;
+ BLR-P011             BLR-NE-J0            BLR-NE-J1                    1673.86             125             130               0                 Open   ;
+ BLR-P012             BLR-NE-J0            BLR-NE-J2                     3238.6             125             130               0                 Open   ;
+ BLR-P013             BLR-NE-J0            BLR-NE-J3                    1566.88             125             130               0                 Open   ;
+ BLR-P014             BLR-NE-J0            BLR-NE-J4                    2101.75             125             130               0                 Open   ;
+ BLR-P015             BLR-NE-J1            BLR-NE-J2                    3173.36             100             130               0                 Open   ;
+ BLR-P016             BLR-E-J0             BLR-E-J1                     2430.13             125             130               0                 Open   ;
+ BLR-P017             BLR-E-J0             BLR-E-J2                     2302.22             125             130               0                 Open   ;
+ BLR-P018             BLR-E-J0             BLR-E-J3                     3405.53             125             130               0                 Open   ;
+ BLR-P019             BLR-E-J0             BLR-E-J4                     3397.08             125             130               0                 Open   ;
+ BLR-P052             BLR-E-J0             BLR-SE-J0                   11855.74              35             130               0                 Open   ;
+ BLR-P020             BLR-E-J1             BLR-E-J2                     2670.46             100             130               0                 Open   ;
+ BLR-P021             BLR-SE-J0            BLR-SE-J1                    1586.04             125             130               0                 Open   ;
+ BLR-P022             BLR-SE-J0            BLR-SE-J2                    3632.43             125             130               0                 Open   ;
+ BLR-P023             BLR-SE-J0            BLR-SE-J3                    3161.43             125             130               0                 Open   ;
+ BLR-P024             BLR-SE-J0            BLR-SE-J4                    1756.48             125             130               0                 Open   ;
+ BLR-P053             BLR-SE-J0            BLR-S-J0                    12587.65              35             130               0                 Open   ;
+ BLR-P025             BLR-SE-J1            BLR-SE-J2                    3878.25             100             130               0                 Open   ;
+ BLR-P026             BLR-S-J0             BLR-S-J1                     2713.22             125             130               0                 Open   ;
+ BLR-P027             BLR-S-J0             BLR-S-J2                      2670.2             125             130               0                 Open   ;
+ BLR-P028             BLR-S-J0             BLR-S-J3                     2213.36             125             130               0                 Open   ;
+ BLR-P029             BLR-S-J0             BLR-S-J4                     3120.97             125             130               0                 Open   ;
+ BLR-P054             BLR-S-J0             BLR-W-J0                    11604.23              35             130               0                 Open   ;
+ BLR-P030             BLR-S-J1             BLR-S-J2                     3467.52             100             130               0                 Open   ;
+ BLR-P031             BLR-SW-J0            BLR-SW-J1                     2000.6             125             130               0                 Open   ;
+ BLR-P032             BLR-SW-J0            BLR-SW-J2                    2409.05             125             130               0                 Open   ;
+ BLR-P033             BLR-SW-J0            BLR-SW-J3                    2255.47             125             130               0                 Open   ;
+ BLR-P034             BLR-SW-J0            BLR-SW-J4                    2058.09             125             130               0                 Open   ;
+ BLR-P055             BLR-SW-J0            BLR-W-J0                     6725.94              35             130               0                 Open   ;
+ BLR-P035             BLR-SW-J1            BLR-SW-J2                    3197.52             100             130               0                 Open   ;
+ BLR-P036             BLR-W-J0             BLR-W-J1                     1810.45             125             130               0                 Open   ;
+ BLR-P037             BLR-W-J0             BLR-W-J2                     2874.15             125             130               0                 Open   ;
+ BLR-P038             BLR-W-J0             BLR-W-J3                     2413.75             125             130               0                 Open   ;
+ BLR-P039             BLR-W-J0             BLR-W-J4                      1912.1             125             130               0                 Open   ;
+ BLR-P056             BLR-W-J0             BLR-NW-J0                   10948.49              35             130               0                 Open   ;
+ BLR-P040             BLR-W-J1             BLR-W-J2                     3532.79             100             130               0                 Open   ;
+ BLR-P041             BLR-NW-J0            BLR-NW-J1                    2471.35             125             130               0                 Open   ;
+ BLR-P042             BLR-NW-J0            BLR-NW-J2                    2093.19             125             130               0                 Open   ;
+ BLR-P043             BLR-NW-J0            BLR-NW-J3                    1832.01             125             130               0                 Open   ;
+ BLR-P044             BLR-NW-J0            BLR-NW-J4                    2162.37             125             130               0                 Open   ;
+ BLR-P045             BLR-NW-J1            BLR-NW-J2                    3303.37             100             130               0                 Open   ;
+ BLR-CTR-FEED         BLR-CTR-R            BLR-CTR-J0                        60             160             130               0                   CV   ;
+ BLR-N-FEED           BLR-N-R              BLR-N-J0                          60             160             130               0                   CV   ;
+ BLR-NE-FEED          BLR-NE-R             BLR-NE-J0                         60             160             130               0                   CV   ;
+ BLR-E-FEED           BLR-E-R              BLR-E-J0                          60             160             130               0                   CV   ;
+ BLR-SE-FEED          BLR-SE-R             BLR-SE-J0                         60             160             130               0                   CV   ;
+ BLR-S-FEED           BLR-S-R              BLR-S-J0                          60             160             130               0                   CV   ;
+ BLR-SW-FEED          BLR-SW-R             BLR-SW-J0                         60             160             130               0                   CV   ;
+ BLR-W-FEED           BLR-W-R              BLR-W-J0                          60             160             130               0                   CV   ;
+ BLR-NW-FEED          BLR-NW-R             BLR-NW-J0                         60             160             130               0                   CV   ;
+
+[PUMPS]
+;ID                   Node1                Node2                Properties          
+
+[VALVES]
+;ID                   Node1                Node2                            Diameter Type              Setting           Minor Loss
+
+[TAGS]
+;type      name       tag       
+
+[DEMANDS]
+;ID        Demand     Pattern   
+BLR-CTR-J0 0.0        demand_BLR-CTR-J0
+BLR-CTR-J0 0.18055555555555555 demand_BLR-CTR-J0 ;domestic
+BLR-CTR-J0 0.10139779831031596 demand_BLR-CTR-J0 ;non_domestic
+BLR-CTR-J1 0.0        demand_BLR-CTR-J1
+BLR-CTR-J1 0.18055555555555555 demand_BLR-CTR-J1 ;domestic
+BLR-CTR-J1 0.06759853220687731 demand_BLR-CTR-J1 ;non_domestic
+BLR-CTR-J2 0.0        demand_BLR-CTR-J2
+BLR-CTR-J2 0.18055555555555555 demand_BLR-CTR-J2 ;domestic
+BLR-CTR-J2 0.021889385854781333 demand_BLR-CTR-J2 ;industrial
+BLR-CTR-J3 0.0        demand_BLR-CTR-J3
+BLR-CTR-J3 0.18055555555555555 demand_BLR-CTR-J3 ;domestic
+BLR-CTR-J3 0.033799266103438655 demand_BLR-CTR-J3 ;non_domestic
+BLR-CTR-J4 0.0        demand_BLR-CTR-J4
+BLR-CTR-J4 0.18055555555555555 demand_BLR-CTR-J4 ;domestic
+BLR-CTR-J4 0.010944692927390667 demand_BLR-CTR-J4 ;industrial
+BLR-N-J0   0.0        demand_BLR-N-J0
+BLR-N-J0   0.18055555555555555 demand_BLR-N-J0 ;domestic
+BLR-N-J0   0.10139779831031596 demand_BLR-N-J0 ;non_domestic
+BLR-N-J1   0.0        demand_BLR-N-J1
+BLR-N-J1   0.18055555555555555 demand_BLR-N-J1 ;domestic
+BLR-N-J1   0.06759853220687731 demand_BLR-N-J1 ;non_domestic
+BLR-N-J2   0.0        demand_BLR-N-J2
+BLR-N-J2   0.18055555555555555 demand_BLR-N-J2 ;domestic
+BLR-N-J2   0.021889385854781333 demand_BLR-N-J2 ;industrial
+BLR-N-J3   0.0        demand_BLR-N-J3
+BLR-N-J3   0.18055555555555555 demand_BLR-N-J3 ;domestic
+BLR-N-J3   0.033799266103438655 demand_BLR-N-J3 ;non_domestic
+BLR-N-J4   0.0        demand_BLR-N-J4
+BLR-N-J4   0.18055555555555555 demand_BLR-N-J4 ;domestic
+BLR-N-J4   0.010944692927390667 demand_BLR-N-J4 ;industrial
+BLR-NE-J0  0.0        demand_BLR-NE-J0
+BLR-NE-J0  0.18055555555555555 demand_BLR-NE-J0 ;domestic
+BLR-NE-J0  0.10139779831031596 demand_BLR-NE-J0 ;non_domestic
+BLR-NE-J1  0.0        demand_BLR-NE-J1
+BLR-NE-J1  0.18055555555555555 demand_BLR-NE-J1 ;domestic
+BLR-NE-J1  0.06759853220687731 demand_BLR-NE-J1 ;non_domestic
+BLR-NE-J2  0.0        demand_BLR-NE-J2
+BLR-NE-J2  0.18055555555555555 demand_BLR-NE-J2 ;domestic
+BLR-NE-J2  0.021889385854781333 demand_BLR-NE-J2 ;industrial
+BLR-NE-J3  0.0        demand_BLR-NE-J3
+BLR-NE-J3  0.18055555555555555 demand_BLR-NE-J3 ;domestic
+BLR-NE-J3  0.033799266103438655 demand_BLR-NE-J3 ;non_domestic
+BLR-NE-J4  0.0        demand_BLR-NE-J4
+BLR-NE-J4  0.18055555555555555 demand_BLR-NE-J4 ;domestic
+BLR-NE-J4  0.010944692927390667 demand_BLR-NE-J4 ;industrial
+BLR-E-J0   0.0        demand_BLR-E-J0
+BLR-E-J0   0.18055555555555555 demand_BLR-E-J0 ;domestic
+BLR-E-J0   0.10139779831031596 demand_BLR-E-J0 ;non_domestic
+BLR-E-J1   0.0        demand_BLR-E-J1
+BLR-E-J1   0.18055555555555555 demand_BLR-E-J1 ;domestic
+BLR-E-J1   0.06759853220687731 demand_BLR-E-J1 ;non_domestic
+BLR-E-J2   0.0        demand_BLR-E-J2
+BLR-E-J2   0.18055555555555555 demand_BLR-E-J2 ;domestic
+BLR-E-J2   0.021889385854781333 demand_BLR-E-J2 ;industrial
+BLR-E-J3   0.0        demand_BLR-E-J3
+BLR-E-J3   0.18055555555555555 demand_BLR-E-J3 ;domestic
+BLR-E-J3   0.033799266103438655 demand_BLR-E-J3 ;non_domestic
+BLR-E-J4   0.0        demand_BLR-E-J4
+BLR-E-J4   0.18055555555555555 demand_BLR-E-J4 ;domestic
+BLR-E-J4   0.010944692927390667 demand_BLR-E-J4 ;industrial
+BLR-SE-J0  0.0        demand_BLR-SE-J0
+BLR-SE-J0  0.18055555555555555 demand_BLR-SE-J0 ;domestic
+BLR-SE-J0  0.10139779831031596 demand_BLR-SE-J0 ;non_domestic
+BLR-SE-J1  0.0        demand_BLR-SE-J1
+BLR-SE-J1  0.18055555555555555 demand_BLR-SE-J1 ;domestic
+BLR-SE-J1  0.06759853220687731 demand_BLR-SE-J1 ;non_domestic
+BLR-SE-J2  0.0        demand_BLR-SE-J2
+BLR-SE-J2  0.18055555555555555 demand_BLR-SE-J2 ;domestic
+BLR-SE-J2  0.021889385854781333 demand_BLR-SE-J2 ;industrial
+BLR-SE-J3  0.0        demand_BLR-SE-J3
+BLR-SE-J3  0.18055555555555555 demand_BLR-SE-J3 ;domestic
+BLR-SE-J3  0.033799266103438655 demand_BLR-SE-J3 ;non_domestic
+BLR-SE-J4  0.0        demand_BLR-SE-J4
+BLR-SE-J4  0.18055555555555555 demand_BLR-SE-J4 ;domestic
+BLR-SE-J4  0.010944692927390667 demand_BLR-SE-J4 ;industrial
+BLR-S-J0   0.0        demand_BLR-S-J0
+BLR-S-J0   0.18055555555555555 demand_BLR-S-J0 ;domestic
+BLR-S-J0   0.10139779831031596 demand_BLR-S-J0 ;non_domestic
+BLR-S-J1   0.0        demand_BLR-S-J1
+BLR-S-J1   0.18055555555555555 demand_BLR-S-J1 ;domestic
+BLR-S-J1   0.06759853220687731 demand_BLR-S-J1 ;non_domestic
+BLR-S-J2   0.0        demand_BLR-S-J2
+BLR-S-J2   0.18055555555555555 demand_BLR-S-J2 ;domestic
+BLR-S-J2   0.021889385854781333 demand_BLR-S-J2 ;industrial
+BLR-S-J3   0.0        demand_BLR-S-J3
+BLR-S-J3   0.18055555555555555 demand_BLR-S-J3 ;domestic
+BLR-S-J3   0.033799266103438655 demand_BLR-S-J3 ;non_domestic
+BLR-S-J4   0.0        demand_BLR-S-J4
+BLR-S-J4   0.18055555555555555 demand_BLR-S-J4 ;domestic
+BLR-S-J4   0.010944692927390667 demand_BLR-S-J4 ;industrial
+BLR-SW-J0  0.0        demand_BLR-SW-J0
+BLR-SW-J0  0.18055555555555555 demand_BLR-SW-J0 ;domestic
+BLR-SW-J0  0.10139779831031596 demand_BLR-SW-J0 ;non_domestic
+BLR-SW-J1  0.0        demand_BLR-SW-J1
+BLR-SW-J1  0.18055555555555555 demand_BLR-SW-J1 ;domestic
+BLR-SW-J1  0.06759853220687731 demand_BLR-SW-J1 ;non_domestic
+BLR-SW-J2  0.0        demand_BLR-SW-J2
+BLR-SW-J2  0.18055555555555555 demand_BLR-SW-J2 ;domestic
+BLR-SW-J2  0.021889385854781333 demand_BLR-SW-J2 ;industrial
+BLR-SW-J3  0.0        demand_BLR-SW-J3
+BLR-SW-J3  0.18055555555555555 demand_BLR-SW-J3 ;domestic
+BLR-SW-J3  0.033799266103438655 demand_BLR-SW-J3 ;non_domestic
+BLR-SW-J4  0.0        demand_BLR-SW-J4
+BLR-SW-J4  0.18055555555555555 demand_BLR-SW-J4 ;domestic
+BLR-SW-J4  0.010944692927390667 demand_BLR-SW-J4 ;industrial
+BLR-W-J0   0.0        demand_BLR-W-J0
+BLR-W-J0   0.18055555555555555 demand_BLR-W-J0 ;domestic
+BLR-W-J0   0.10139779831031596 demand_BLR-W-J0 ;non_domestic
+BLR-W-J1   0.0        demand_BLR-W-J1
+BLR-W-J1   0.18055555555555555 demand_BLR-W-J1 ;domestic
+BLR-W-J1   0.06759853220687731 demand_BLR-W-J1 ;non_domestic
+BLR-W-J2   0.0        demand_BLR-W-J2
+BLR-W-J2   0.18055555555555555 demand_BLR-W-J2 ;domestic
+BLR-W-J2   0.021889385854781333 demand_BLR-W-J2 ;industrial
+BLR-W-J3   0.0        demand_BLR-W-J3
+BLR-W-J3   0.18055555555555555 demand_BLR-W-J3 ;domestic
+BLR-W-J3   0.033799266103438655 demand_BLR-W-J3 ;non_domestic
+BLR-W-J4   0.0        demand_BLR-W-J4
+BLR-W-J4   0.18055555555555555 demand_BLR-W-J4 ;domestic
+BLR-W-J4   0.010944692927390667 demand_BLR-W-J4 ;industrial
+BLR-NW-J0  0.0        demand_BLR-NW-J0
+BLR-NW-J0  0.18055555555555555 demand_BLR-NW-J0 ;domestic
+BLR-NW-J0  0.10139779831031596 demand_BLR-NW-J0 ;non_domestic
+BLR-NW-J1  0.0        demand_BLR-NW-J1
+BLR-NW-J1  0.18055555555555555 demand_BLR-NW-J1 ;domestic
+BLR-NW-J1  0.06759853220687731 demand_BLR-NW-J1 ;non_domestic
+BLR-NW-J2  0.0        demand_BLR-NW-J2
+BLR-NW-J2  0.18055555555555555 demand_BLR-NW-J2 ;domestic
+BLR-NW-J2  0.021889385854781333 demand_BLR-NW-J2 ;industrial
+BLR-NW-J3  0.0        demand_BLR-NW-J3
+BLR-NW-J3  0.18055555555555555 demand_BLR-NW-J3 ;domestic
+BLR-NW-J3  0.033799266103438655 demand_BLR-NW-J3 ;non_domestic
+BLR-NW-J4  0.0        demand_BLR-NW-J4
+BLR-NW-J4  0.18055555555555555 demand_BLR-NW-J4 ;domestic
+BLR-NW-J4  0.010944692927390667 demand_BLR-NW-J4 ;industrial
+
+[STATUS]
+;ID        Setting   
+
+[PATTERNS]
+;ID        Multipliers
+
+demand_BLR-CTR-J0 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-CTR-J0 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-CTR-J0 1.000000
+
+demand_BLR-CTR-J1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-CTR-J1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-CTR-J1 1.000000
+
+demand_BLR-CTR-J2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-CTR-J2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-CTR-J2 1.000000
+
+demand_BLR-CTR-J3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-CTR-J3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-CTR-J3 1.000000
+
+demand_BLR-CTR-J4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-CTR-J4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-CTR-J4 1.000000
+
+demand_BLR-N-J0 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-N-J0 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-N-J0 1.000000
+
+demand_BLR-N-J1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-N-J1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-N-J1 1.000000
+
+demand_BLR-N-J2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-N-J2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-N-J2 1.000000
+
+demand_BLR-N-J3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-N-J3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-N-J3 1.000000
+
+demand_BLR-N-J4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-N-J4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-N-J4 1.000000
+
+demand_BLR-NE-J0 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NE-J0 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NE-J0 1.000000
+
+demand_BLR-NE-J1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NE-J1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NE-J1 1.000000
+
+demand_BLR-NE-J2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NE-J2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NE-J2 1.000000
+
+demand_BLR-NE-J3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NE-J3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NE-J3 1.000000
+
+demand_BLR-NE-J4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NE-J4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NE-J4 1.000000
+
+demand_BLR-E-J0 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-E-J0 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-E-J0 1.000000
+
+demand_BLR-E-J1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-E-J1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-E-J1 1.000000
+
+demand_BLR-E-J2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-E-J2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-E-J2 1.000000
+
+demand_BLR-E-J3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-E-J3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-E-J3 1.000000
+
+demand_BLR-E-J4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-E-J4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-E-J4 1.000000
+
+demand_BLR-SE-J0 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SE-J0 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SE-J0 1.000000
+
+demand_BLR-SE-J1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SE-J1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SE-J1 1.000000
+
+demand_BLR-SE-J2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SE-J2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SE-J2 1.000000
+
+demand_BLR-SE-J3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SE-J3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SE-J3 1.000000
+
+demand_BLR-SE-J4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SE-J4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SE-J4 1.000000
+
+demand_BLR-S-J0 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-S-J0 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-S-J0 1.000000
+
+demand_BLR-S-J1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-S-J1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-S-J1 1.000000
+
+demand_BLR-S-J2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-S-J2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-S-J2 1.000000
+
+demand_BLR-S-J3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-S-J3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-S-J3 1.000000
+
+demand_BLR-S-J4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-S-J4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-S-J4 1.000000
+
+demand_BLR-SW-J0 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SW-J0 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SW-J0 1.000000
+
+demand_BLR-SW-J1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SW-J1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SW-J1 1.000000
+
+demand_BLR-SW-J2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SW-J2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SW-J2 1.000000
+
+demand_BLR-SW-J3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SW-J3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SW-J3 1.000000
+
+demand_BLR-SW-J4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-SW-J4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-SW-J4 1.000000
+
+demand_BLR-W-J0 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-W-J0 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-W-J0 1.000000
+
+demand_BLR-W-J1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-W-J1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-W-J1 1.000000
+
+demand_BLR-W-J2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-W-J2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-W-J2 1.000000
+
+demand_BLR-W-J3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-W-J3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-W-J3 1.000000
+
+demand_BLR-W-J4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-W-J4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-W-J4 1.000000
+
+demand_BLR-NW-J0 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NW-J0 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NW-J0 1.000000
+
+demand_BLR-NW-J1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NW-J1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NW-J1 1.000000
+
+demand_BLR-NW-J2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NW-J2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NW-J2 1.000000
+
+demand_BLR-NW-J3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NW-J3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NW-J3 1.000000
+
+demand_BLR-NW-J4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_BLR-NW-J4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_BLR-NW-J4 1.000000
+
+[CURVES]
+;ID         X-Value      Y-Value     
+
+[CONTROLS]
+
+[RULES]
+
+[ENERGY]
+GLOBAL PRICE           0.0000
+
+[EMITTERS]
+;ID        Flow coefficient
+
+[QUALITY]
+
+[SOURCES]
+;Node      Type       Quality    Pattern   
+
+[REACTIONS]
+;Type           Pipe/Tank               Coefficient
+
+ ORDER BULK 1
+ ORDER TANK 1
+ ORDER WALL 1
+ GLOBAL BULK 0.0000    
+ GLOBAL WALL 0.0000    
+
+[MIXING]
+;Tank ID             Model Fraction
+
+[TIMES]
+DURATION             01:00:00
+HYDRAULIC TIMESTEP   00:05:00
+QUALITY TIMESTEP     00:06:00
+PATTERN TIMESTEP     00:05:00
+PATTERN START        00:00:00
+REPORT TIMESTEP      00:05:00
+REPORT START         00:00:00
+START CLOCKTIME      00:00:00 AM
+RULE TIMESTEP        00:06:00
+STATISTIC            NONE      
+
+[REPORT]
+
+[OPTIONS]
+UNITS                LPS                 
+HEADLOSS             H-W                 
+SPECIFIC GRAVITY     1
+VISCOSITY            1
+TRIALS               200
+ACCURACY             0.001
+CHECKFREQ            2
+MAXCHECK             10
+UNBALANCED           STOP                
+PATTERN              1                   
+DEMAND MULTIPLIER    1
+DEMAND MODEL         PDA
+MINIMUM PRESSURE     0.00
+REQUIRED PRESSURE    16.00
+PRESSURE EXPONENT    0.5
+EMITTER EXPONENT     0.5
+QUALITY              NONE                
+DIFFUSIVITY          1
+TOLERANCE            0.01
+
+[COORDINATES]
+;Node      X-Coord    Y-Coord   
+BLR-CTR-R          77.603139500         12.985063800
+BLR-N-R            77.597876100         13.098724100
+BLR-NE-R           77.632830700         13.059898800
+BLR-E-R            77.741335700         12.976034400
+BLR-SE-R           77.675562700         12.922593400
+BLR-S-R            77.581710100         12.900021000
+BLR-SW-R           77.483606200         12.920024200
+BLR-W-R            77.515145300         12.963626000
+BLR-NW-R           77.514045900         13.046544400
+BLR-CTR-J0         77.603139500         12.985063800
+BLR-CTR-J1         77.602439500         13.001460500
+BLR-CTR-J2         77.618853000         12.985447600
+BLR-CTR-J3         77.603711300         12.970368200
+BLR-CTR-J4         77.588621200         12.985868800
+BLR-N-J0           77.597876100         13.098724100
+BLR-N-J1           77.604002300         13.110494100
+BLR-N-J2           77.617206800         13.099365900
+BLR-N-J3           77.594797900         13.085574800
+BLR-N-J4           77.582745000         13.099342500
+BLR-NE-J0          77.632830700         13.059898800
+BLR-NE-J1          77.633690000         13.074872100
+BLR-NE-J2          77.648709100         13.059714300
+BLR-NE-J3          77.628431500         13.047047200
+BLR-NE-J4          77.619306600         13.059649700
+BLR-E-J0           77.741335700         12.976034400
+BLR-E-J1           77.740273700         12.987612400
+BLR-E-J2           77.756290400         12.976726600
+BLR-E-J3           77.742109500         12.961066800
+BLR-E-J4           77.725992700         12.976503900
+BLR-SE-J0          77.675562700         12.922593400
+BLR-SE-J1          77.676918500         12.934153100
+BLR-SE-J2          77.692334800         12.915563600
+BLR-SE-J3          77.675938000         12.904087800
+BLR-SE-J4          77.662418700         12.921189100
+BLR-S-J0           77.581710100         12.900021000
+BLR-S-J1           77.579248600         12.915451500
+BLR-S-J2           77.594728700         12.899792200
+BLR-S-J3           77.579647700         12.885658100
+BLR-S-J4           77.562739600         12.902724700
+BLR-SW-J0          77.483606200         12.920024200
+BLR-SW-J1          77.484029000         12.934281600
+BLR-SW-J2          77.499088200         12.920394700
+BLR-SW-J3          77.482615600         12.904902800
+BLR-SW-J4          77.472936000         12.923449800
+BLR-W-J0           77.515145300         12.963626000
+BLR-W-J1           77.514612300         12.977115500
+BLR-W-J2           77.530032100         12.961900500
+BLR-W-J3           77.513944000         12.949888600
+BLR-W-J4           77.499755800         12.961449100
+BLR-NW-J0          77.514045900         13.046544400
+BLR-NW-J1          77.513933800         13.061225700
+BLR-NW-J2          77.527619000         13.045704900
+BLR-NW-J3          77.512872700         13.031739500
+BLR-NW-J4          77.498036000         13.048247600
+
+[VERTICES]
+;Link      X-Coord    Y-Coord   
+
+[LABELS]
+
+[BACKDROP]
+UNITS    NONE
+
+[END]

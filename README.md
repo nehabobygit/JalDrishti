@@ -1,6 +1,6 @@
-﻿# JalDrishti
+# JalDrishti — Bengaluru Water Distribution Monitoring
 
-A browser-based water distribution demo for Kengeri Satellite Town, Bengaluru. Use Node 22.18+ and a WebGL 2 browser. From the repository root run
+A browser-based water distribution digital twin prototype for **Bengaluru, Karnataka** combining a modelled 9-zone citywide hydraulic network (`digital_twin/output/citywide-200ccc4e9834/`), historical BWSSB and SUEZ leakage references (`data/processed/`), and simulated ESP32/MQTT telemetry. Use Node 22.18+ and a WebGL 2 browser. From the repository root run
 
 ```sh
 cd app
@@ -16,6 +16,6 @@ In the full map, drag to pan, right-drag to rotate or tilt, scroll to zoom. Use 
 
 ## Data and limits
 
-Local vector tiles at zoom 14, x 11717–11718 and y 7598–7599, from [OpenFreeMap](https://tiles.openfreemap.org/planet/20261214_190122_pt/14/11718/7598.pbf), OpenMapTiles schema, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Place anchors come from these tiles. Coverage ends around the study area. Buildings use a visual minimum of 8 m. Optional [AWS Terrain Tiles](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2929/1899.png) provide coarse relief.
+Local vector tiles at zoom 14 (`x 11717–11718`, `y 7598–7599`) from [OpenFreeMap](https://tiles.openfreemap.org/planet/20261214_190122_pt/14/11718/7598.pbf) (`© OpenStreetMap contributors`, ODbL) cover only the Kengeri/SW corner of Bengaluru. Across the full 9-zone Bengaluru study (`717.21 km²`), offline map rendering uses the exported OpenStreetMap city boundary (`boundary.geojson`) and road corridor overlays (`road_corridors.geojson`) bundled inside `digital_twin/output/citywide-200ccc4e9834/`.
 
-All hydraulic assets and incidents are illustrative. The demo cannot verify leaks, savings or underground routes. See [feature handoffs](FEATURE_INTEGRATION.md) and [architecture](PROJECT_CONTEXT.md).
+All hydraulic assets, pressures, flows, and simulated events are representative modelled outputs—not verified underground BWSSB pipeline locations, and not real-world field sensor readings. Historical BWSSB and SUEZ metrics in `data/processed/` are citywide / 4-subdivision historical aggregates. See [feature handoffs](FEATURE_INTEGRATION.md) and [architecture](PROJECT_CONTEXT.md).

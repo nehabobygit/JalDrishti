@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { ArrowUpRight, ArrowUp, Menu, X } from 'lucide-react'
 import Brand from '../ui/Brand'
 import Hero from './Hero'
@@ -89,7 +89,7 @@ export default function Landing() {
       <footer className="jd-footer">
         <div className="jd-width">
           <Brand />
-          <span>Simulation prototype · Kengeri Satellite Town, Bengaluru</span>
+          <span>Simulation prototype · Bengaluru, Karnataka</span>
           <a href="#home">Back to top <ArrowUp /></a>
         </div>
       </footer>

@@ -1,0 +1,5 @@
+wntr==1.5.0
+networkx>=3.4,<4
+Pillow>=11,<13
+# WNTR 1.5.0 imports six from its EPANET reader but omits it from wheel metadata.
+six>=1.17,<2

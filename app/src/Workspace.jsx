@@ -1,18 +1,115 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Radio, Waves, MapPin, ChevronLeft, PanelLeft, Play, Pause, RotateCcw, X, Info, Database, Menu, ArrowLeft, Activity } from 'lucide-react'
-import Map from './map/Map'
+import NetworkMap from './map/Map'
 import { useTelemetry } from './features/monitor/useTelemetry'
-import { channels, values, displayReading, scenarioOptions } from './features/monitor/telemetry'
+import { countActiveChannels, sampleReadingsMap, scenarioOptions, blindScenarioOptions } from './features/monitor/telemetry'
 import { normalizeAnalysis } from './features/analysis'
+import { analyzeTelemetryRun, computeIncidentPriorityQueue } from './features/analyticsEngine'
+import { digitalTwin, digitalTwinLoadError } from './features/digitalTwinBundle'
 import Brand from './ui/Brand'
 import { features } from './featureRegistry'
 
 export default function Workspace({ featureId }) {
   const api = useRef()
   const telemetry = useTelemetry(featureId === 'monitor')
-  const analysis = normalizeAnalysis(telemetry.analysis)
-  const [network,setNetwork] = useState(null)
-  const current = telemetry.sample && Object.fromEntries(channels.map((id, i) => [id, displayReading(values(telemetry.sample)[i], i)]))
+  const [customNetwork, setCustomNetwork] = useState(null)
+  const activeNetwork = customNetwork ?? digitalTwin?.network ?? null
+  const [incidentMap, setIncidentMap] = useState(() => new Map())
+
+  const computedAnalysis = useMemo(() => {
+    if (telemetry.live && telemetry.analysis) return telemetry.analysis
+    return analyzeTelemetryRun({
+      history: telemetry.history,
+      reference: telemetry.reference,
+      network: activeNetwork,
+      digitalTwin,
+      periodicBaseline: telemetry.live || telemetry.source === 'custom' || telemetry.hasCustomReference,
+    })
+  }, [
+    telemetry.live,
+    telemetry.analysis,
+    telemetry.history,
+    telemetry.reference,
+    telemetry.source,
+    telemetry.hasCustomReference,
+    activeNetwork,
+  ])
+
+  const analysis = useMemo(() => normalizeAnalysis(computedAnalysis), [computedAnalysis])
+
+  // Track distinct suspected incidents across runs in the session; clear run on reset
+  useEffect(() => {
+    const activeRun = telemetry.sample?.run ?? analysis?.run
+    if (!activeRun) return
+
+    setIncidentMap(prev => {
+      const next = new Map(prev)
+      let changed = false
+
+      if (!telemetry.live && telemetry.position === 0) {
+        for (const key of [...next.keys()]) {
+          if (key.startsWith(activeRun + ':')) {
+            next.delete(key)
+            changed = true
+          }
+        }
+        return changed ? next : prev
+      }
+
+      if (analysis?.status === 'Suspected leak' && analysis.zone && analysis.lossLitres != null) {
+        const key = `${activeRun}:${analysis.zone}`
+        const entry = {
+          run: activeRun,
+          zone: analysis.zone,
+          lossLitres: analysis.lossLitres,
+          affectedNodes: analysis.affectedNodes,
+          reason: analysis.reason,
+        }
+        const existing = next.get(key)
+        if (
+          !existing ||
+          existing.lossLitres !== entry.lossLitres ||
+          existing.affectedNodes !== entry.affectedNodes
+        ) {
+          next.set(key, entry)
+          changed = true
+        }
+      } else {
+        for (const key of [...next.keys()]) {
+          if (key.startsWith(activeRun + ':')) {
+            next.delete(key)
+            changed = true
+          }
+        }
+      }
+      return changed ? next : prev
+    })
+  }, [
+    telemetry.live,
+    telemetry.position,
+    telemetry.sample?.run,
+    analysis?.run,
+    analysis?.status,
+    analysis?.zone,
+    analysis?.lossLitres,
+    analysis?.affectedNodes,
+    analysis?.reason,
+  ])
+
+  const sessionIncidents = useMemo(
+    () => computeIncidentPriorityQueue([...incidentMap.values()]),
+    [incidentMap]
+  )
+
+  const current = useMemo(
+    () => sampleReadingsMap(telemetry.sample, activeNetwork?.sensors),
+    [telemetry.sample, activeNetwork?.sensors]
+  )
+  const channelCounts = useMemo(
+    () => countActiveChannels(telemetry.sample, activeNetwork?.sensors),
+    [telemetry.sample, activeNetwork?.sensors]
+  )
+  const stepMinutes = (digitalTwin?.manifest?.sample_seconds ?? 300) / 60
   const [wide, expand] = useState(Boolean(featureId) || innerWidth > 800)
   const [point, pick] = useState()
   const [help, show] = useState(false)
@@ -39,18 +136,48 @@ export default function Workspace({ featureId }) {
     location.hash = 'workspace/' + id
   }
 
+  function clearSessionIncidents() {
+    setIncidentMap(new Map())
+  }
+
+  const panelNotice = (() => {
+    if (digitalTwinLoadError && !telemetry.live) {
+      return `Digital Twin unavailable: ${digitalTwinLoadError}`
+    }
+    if (active.id === 'network') {
+      return digitalTwin ? `Digital Twin bundle ${digitalTwin.bundle} · Representative Bengaluru network` : null
+    }
+    if (active.id === 'monitor') return null
+    if (active.id === 'evaluation') {
+      return 'Blind-run evaluation · Import independent truth.csv / predictions to calculate metrics'
+    }
+    if (telemetry.live && !telemetry.sample) {
+      return 'Waiting for simulated ESP32 telemetry · Switch to Digital Twin replay to inspect runs'
+    }
+    return `WNTR citywide twin (${digitalTwin?.bundle ?? 'unavailable'}) + BWSSB reference · Bengaluru modelled 9-zone study`
+  })()
+
+  const zoneTitle = analysis?.zone
+    ? `Zone ${analysis.zone}${digitalTwin?.zones?.[analysis.zone]?.name ? ' · ' + digitalTwin.zones[analysis.zone].name : ''}`
+    : ''
+  const locLabel = analysis?.candidateNode
+    ? `${zoneTitle} (${analysis.candidateNode})`
+    : analysis?.zone
+      ? `${zoneTitle} (provisional)`
+      : 'Sensor evidence'
+
   return (
     <main className="workspace">
       <header>
         <button className="mobile" aria-label="Workspace menu" aria-expanded={nav} onClick={() => toggle(!nav)}><Menu /></button>
         <Brand />
-        <div className="town"><MapPin />Kengeri Satellite Town <small>Bengaluru</small></div>
+        <div className="town"><MapPin />Bengaluru, Karnataka <small>Modelled 9-zone network</small></div>
         <em>Simulation demo</em>
         <button title="About this demo" onClick={() => show(!help)}><Info /></button>
         <a className="workspace-back" href="#home" aria-label="Back to home"><ArrowLeft /><span>Home</span></a>
       </header>
       <article>
-        <Map readings={current} analysis={analysis} network={network} api={api} select={select} wide={wide} />
+        <NetworkMap readings={current} analysis={analysis} network={activeNetwork} api={api} select={select} wide={wide} />
         <nav aria-label="Workspace tools" className={nav ? 'expanded' : ''}>
           {features.map(({ title, Icon, id }) => (
             <button key={id} title={title} aria-label={title} className={active.id === id ? 'active' : ''} onClick={() => openFeature(id)}>
@@ -61,8 +188,17 @@ export default function Workspace({ featureId }) {
         {wide ? (
           <aside className="float" key={active.id}>
             <div className="heading"><h2>{title}</h2><button title="Collapse panel" onClick={() => expand(false)}><ChevronLeft /></button></div>
-            {!['network', 'monitor'].includes(active.id) && <small className="fixture-note">Example only · Independent of sensor readings</small>}
-            <Feature select={select} mapRef={api} telemetry={telemetry} analysis={analysis} onNetworkLoaded={setNetwork} />
+            {panelNotice && <small className="fixture-note">{panelNotice}</small>}
+            <Feature
+              select={select}
+              mapRef={api}
+              telemetry={telemetry}
+              analysis={analysis}
+              network={activeNetwork}
+              sessionIncidents={sessionIncidents}
+              onClearIncidents={clearSessionIncidents}
+              onNetworkLoaded={setCustomNetwork}
+            />
           </aside>
         ) : (
           <button className="restore float" title="Open panel" onClick={() => expand(true)}><PanelLeft /></button>
@@ -74,44 +210,57 @@ export default function Workspace({ featureId }) {
           <p>{point.at[1].toFixed(5)}° N · {point.at[0].toFixed(5)}° E</p>
           {point.id ? (current?.[point.id] ?? 'No current reading') + ' · ' + telemetry.status : 'Map selection'}
         </section>}
-        {help && <section className="about float"><strong>Explore the digital twin</strong>
+        {help && <section className="about float"><strong>JalDrishti — Bengaluru Water Distribution Monitoring</strong>
           <p>Drag to pan, scroll to zoom, or right-drag to rotate and tilt. Select a sensor or any location.</p>
-          Geography from OpenStreetMap. Building heights are illustrative. All pipes, sensors and readings are simulated. No live analysis or confirmed leaks.
+          Representative 9-zone modelled hydraulic network anchored to Bengaluru OpenStreetMap boundary/corridors (with detailed z14 offline tiles over Kengeri/SW). Pipes are modelled links, not verified underground BWSSB routes; BWSSB and SUEZ metrics are historical Bengaluru reference statistics.
         </section>}
           {analysis && analysis.status !== 'Normal' && <section className={'alert float alert-' + analysis.status.toLowerCase().replaceAll(' ', '-')}>
             <strong>{analysis.status === 'Suspected leak' ? 'Suspected leak' : analysis.status}</strong>
-            <p>{analysis.zone ? 'Zone ' + analysis.zone : 'Sensor evidence'} · {analysis.reason}</p>
-            {analysis.lossLitres != null && <span>{analysis.lossLitres} L estimated loss</span>}
+            <p>{locLabel} · {analysis.reason}</p>
+            {analysis.lossLitres != null && (
+              <span>
+                {analysis.lossLitres} L estimated loss
+                {analysis.financialImpactInr != null ? ' · ₹' + analysis.financialImpactInr.toFixed(2) : ''}
+              </span>
+            )}
             <button onClick={() => openFeature(analysis.zone ? 'location' : 'detection')}>{analysis.zone ? 'View localisation' : 'View details'}</button>
           </section>}
-        <Replay feed={telemetry} openMonitor={() => openFeature('monitor')} />
+        <Replay feed={telemetry} channelCounts={channelCounts} stepMinutes={stepMinutes} openMonitor={() => openFeature('monitor')} />
       </article>
     </main>
   )
 }
 
-function Replay({ feed, openMonitor }) {
+function Replay({ feed, channelCounts, stepMinutes, openMonitor }) {
   const { live, source, choose, status, sample, position, end, seek, playing, play, speed, setSpeed } = feed
   return (
     <section className={'replay float' + (live ? ' is-live' : '')} aria-label="Sensor source and playback">
       {live ? <Radio/> : <Database/>}
       <select aria-label="Sensor source" value={source} onChange={e => choose(e.target.value)}>
-        <option value="live">Live ESP32</option>
-        <optgroup label="Local replay">
-          {scenarioOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}
-          {feed.hasImport && <option value="custom">Imported log</option>}
-        </optgroup>
+        <option value="live">Live ESP32 (simulated)</option>
+        {scenarioOptions.length > 0 && (
+          <optgroup label={`Digital Twin · Example runs (${scenarioOptions.length})`}>
+            {scenarioOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </optgroup>
+        )}
+        {blindScenarioOptions.length > 0 && (
+          <optgroup label={`Digital Twin · Blind runs (${blindScenarioOptions.length})`}>
+            {blindScenarioOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </optgroup>
+        )}
+        {!scenarioOptions.length && <option value="unavailable">Digital Twin unavailable</option>}
+        {feed.hasImport && <option value="custom">Imported log</option>}
       </select>
       {live ? <>
         <strong className={sample ? 'receiving' : 'waiting'}>{status}</strong>
-        <small>{sample ? 'Step ' + sample.step + ' · ' + values(sample).filter(Number.isFinite).length + '/4 sensors' : 'Public MQTT'}</small>
+        <small>{sample ? `Step ${sample.step} · ${channelCounts.active}/${channelCounts.total} sensors` : 'Public MQTT'}</small>
         <button className="view-trends" onClick={openMonitor}><Activity/>Trends</button>
       </> : <>
         <button title="Restart replay" aria-label="Restart replay" onClick={() => { play(false); seek(0) }}><RotateCcw /></button>
         <button className="play" disabled={!end} aria-label={playing ? 'Pause replay' : 'Play replay'}
           onClick={() => { if (position === end) seek(0); play(!playing) }}>{playing ? <Pause /> : <Play />}</button>
         <input aria-label="Replay position" type="range" min="0" max={end} value={position} onChange={e => seek(+e.target.value)} />
-        <strong>{sample.step * 5} min</strong>
+        <strong>{(sample?.step ?? 0) * stepMinutes} min</strong>
         <select aria-label="Replay speed" value={speed} onChange={e => setSpeed(+e.target.value)}>
           {[0.5, 1, 2, 4].map(n => <option key={n} value={n}>{n}×</option>)}
         </select>
