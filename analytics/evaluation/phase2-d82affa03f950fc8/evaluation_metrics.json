@@ -1,0 +1,233 @@
+{
+  "evaluation_status": "EVALUATED_OFFLINE",
+  "bundle_id": "citywide-200ccc4e9834",
+  "blind_dataset_id": "phase2-d82affa03f950fc8",
+  "git_commit_hash": "12b28189adf5901d0c4bf0bb73be1a422b50f9a2",
+  "sampling_interval_seconds": 300,
+  "prediction_manifest_sha256": "013a9664881183a898ff8b55069a53850e1570233e9a898c4434445c48266bf4",
+  "frozen_predictions_sha256": "393b0069f06aecca52f1cbc0c3eff831fc6799ffb48471fc15a5c4341db3f0e5",
+  "combined_detector": {
+    "total_runs": 13,
+    "classification_policy": {
+      "positive_class": "Confirmed Suspected leak (or preserved incident recovered after confirmation)",
+      "negative_or_no_alarm": "Normal / Review needed / Insufficient evidence",
+      "abstentions_note": "Review needed and Insufficient evidence are counted as non-alarm in operational binary metrics and reported separately below."
+    },
+    "confusion_matrix": {
+      "tp": 1,
+      "tn": 3,
+      "fp": 1,
+      "fn": 8
+    },
+    "binary_metrics": {
+      "accuracy": 0.3077,
+      "precision": 0.5,
+      "recall": 0.1111,
+      "f1": 0.1818,
+      "false_positive_rate": 0.25,
+      "specificity": 0.75,
+      "false_negative_rate": 0.8889
+    },
+    "abstention_summary": {
+      "final_normal_count": 0,
+      "final_review_needed_count": 12,
+      "final_insufficient_evidence_count": 0,
+      "abstention_count": 12,
+      "decided_coverage_pct": 7.69
+    },
+    "event_window_verification": {
+      "in_window_true_positives": 0,
+      "out_of_window_alarms": 2,
+      "missed_events": 8
+    },
+    "localisation_metrics": {
+      "conditional_zone_accuracy": 1.0,
+      "end_to_end_zone_recall": 0.1111,
+      "top2_zone_accuracy": 1.0,
+      "conditional_junction_accuracy": 1.0,
+      "zone_correct_count": 1,
+      "top2_correct_count": 1,
+      "junction_correct_count": 1,
+      "total_actual_leaks": 9,
+      "outcomes": {
+        "correct_location": 1,
+        "incorrect_location": 0,
+        "ambiguous_location": 0,
+        "undetected_leakage": 8,
+        "insufficient_evidence": 0
+      }
+    },
+    "timing_metrics": {
+      "in_window_detected_count": 0,
+      "missed_events_count": 8,
+      "mean_detection_delay_min": null,
+      "median_detection_delay_min": null,
+      "onset_mae_steps": 0,
+      "onset_mae_seconds": 0,
+      "duration_mae_seconds": 900.0
+    },
+    "water_loss_metrics": {
+      "detected_volume_mae_l": 72.671,
+      "detected_volume_rmse_l": 72.671,
+      "end_to_end_leak_volume_mae_l": 61.601,
+      "end_to_end_leak_volume_rmse_l": 82.605,
+      "end_to_end_missed_zero_substituted_count": 8,
+      "control_abs_volume_error_mean_l": 68.775,
+      "control_max_abs_volume_error_l": 275.1,
+      "missing_volume_estimates_on_detected": 0,
+      "total_estimated_loss_litres": 509.8,
+      "total_solver_leak_volume_l": 643.77,
+      "quantity_note": "Estimated loss integrates positive unexplained feeder excess (steps 0-11, excluding terminal step 12), which differs from solver physical emitter discharge inside truth.csv."
+    },
+    "network_impact_and_priority": {
+      "both_empty_junction_sets_count": 2,
+      "non_empty_jaccard_mean": null,
+      "overall_jaccard_including_empty": 1.0,
+      "missing_impact_on_detected_count": 0,
+      "priority_ground_truth_available": false,
+      "priority_agreement_status": "unavailable_in_ground_truth",
+      "model_proxy_spearman_vs_solver_volume": null
+    },
+    "outage_metrics": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "tn": 10,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "scenario_confusion": {
+      "gradual": {
+        "review_needed": 5
+      },
+      "sudden": {
+        "leak": 1,
+        "review_needed": 3
+      },
+      "sensor_failure": {
+        "review_needed": 1
+      },
+      "normal": {
+        "review_needed": 1
+      },
+      "tank_refill": {
+        "review_needed": 1
+      },
+      "demand_spike": {
+        "leak": 1
+      }
+    }
+  },
+  "flow_only_baseline": {
+    "total_runs": 13,
+    "classification_policy": {
+      "positive_class": "Confirmed Suspected leak (or preserved incident recovered after confirmation)",
+      "negative_or_no_alarm": "Normal / Review needed / Insufficient evidence",
+      "abstentions_note": "Review needed and Insufficient evidence are counted as non-alarm in operational binary metrics and reported separately below."
+    },
+    "confusion_matrix": {
+      "tp": 1,
+      "tn": 3,
+      "fp": 1,
+      "fn": 8
+    },
+    "binary_metrics": {
+      "accuracy": 0.3077,
+      "precision": 0.5,
+      "recall": 0.1111,
+      "f1": 0.1818,
+      "false_positive_rate": 0.25,
+      "specificity": 0.75,
+      "false_negative_rate": 0.8889
+    },
+    "abstention_summary": {
+      "final_normal_count": 0,
+      "final_review_needed_count": 12,
+      "final_insufficient_evidence_count": 0,
+      "abstention_count": 12,
+      "decided_coverage_pct": 7.69
+    },
+    "event_window_verification": {
+      "in_window_true_positives": 0,
+      "out_of_window_alarms": 2,
+      "missed_events": 8
+    },
+    "localisation_metrics": {
+      "conditional_zone_accuracy": 1.0,
+      "end_to_end_zone_recall": 0.1111,
+      "top2_zone_accuracy": 1.0,
+      "conditional_junction_accuracy": 1.0,
+      "zone_correct_count": 1,
+      "top2_correct_count": 1,
+      "junction_correct_count": 1,
+      "total_actual_leaks": 9,
+      "outcomes": {
+        "correct_location": 1,
+        "incorrect_location": 0,
+        "ambiguous_location": 0,
+        "undetected_leakage": 8,
+        "insufficient_evidence": 0
+      }
+    },
+    "timing_metrics": {
+      "in_window_detected_count": 0,
+      "missed_events_count": 8,
+      "mean_detection_delay_min": null,
+      "median_detection_delay_min": null,
+      "onset_mae_steps": 0,
+      "onset_mae_seconds": 0,
+      "duration_mae_seconds": 900.0
+    },
+    "water_loss_metrics": {
+      "detected_volume_mae_l": 72.671,
+      "detected_volume_rmse_l": 72.671,
+      "end_to_end_leak_volume_mae_l": 61.601,
+      "end_to_end_leak_volume_rmse_l": 82.605,
+      "end_to_end_missed_zero_substituted_count": 8,
+      "control_abs_volume_error_mean_l": 68.775,
+      "control_max_abs_volume_error_l": 275.1,
+      "missing_volume_estimates_on_detected": 0,
+      "total_estimated_loss_litres": 509.8,
+      "total_solver_leak_volume_l": 643.77,
+      "quantity_note": "Estimated loss integrates positive unexplained feeder excess (steps 0-11, excluding terminal step 12), which differs from solver physical emitter discharge inside truth.csv."
+    },
+    "network_impact_and_priority": {
+      "both_empty_junction_sets_count": 0,
+      "non_empty_jaccard_mean": null,
+      "overall_jaccard_including_empty": null,
+      "missing_impact_on_detected_count": 2,
+      "priority_ground_truth_available": false,
+      "priority_agreement_status": "unavailable_in_ground_truth",
+      "model_proxy_spearman_vs_solver_volume": null
+    },
+    "outage_metrics": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "tn": 10,
+      "precision": null,
+      "recall": 0.0
+    },
+    "scenario_confusion": {
+      "gradual": {
+        "review_needed": 5
+      },
+      "sudden": {
+        "leak": 1,
+        "review_needed": 3
+      },
+      "sensor_failure": {
+        "review_needed": 1
+      },
+      "normal": {
+        "review_needed": 1
+      },
+      "tank_refill": {
+        "review_needed": 1
+      },
+      "demand_spike": {
+        "leak": 1
+      }
+    }
+  }
+}
