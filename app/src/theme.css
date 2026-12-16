@@ -60,6 +60,16 @@ label{margin-top:14px;cursor:pointer}
 footer{position:absolute;bottom:0;left:73px;font-size:10px;background:#ffffffdc;padding:3px}
 a{color:inherit}
 @media(min-width:801px){aside~.legend{left:calc(50% + 190px)}}
+.alert{right:22px;bottom:112px;width:280px;padding:14px 16px;z-index:5;border-left:4px solid #b96409}
+.alert strong{display:block;color:#8d5006;text-transform:uppercase;font-size:12px;letter-spacing:.5px}
+.alert p{margin:5px 0 8px}
+.alert span{display:block;font-weight:700;color:#163756;margin-bottom:8px}
+.alert button{padding:7px 10px;background:#fff3dc;color:#8d5006}
+.alert-suspected-leak{border-left-color:#dc2636}
+.alert-suspected-leak strong{color:#b41d2d}
+.location-actions,.scenario-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.scenario-actions{grid-template-columns:1fr;margin:8px 0}
+.location-actions button,.scenario-actions button{font-size:12px;padding:8px}
 @media(max-width:800px){
 header{height:60px;padding:0 8px;gap:4px}header>svg{width:28px}b{font-size:18px}em{font-size:10px;padding:7px}
 article{height:calc(100dvh - 60px)}.town,.workspace nav,.replay small,.replay>svg{display:none}

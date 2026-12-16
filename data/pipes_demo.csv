@@ -1,0 +1,13 @@
+pipe_id,from_node,to_node,length_m,diameter_mm,roughness,status
+PA0,R0,A1,100,150,100,open
+PA1,A1,A2,120,100,100,open
+PA2,A2,A3,120,100,100,open
+PA3,A3,A4,120,100,100,open
+PB0,R0,B1,100,150,100,open
+PB1,B1,B2,120,100,100,open
+PB2,B2,B3,120,100,100,open
+PB3,B3,B4,120,100,100,open
+PC0,R0,C1,100,150,100,open
+PC1,C1,C2,120,100,100,open
+PC2,C2,C3,120,100,100,open
+PC3,C3,C4,120,100,100,open
