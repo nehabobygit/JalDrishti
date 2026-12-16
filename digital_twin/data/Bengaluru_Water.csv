@@ -1,0 +1,127 @@
+dataset,source_row,year,category,metric,value,unit,note,source_url,pdf_url
+consumption,2,,Domestic,connections,740000,count,Reporting period unspecified,,
+consumption,2,,Domestic,consumption,16992,ML,Reporting period unspecified,,
+consumption,2,,Domestic,water_accounted,44.67,%,"Reporting period unspecified | Category percentages sum to 55.27%, reported total 50.75%",,
+consumption,2,,Domestic,monetary_demand,4718,lakh,Reporting period unspecified,,
+consumption,2,,Domestic,revenue_share,53.98,%,Reporting period unspecified,,
+consumption,2,,Domestic,revenue_yield,0.28,lakh/ML,Reporting period unspecified,,
+consumption,3,,Non Domestic,connections,42100,count,Reporting period unspecified,,
+consumption,3,,Non Domestic,consumption,1623,ML,Reporting period unspecified,,
+consumption,3,,Non Domestic,water_accounted,3.84,%,Reporting period unspecified,,
+consumption,3,,Non Domestic,monetary_demand,1961,lakh,Reporting period unspecified,,
+consumption,3,,Non Domestic,revenue_share,22.44,%,Reporting period unspecified,,
+consumption,3,,Non Domestic,revenue_yield,1.21,lakh/ML,Reporting period unspecified,,
+consumption,4,,Partial Non Domestic,connections,36300,count,Reporting period unspecified,,
+consumption,4,,Partial Non Domestic,consumption,2194,ML,Reporting period unspecified,,
+consumption,4,,Partial Non Domestic,water_accounted,5.2,%,Reporting period unspecified,,
+consumption,4,,Partial Non Domestic,monetary_demand,1291,lakh,Reporting period unspecified,,
+consumption,4,,Partial Non Domestic,revenue_share,14.78,%,Reporting period unspecified,,
+consumption,4,,Partial Non Domestic,revenue_yield,0.59,lakh/ML,Reporting period unspecified,,
+consumption,5,,"Industries, BIAL, and others",connections,2641,count,Reporting period unspecified,,
+consumption,5,,"Industries, BIAL, and others",consumption,618,ML,Reporting period unspecified,,
+consumption,5,,"Industries, BIAL, and others",water_accounted,1.56,%,Reporting period unspecified,,
+consumption,5,,"Industries, BIAL, and others",monetary_demand,715,lakh,Reporting period unspecified,,
+consumption,5,,"Industries, BIAL, and others",revenue_share,8.18,%,Reporting period unspecified,,
+consumption,5,,"Industries, BIAL, and others",revenue_yield,1.16,lakh/ML,Reporting period unspecified,,
+consumption,6,,Sanitary Connections,connections,49100,count,Reporting period unspecified,,
+consumption,6,,Sanitary Connections,consumption,0,ML,Reporting period unspecified,,
+consumption,6,,Sanitary Connections,water_accounted,0,%,Reporting period unspecified,,
+consumption,6,,Sanitary Connections,monetary_demand,54,lakh,Reporting period unspecified,,
+consumption,6,,Sanitary Connections,revenue_share,0.62,%,Reporting period unspecified,,
+consumption,7,,Total,connections,870141,count,Reporting period unspecified,,
+consumption,7,,Total,consumption,21427,ML,Reporting period unspecified,,
+consumption,7,,Total,water_accounted,50.75,%,"Reporting period unspecified | Category percentages sum to 55.27%, reported total 50.75%",,
+consumption,7,,Total,monetary_demand,8740,lakh,Reporting period unspecified | Categories sum to 8739,,
+consumption,7,,Total,revenue_share,100,%,Reporting period unspecified,,
+consumption,7,,Total,revenue_yield,0.41,lakh/ML,Reporting period unspecified,,
+consumption,8,,Total Water Receipts,consumption,42223,ML,Reporting period unspecified,,
+consumption,9,,Gap,consumption,20796,ML,Reporting period unspecified,,
+consumption,10,,NRW%,non_revenue_water,49.25,%,Reporting period unspecified | Includes nonphysical losses. Duplicate percentage consolidated,,
+consumption,11,,Unlabelled total,water_accounted,100,%,Reporting period unspecified,,
+requirements,3,2011,Bengaluru,population,8,million people,,,
+requirements,3,2011,Bengaluru,demand,1400,MLD,,,
+requirements,3,2011,Bengaluru,demand,18.05,TMC,,,
+requirements,3,2011,Bengaluru,supply,950,MLD,,,
+requirements,3,2011,Bengaluru,supply,12.25,TMC,,,
+requirements,3,2011,Bengaluru,shortfall_reported,450,MLD,,,
+requirements,3,2011,Bengaluru,shortfall_reported,5.8,TMC,,,
+requirements,3,2011,Bengaluru,shortfall_calculated,450,MLD,Derived from demand minus supply,,
+requirements,4,2021,Bengaluru,population,11,million people,,,
+requirements,4,2021,Bengaluru,demand,2100,MLD,,,
+requirements,4,2021,Bengaluru,demand,27.1,TMC,,,
+requirements,4,2021,Bengaluru,supply,1450,MLD,,,
+requirements,4,2021,Bengaluru,supply,26.7,TMC,Check against MLD before use. Annual volumes appear inconsistent,,
+requirements,4,2021,Bengaluru,shortfall_reported,650,MLD,,,
+requirements,4,2021,Bengaluru,shortfall_reported,0.4,TMC,Check against MLD before use. Annual volumes appear inconsistent,,
+requirements,4,2021,Bengaluru,shortfall_calculated,650,MLD,Derived from demand minus supply,,
+requirements,5,2031,Bengaluru,population,14.296,million people,,,
+requirements,5,2031,Bengaluru,demand,2900,MLD,,,
+requirements,5,2031,Bengaluru,demand,37.39,TMC,,,
+requirements,5,2031,Bengaluru,supply,2070,MLD,,,
+requirements,5,2031,Bengaluru,supply,26.7,TMC,,,
+requirements,5,2031,Bengaluru,shortfall_reported,1450,MLD,Reported and calculated MLD disagree,,
+requirements,5,2031,Bengaluru,shortfall_reported,10.69,TMC,,,
+requirements,5,2031,Bengaluru,shortfall_calculated,830,MLD,Derived from demand minus supply | Reported and calculated MLD disagree,,
+requirements,6,2041,Bengaluru,population,17,million people,,,
+requirements,6,2041,Bengaluru,demand,3400,MLD,,,
+requirements,6,2041,Bengaluru,demand,43.84,TMC,,,
+requirements,6,2041,Bengaluru,supply,2070,MLD,,,
+requirements,6,2041,Bengaluru,supply,26.7,TMC,,,
+requirements,6,2041,Bengaluru,shortfall_reported,1950,MLD,Reported and calculated MLD disagree,,
+requirements,6,2041,Bengaluru,shortfall_reported,17.14,TMC,,,
+requirements,6,2041,Bengaluru,shortfall_calculated,1330,MLD,Derived from demand minus supply | Reported and calculated MLD disagree,,
+requirements,7,2051,Bengaluru,population,21,million people,,,
+requirements,7,2051,Bengaluru,demand,4100,MLD,,,
+requirements,7,2051,Bengaluru,demand,52.86,TMC,,,
+requirements,7,2051,Bengaluru,supply,2070,MLD,,,
+requirements,7,2051,Bengaluru,supply,26.7,TMC,,,
+requirements,7,2051,Bengaluru,shortfall_reported,2650,MLD,Reported and calculated MLD disagree,,
+requirements,7,2051,Bengaluru,shortfall_reported,26.16,TMC,,,
+requirements,7,2051,Bengaluru,shortfall_calculated,2030,MLD,Derived from demand minus supply | Reported and calculated MLD disagree,,
+system,1,,Present Supply from Cauvery source,cauvery_supply,1350,MLD,Undated | 1350 MLD,,
+system,2,,Present population served,served_population,8.5,million people,Undated | 8.5 Millions,,
+system,3,,Area of water supply served,area,570,km2,Undated | 570 sq. kms,,
+system,4,,House service connections,house_connections,865000,count,Undated | 8.65 lakhs,,
+system,5,,Total length of water supply pipelines,pipeline_length,8746,km,"Undated | 8,746 kms",,
+system,6,,Pipe diameters range,diameter_min,100,mm,Undated | 100 to 1800 mm,,
+system,6,,Pipe diameters range,diameter_max,1800,mm,Undated | 100 to 1800 mm,,
+system,7,,Number of Ground Level Reservoirs,ground_reservoirs,57,count,Undated | 57 ( 885 ML),,
+system,7,,Number of Ground Level Reservoirs,ground_capacity,885,ML,Undated | 57 ( 885 ML),,
+system,8,,Number of Over Head Tanks,overhead_tanks,36,count,Undated | 36 (33 ML),,
+system,8,,Number of Over Head Tanks,overhead_capacity,33,ML,Undated | 36 (33 ML),,
+system,9,,Booster pumping stations,booster_stations,62,count,Undated | 62 nos,,
+system,10,,Public taps providing free water,public_taps,7477,count,"Undated | 7,477 nos",,
+system,11,,Water tanker lorries,tanker_lorries,62,count,Undated | 62 nos,,
+system,12,,Quantity of water supplied/month,monthly_supply,42200,ML/month,"Undated | 42,200 ML",,
+system,13,,Average per capita consumption,per_capita_consumption,65,L/person/day,Undated | 65 L/day,,
+system,14,,Average cost of water,average_cost,28,INR/kL,Undated | 28 Rs/kL,,
+case_study,2,,Unmetered or unregistered connection,rectified,47,count,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,2,,Unmetered or unregistered connection,measured,47,count,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,2,,Unmetered or unregistered connection,mean_rate,100,L/h,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,2,,Unmetered or unregistered connection,mean_rate,0.027778,L/s,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,2,,Unmetered or unregistered connection,volume_per_interval,8.333,L/5min,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,3,,High use on average billing (20 mm),rectified,73,count,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,3,,High use on average billing (20 mm),measured,63,count,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,3,,High use on average billing (20 mm),mean_rate,400,L/h,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,3,,High use on average billing (20 mm),mean_rate,0.111111,L/s,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,3,,High use on average billing (20 mm),volume_per_interval,33.333,L/5min,Water savings | Billing or usage,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,4,,Contamination-related joint or borepoint,rectified,255,count,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,4,,Contamination-related joint or borepoint,measured,81,count,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,4,,Contamination-related joint or borepoint,mean_rate,90,L/h,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,4,,Contamination-related joint or borepoint,mean_rate,0.025,L/s,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,4,,Contamination-related joint or borepoint,volume_per_interval,7.5,L/5min,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,5,,Disconnected household service borepoint,rectified,995,count,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,5,,Disconnected household service borepoint,measured,215,count,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,5,,Disconnected household service borepoint,mean_rate,88,L/h,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,5,,Disconnected household service borepoint,mean_rate,0.024444,L/s,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,5,,Disconnected household service borepoint,volume_per_interval,7.333,L/5min,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,6,,"Other joints, tees, valves and household connections",rectified,1584,count,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,6,,"Other joints, tees, valves and household connections",measured,714,count,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,6,,"Other joints, tees, valves and household connections",mean_rate,138,L/h,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,6,,"Other joints, tees, valves and household connections",mean_rate,0.038333,L/s,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,6,,"Other joints, tees, valves and household connections",volume_per_interval,11.5,L/5min,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,7,,End caps and major leaks,rectified,85,count,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,7,,End caps and major leaks,measured,37,count,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,7,,End caps and major leaks,mean_rate,410,L/h,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,7,,End caps and major leaks,mean_rate,0.113889,L/s,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf
+case_study,7,,End caps and major leaks,volume_per_interval,34.167,L/5min,Water savings | Physical loss scenario reference,https://events.development.asia/materials/20181005/cases-study-india-non-revenue-water,https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf

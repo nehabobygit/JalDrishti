@@ -1,0 +1,85 @@
+{
+  "site_id": "kengeri",
+  "area": "Kengeri Satellite Town, Bengaluru",
+  "coordinates": "WGS84 longitude, latitude",
+  "center": [
+    77.4855,
+    12.9235
+  ],
+  "map_bounds": [
+    77.454,
+    12.898,
+    77.496,
+    12.939
+  ],
+  "vector_tiles": {
+    "provider": "OpenFreeMap / OpenMapTiles",
+    "snapshot": "20261214_190122_pt",
+    "attribution": "© OpenStreetMap contributors (ODbL)",
+    "source_url": "https://tiles.openfreemap.org/planet/20261214_190122_pt/14/11718/7598.pbf",
+    "attribution_url": "https://www.openstreetmap.org/copyright",
+    "zoom": 14,
+    "tiles_xy": [
+      [
+        11717,
+        7598
+      ],
+      [
+        11717,
+        7599
+      ],
+      [
+        11718,
+        7598
+      ],
+      [
+        11718,
+        7599
+      ]
+    ],
+    "context_layers": [
+      "transportation",
+      "building",
+      "water",
+      "waterway",
+      "place",
+      "poi"
+    ]
+  },
+  "terrain": {
+    "file": "terrain.png",
+    "provider": "AWS Terrain Tiles",
+    "source_url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2929/1899.png",
+    "encoding": "terrarium",
+    "xyz": [
+      2929,
+      1899,
+      12
+    ],
+    "method": "Nearest raster pixel, rounded to the nearest metre. Approximate surface elevation used as junction elevation."
+  },
+  "map_fixture": "app/src/mock/network.js",
+  "bundled_sources": [
+    {
+      "path": "app/public/tiles/11717-7598.pbf",
+      "sha256": "2d32ffc9c5b0f4884d1e9e2cdfd3218b42f2e373d8f4d4d8d9a4b9f7b955a88e"
+    },
+    {
+      "path": "app/public/tiles/11717-7599.pbf",
+      "sha256": "7a60ddf1e909bfdaac875bf09012fb45aa9a48937caf9f44f9820d8398539826"
+    },
+    {
+      "path": "app/public/tiles/11718-7598.pbf",
+      "sha256": "f316e001f056afb066d05d7e5e33e97d2711d31b8f20c9c323fd5f2db102ff31"
+    },
+    {
+      "path": "app/public/tiles/11718-7599.pbf",
+      "sha256": "30b1c6145859965a16d522cdde5f22bee70ab14a4f1040783d18d72eea4ba94a"
+    },
+    {
+      "path": "app/public/tiles/terrain.png",
+      "sha256": "e2a88a58b2e3caba937f342507afd72b1fff2abbf43c5462f609c251e54b2965"
+    }
+  ],
+  "hydraulic_asset_provenance": "Simulated hydraulic assets. Elevations use site inputs or approximate terrain."
+}
