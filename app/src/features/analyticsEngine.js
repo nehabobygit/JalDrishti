@@ -4,6 +4,7 @@ import {
   referenceData,
 } from './referenceData.js'
 import {
+  computeAmbiguousImpactRange,
   computeHydraulicImpact,
   matchPressureSignature,
 } from './digitalTwinAdapter.js'
@@ -44,6 +45,11 @@ export const DEFAULT_DETECTOR_CONFIG = {
   zoneAmbiguityAbsoluteMargin: 0.04,
   junctionAmbiguityRelativeMargin: 0.05,
   junctionAmbiguityAbsoluteMargin: 0.05,
+  // Phase 5 configurable prioritisation weights & comparison window (must sum to 1.0)
+  priorityLossWeight: 0.6,
+  priorityImpactWeight: 0.4,
+  comparisonWindowStartStep: 4,
+  comparisonWindowEndStep: 9,
 }
 
 function isValidNumber(value) {
@@ -557,12 +563,108 @@ export function computeCausalAdjustedBaseline({
 }
 
 /**
- * Compute dynamic incident priority scores using:
- *   100 * (0.6 * normalised water loss + 0.4 * normalised network impact)
- * Safely handles zero denominators and missing network impact data.
+ * Integrate positive unexplained flow residuals discretely across valid,
+ * non-terminal intervals:
+ *   V_loss = sum(max(0, R_Q(t)) * intervalSeconds)
+ * Excludes the terminal snapshot (step >= terminalStep), skips null/missing
+ * observations without interpolation, and avoids rounding until output display.
  */
-export function computeIncidentPriorityQueue(incidents) {
+export function integrateWaterLoss({
+  steps = [],
+  residualByStep = new Map(),
+  intervalSeconds = STEP_DURATION_SECONDS,
+  terminalStep = null,
+  comparisonWindow = [4, 9],
+} = {}) {
+  if (!Number.isFinite(intervalSeconds) || intervalSeconds <= 0) {
+    throw new Error('intervalSeconds must be positive')
+  }
+  const resMap =
+    residualByStep instanceof Map
+      ? residualByStep
+      : new Map(Object.entries(residualByStep || {}).map(([k, v]) => [Number(k), v]))
+
+  const sortedSteps = [...new Set(steps)]
+    .filter(st => Number.isSafeInteger(st) && st >= 0 && (terminalStep === null || st < terminalStep))
+    .sort((a, b) => a - b)
+
+  let rawLossLitres = 0
+  let scoringWindowRawLossLitres = 0
+  let validFlowIntervals = 0
+  let scoringValidIntervals = 0
+  const flowGapSteps = []
+  const missingStepGaps = []
+  const validSteps = []
+
+  for (let idx = 0; idx < sortedSteps.length; idx++) {
+    const st = sortedSteps[idx]
+    if (idx > 0 && st > sortedSteps[idx - 1] + 1) {
+      for (let gap = sortedSteps[idx - 1] + 1; gap < st; gap++) {
+        if (terminalStep === null || gap < terminalStep) missingStepGaps.push(gap)
+      }
+    }
+    const r = resMap.get(st)
+    if (typeof r !== 'number' || !Number.isFinite(r)) {
+      flowGapSteps.push(st)
+      continue
+    }
+    const contrib = Math.max(0, r) * intervalSeconds
+    rawLossLitres += contrib
+    validFlowIntervals++
+    validSteps.push(st)
+    if (st >= comparisonWindow[0] && st <= comparisonWindow[1]) {
+      scoringWindowRawLossLitres += contrib
+      scoringValidIntervals++
+    }
+  }
+
+  const minStep = sortedSteps[0]
+  const maxStep = sortedSteps.at(-1)
+  const expectedSpanIntervals =
+    sortedSteps.length > 0 && minStep !== undefined && maxStep !== undefined
+      ? maxStep - minStep + 1
+      : 0
+  const missingFlowIntervals = flowGapSteps.length + missingStepGaps.length
+  const observedDurationSec = validFlowIntervals * intervalSeconds
+  const dataCoveragePct =
+    expectedSpanIntervals > 0
+      ? Number(((validFlowIntervals / expectedSpanIntervals) * 100).toFixed(1))
+      : 0
+
+  return {
+    rawLossLitres: validFlowIntervals > 0 ? rawLossLitres : null,
+    lossLitres: validFlowIntervals > 0 ? Number(rawLossLitres.toFixed(1)) : null,
+    scoringWindowRawLossLitres: scoringValidIntervals > 0 ? scoringWindowRawLossLitres : null,
+    scoringWindowLossLitres: scoringValidIntervals > 0 ? Number(scoringWindowRawLossLitres.toFixed(1)) : null,
+    validFlowIntervals,
+    missingFlowIntervals,
+    flowGapSteps: [...new Set([...flowGapSteps, ...missingStepGaps])].sort((a, b) => a - b),
+    validSteps,
+    observedDurationSec,
+    dataCoveragePct,
+  }
+}
+
+/**
+ * Compute dynamic incident priority scores using:
+ *   100 * (wLoss * normalised water loss + wImpact * normalised network impact)
+ * Validates weights sum to 1.0, never redistributes weights on missing impact,
+ * distinguishes 0 impact from missing impact, and separates incomplete/ambiguous cases.
+ */
+export function computeIncidentPriorityQueue(incidents, config = DEFAULT_DETECTOR_CONFIG) {
   if (!Array.isArray(incidents) || !incidents.length) return []
+
+  const wLoss = config?.priorityLossWeight ?? DEFAULT_DETECTOR_CONFIG.priorityLossWeight
+  const wImpact = config?.priorityImpactWeight ?? DEFAULT_DETECTOR_CONFIG.priorityImpactWeight
+  if (
+    !Number.isFinite(wLoss) ||
+    !Number.isFinite(wImpact) ||
+    wLoss < 0 ||
+    wImpact < 0 ||
+    Math.abs(wLoss + wImpact - 1) > 1e-6
+  ) {
+    throw new Error(`Priority weights must be non-negative and sum to 1.0 (received ${wLoss} + ${wImpact})`)
+  }
 
   const deduped = new Map()
   for (const item of incidents) {
@@ -572,27 +674,93 @@ export function computeIncidentPriorityQueue(incidents) {
   }
 
   const list = [...deduped.values()]
+  if (!list.length) return []
+
+  const cohortHasValidImpact = list.some(item => isValidNumber(item.affectedNodes))
   const maxLoss = Math.max(0, ...list.map(item => (isValidNumber(item.lossLitres) ? item.lossLitres : 0)))
   const validImpacts = list.map(item => item.affectedNodes).filter(isValidNumber)
   const maxImpact = validImpacts.length ? Math.max(0, ...validImpacts) : 0
+  const zeroImpactCohort = validImpacts.length > 0 && maxImpact === 0
 
-  return list
-    .map(item => {
-      const loss = isValidNumber(item.lossLitres) ? item.lossLitres : 0
-      const hasImpact = isValidNumber(item.affectedNodes) && maxImpact > 0
-      const normLoss = maxLoss > 0 ? loss / maxLoss : 0
-      const normImpact = hasImpact ? item.affectedNodes / maxImpact : 0
-      const priority = Number((100 * (0.6 * normLoss + 0.4 * normImpact)).toFixed(1))
+  const scored = list.map(item => {
+    const hasLoss = isValidNumber(item.lossLitres)
+    const loss = hasLoss ? item.lossLitres : 0
+    const numericImpact = isValidNumber(item.affectedNodes) ? item.affectedNodes : null
+    const hasImpactMetric = numericImpact !== null
+    const normLoss = maxLoss > 0 ? loss / maxLoss : 0
+    const normImpact = hasImpactMetric && maxImpact > 0 ? numericImpact / maxImpact : 0
+    const priority = Number((100 * (wLoss * normLoss + wImpact * normImpact)).toFixed(1))
 
-      return {
-        ...item,
-        lossLitres: Number(loss.toFixed(1)),
-        affectedNodes: isValidNumber(item.affectedNodes) ? item.affectedNodes : null,
-        priority,
-        impactAvailable: hasImpact,
-      }
-    })
-    .sort((a, b) => b.priority - a.priority || b.lossLitres - a.lossLitres)
+    const isAmbiguous =
+      item.localisationState === 'Ambiguous location' || Boolean(item.locationAmbiguous)
+    const missingFlowCoverage =
+      typeof item.dataCoveragePct === 'number' && item.dataCoveragePct < 50
+    const missingImpactInMixedCohort = !hasImpactMetric && cohortHasValidImpact
+    const isDeferred = isAmbiguous || missingImpactInMixedCohort || missingFlowCoverage
+
+    const dataCompleteness = !hasLoss
+      ? 'missing_flow'
+      : missingFlowCoverage
+        ? 'incomplete_flow'
+        : !hasImpactMetric
+          ? 'partial_missing_impact'
+          : item.impactStatus === 'incomplete_partial'
+            ? 'partial_pressure_gaps'
+            : 'complete'
+
+    let priorityNote = ''
+    if (isDeferred) {
+      priorityNote = isAmbiguous
+        ? 'Deferred/provisional: location remains ambiguous across zones.'
+        : missingFlowCoverage
+          ? `Deferred: low flow interval coverage (${item.dataCoveragePct}%).`
+          : 'Deferred: hydraulic service impact missing while peer incidents have complete head tables.'
+    } else if (zeroImpactCohort) {
+      priorityNote =
+        list.length === 1
+          ? `0 affected junctions below service threshold; relative cohort score (${priority} pts) driven by unexplained volume.`
+          : `0 junctions affected across cohort; ranked strictly by unexplained volume (${Math.round(wLoss * 100)}% volume weight).`
+    } else if (!hasImpactMetric) {
+      priorityNote = `Hydraulic impact unavailable (weights not redistributed; score capped at ${Math.round(wLoss * 100)} pts volume component).`
+    } else if (list.length === 1) {
+      priorityNote = 'Single-incident cohort max normalization (relative score only; not absolute severity).'
+    } else {
+      priorityNote = `Weighted score: ${Math.round(wLoss * 100)}% norm loss (${(normLoss * 100).toFixed(0)}%) + ${Math.round(wImpact * 100)}% norm impact (${(normImpact * 100).toFixed(0)}%).`
+    }
+
+    return {
+      ...item,
+      lossLitres: Number(loss.toFixed(1)),
+      affectedNodes: numericImpact,
+      priority,
+      impactAvailable: hasImpactMetric && maxImpact > 0 ? true : Boolean(item.impactAvailable && hasImpactMetric),
+      hasImpactData: hasImpactMetric,
+      zeroImpactDrivenByVolume: zeroImpactCohort,
+      isDeferred,
+      queueCategory: isDeferred ? 'deferred' : 'comparable',
+      dataCompleteness,
+      normalizationBasis: 'cohort_maximum',
+      cohortMaxLossLitres: Number(maxLoss.toFixed(1)),
+      cohortMaxAffectedNodes: validImpacts.length ? maxImpact : null,
+      singleIncidentCohort: list.length === 1,
+      weights: { loss: wLoss, impact: wImpact },
+      priorityNote,
+    }
+  })
+
+  scored.sort(
+    (a, b) =>
+      Number(a.isDeferred) - Number(b.isDeferred) ||
+      b.priority - a.priority ||
+      b.lossLitres - a.lossLitres ||
+      String(a.zone).localeCompare(String(b.zone)) ||
+      String(a.run || '').localeCompare(String(b.run || ''))
+  )
+
+  return scored.map((item, idx) => ({
+    ...item,
+    rank: idx + 1,
+  }))
 }
 
 /**
@@ -975,6 +1143,14 @@ export function analyzeTelemetryRun({
   }
 
   const orderedRef = [...refByStep.values()].sort((a, b) => a.step - b.step)
+  const manifestSteps = digitalTwin?.manifest?.steps
+  const terminalStep =
+    Array.isArray(manifestSteps) && manifestSteps.length >= 2
+      ? Math.max(...manifestSteps)
+      : orderedRef.length === 13 && orderedRef[0]?.step === 0 && orderedRef.at(-1)?.step === 12
+        ? 12
+        : null
+  const comparisonWindow = [cfg.comparisonWindowStartStep ?? 4, cfg.comparisonWindowEndStep ?? 9]
   const stepDiagnostics = []
   let missingIntervalCount = 0
   const zoneCusumStates = new Map()
@@ -1257,16 +1433,44 @@ export function analyzeTelemetryRun({
         const existingInc = preservedIncidentsMap.get(incKey)
         if (zs.internalState === 'Persistent abnormality') {
           const onset = zs.firstAbnormalStep ?? zs.firstAlarmStep ?? sample.step
-          if (!existingInc || existingInc.status === 'recovered') {
-            const episodeSteps = stepDiagnostics
-              .filter(d => d.step >= onset && d.zoneStats?.[zs.zone]?.flowResidualLps > 0)
-              .map(d => d.step)
-            if (!episodeSteps.includes(sample.step)) episodeSteps.push(sample.step)
-            const episodeLitres = episodeSteps.reduce((acc, st) => {
-              const diag = st === sample.step ? { zoneStats } : stepDiagnostics.find(d => d.step === st)
-              const r = diag?.zoneStats?.[zs.zone]?.flowResidualLps ?? 0
-              return acc + (r > 0 ? r * stepSeconds : 0)
-            }, 0)
+          const isNewEpisode = !existingInc || existingInc.status === 'recovered'
+          const resMap = new Map()
+          const candidateSteps = []
+
+          if (isNewEpisode) {
+            for (const d of stepDiagnostics) {
+              if (d.step >= onset && (terminalStep === null || d.step < terminalStep)) {
+                const rVal = d.zoneStats?.[zs.zone]?.flowResidualLps ?? null
+                if (rVal !== null && rVal > 0) {
+                  candidateSteps.push(d.step)
+                  resMap.set(d.step, rVal)
+                }
+              }
+            }
+          } else {
+            for (const st of existingInc.suspectedSteps) {
+              if (terminalStep === null || st < terminalStep) {
+                candidateSteps.push(st)
+                const prevDiag = stepDiagnostics.find(d => d.step === st)
+                resMap.set(st, prevDiag?.zoneStats?.[zs.zone]?.flowResidualLps ?? null)
+              }
+            }
+          }
+
+          if (terminalStep === null || sample.step < terminalStep) {
+            candidateSteps.push(sample.step)
+            resMap.set(sample.step, zs.flowResidualLps ?? null)
+          }
+
+          const volStats = integrateWaterLoss({
+            steps: candidateSteps,
+            residualByStep: resMap,
+            intervalSeconds: stepSeconds,
+            terminalStep,
+            comparisonWindow,
+          })
+
+          if (isNewEpisode) {
             preservedIncidentsMap.set(incKey, {
               run,
               zone: zs.zone,
@@ -1280,17 +1484,27 @@ export function analyzeTelemetryRun({
               peakCusum: zs.cusum,
               peakFlowResidualLps: zs.flowResidualLps ?? 0,
               peakStandardizedResidual: zs.standardizedFlowResidual ?? 0,
-              suspectedSteps: new Set(episodeSteps),
-              lossLitres: Number(episodeLitres.toFixed(1)),
+              suspectedSteps: new Set(volStats.validSteps),
+              rawLossLitres: volStats.rawLossLitres ?? 0,
+              lossLitres: volStats.lossLitres ?? 0,
+              scoringWindowLossLitres: volStats.scoringWindowLossLitres,
+              validFlowIntervals: volStats.validFlowIntervals,
+              missingFlowIntervals: volStats.missingFlowIntervals,
+              flowGapSteps: volStats.flowGapSteps,
+              observedDurationSec: volStats.observedDurationSec,
+              dataCoveragePct: volStats.dataCoveragePct,
               reason: `Sustained excess flow (+${(zs.flowResidualLps ?? 0).toFixed(2)} L/s, CUSUM ${zs.cusum.toFixed(2)}>${cfg.cusumH}) over ${zs.consecutiveAbnormalCount} consecutive steps.`,
             })
           } else {
-            if (!existingInc.suspectedSteps.has(sample.step)) {
-              existingInc.suspectedSteps.add(sample.step)
-              if ((zs.flowResidualLps ?? 0) > 0) {
-                existingInc.lossLitres = Number((existingInc.lossLitres + zs.flowResidualLps * stepSeconds).toFixed(1))
-              }
-            }
+            existingInc.suspectedSteps = new Set(volStats.validSteps)
+            existingInc.rawLossLitres = volStats.rawLossLitres ?? existingInc.rawLossLitres ?? 0
+            existingInc.lossLitres = volStats.lossLitres ?? existingInc.lossLitres ?? 0
+            existingInc.scoringWindowLossLitres = volStats.scoringWindowLossLitres
+            existingInc.validFlowIntervals = volStats.validFlowIntervals
+            existingInc.missingFlowIntervals = volStats.missingFlowIntervals
+            existingInc.flowGapSteps = volStats.flowGapSteps
+            existingInc.observedDurationSec = volStats.observedDurationSec
+            existingInc.dataCoveragePct = volStats.dataCoveragePct
             existingInc.lastAbnormalStep = sample.step
             existingInc.peakCusum = Math.max(existingInc.peakCusum, zs.cusum)
             existingInc.peakFlowResidualLps = Math.max(existingInc.peakFlowResidualLps, zs.flowResidualLps ?? 0)
@@ -1913,32 +2127,62 @@ export function analyzeTelemetryRun({
       'Multiple zones show concurrent deviations consistent with common demand or ambiguous disturbance; no single location inferred.'
   }
 
-  // Water loss estimation: prefer preserved episode integral when available so recovered or onset steps are not lost
-  const suspectedSteps = validDiagnostics.filter(d => suspectedStepSet.has(d.step))
+  // Water loss estimation: discrete sum over valid non-terminal intervals only
+  const suspectedSteps = validDiagnostics.filter(
+    d => suspectedStepSet.has(d.step) && (terminalStep === null || d.step < terminalStep)
+  )
   let lossLitres = null
+  let rawLossLitres = null
+  let scoringWindowLossLitres = null
+  let validFlowIntervals = 0
+  let missingFlowIntervals = 0
+  let flowGapSteps = []
+  let observedDurationSec = 0
+  let dataCoveragePct = null
   let meanSuspectedExcessLps = null
   const primaryPreserved = activePreserved.find(inc => inc.zone === zone) ?? activePreserved[0] ?? recoveredPreserved[0] ?? null
 
   if (status === 'Suspected leak' || recoveredPreserved.length > 0) {
-    if (latest.zoneStats && primaryPreserved && primaryPreserved.lossLitres >= 0) {
+    if (latest.zoneStats && primaryPreserved && primaryPreserved.lossLitres != null) {
+      rawLossLitres = primaryPreserved.rawLossLitres ?? primaryPreserved.lossLitres
       lossLitres = primaryPreserved.lossLitres
-      const count = primaryPreserved.suspectedSteps.size || 1
-      meanSuspectedExcessLps = lossLitres / (count * stepSeconds)
+      scoringWindowLossLitres = primaryPreserved.scoringWindowLossLitres ?? null
+      validFlowIntervals = primaryPreserved.validFlowIntervals ?? (primaryPreserved.suspectedSteps.size || 1)
+      missingFlowIntervals = primaryPreserved.missingFlowIntervals ?? 0
+      flowGapSteps = primaryPreserved.flowGapSteps ?? []
+      observedDurationSec = primaryPreserved.observedDurationSec ?? validFlowIntervals * stepSeconds
+      dataCoveragePct = primaryPreserved.dataCoveragePct ?? 100
+      meanSuspectedExcessLps = validFlowIntervals > 0 ? rawLossLitres / observedDurationSec : null
     } else if (suspectedSteps.length > 0) {
-      const positiveExcesses = suspectedSteps.map(d => {
-        if (d.zoneStats && zone && d.zoneStats[zone]) {
-          const zRes = d.zoneStats[zone].flowResidualLps
-          return zRes !== null && zRes > 0 ? zRes : 0
-        }
-        return d.flowResidualLps > 0 ? d.flowResidualLps : 0
+      const resMap = new Map()
+      for (const d of suspectedSteps) {
+        const zRes =
+          d.zoneStats && zone && d.zoneStats[zone]
+            ? d.zoneStats[zone].flowResidualLps
+            : d.flowResidualLps
+        resMap.set(d.step, zRes)
+      }
+      const volStats = integrateWaterLoss({
+        steps: suspectedSteps.map(d => d.step),
+        residualByStep: resMap,
+        intervalSeconds: stepSeconds,
+        terminalStep,
+        comparisonWindow,
       })
-      const totalExcessLpsSteps = positiveExcesses.reduce((acc, v) => acc + v, 0)
-      lossLitres = Number((totalExcessLpsSteps * stepSeconds).toFixed(1))
-      meanSuspectedExcessLps = totalExcessLpsSteps / suspectedSteps.length
+      rawLossLitres = volStats.rawLossLitres
+      lossLitres = volStats.lossLitres
+      scoringWindowLossLitres = volStats.scoringWindowLossLitres
+      validFlowIntervals = volStats.validFlowIntervals
+      missingFlowIntervals = volStats.missingFlowIntervals
+      flowGapSteps = volStats.flowGapSteps
+      observedDurationSec = volStats.observedDurationSec
+      dataCoveragePct = volStats.dataCoveragePct
+      meanSuspectedExcessLps =
+        rawLossLitres !== null && observedDurationSec > 0 ? rawLossLitres / observedDurationSec : null
     }
   }
 
-  const financial = lossLitres !== null ? estimateFinancialImpactInr(lossLitres, refData) : null
+  const financial = rawLossLitres !== null ? estimateFinancialImpactInr(rawLossLitres, refData) : null
   const primaryZoneExcess =
     zone && latest.zoneStats?.[zone]?.flowResidualLps > 0
       ? latest.zoneStats[zone].flowResidualLps
@@ -1952,13 +2196,26 @@ export function analyzeTelemetryRun({
       ? compareToHistoricalLeakage(excessForComparison, refData)
       : null
 
-  // Hydraulic impact: use healthy_node_heads.csv & candidate_node_heads.csv when available; never invent nodes
+  // Hydraulic impact: join healthy_node_heads.csv & candidate_node_heads.csv across flagged interval starts
   let affectedNodes = null
   let affectedNodeIds = []
   let impactSource = 'unavailable'
+  let impactAvailable = false
+  let impactStatus = 'unknown_unavailable'
+  let impactExplanation = 'Hydraulic impact unavailable.'
+  let minHealthyHeadM = null
+  let minCandidateHeadM = null
+  let maxPressureDeficitM = null
+  let pressureGapSteps = []
+  let pressureCoveragePct = null
+  let validServiceIntervals = 0
+  let impactRange = null
+
   const hasHeadTables =
     digitalTwin?.healthyNodeHeadsByStep?.size > 0 &&
     digitalTwin?.candidateNodeHeadsByCandidate?.size > 0
+  const impactFlaggedSteps = suspectedSteps.map(d => d.step)
+
   if (
     (status === 'Suspected leak' || recoveredPreserved.length > 0) &&
     candidateId &&
@@ -1968,16 +2225,43 @@ export function analyzeTelemetryRun({
       healthyNodeHeadsByStep: digitalTwin.healthyNodeHeadsByStep,
       candidateNodeHeadsByCandidate: digitalTwin.candidateNodeHeadsByCandidate,
       candidateId,
-      flaggedSteps: suspectedSteps.map(d => d.step),
+      flaggedSteps: impactFlaggedSteps,
       serviceThresholdM,
+      terminalStep,
     })
     if (impact) {
       affectedNodes = impact.affectedNodeCount
       affectedNodeIds = impact.affectedNodeIds
-      impactSource = 'wntr_node_heads'
+      impactAvailable = impact.impactAvailable
+      impactStatus = impact.impactStatus
+      impactExplanation = impact.impactExplanation
+      minHealthyHeadM = impact.minHealthyHeadM
+      minCandidateHeadM = impact.minCandidateHeadM
+      maxPressureDeficitM = impact.maxPressureDeficitM
+      pressureGapSteps = impact.pressureGapSteps
+      pressureCoveragePct = impact.pressureCoveragePct
+      validServiceIntervals = impact.validServiceIntervals
+      impactSource = impact.impactAvailable ? 'wntr_node_heads' : 'unavailable_incomplete_node_heads'
+    }
+    if (localisationState === 'Ambiguous location' || junctionAmbiguous) {
+      const plausibleCids = [
+        candidateId,
+        secondNodeInZone?.candidateId,
+        ...zoneRankings.slice(0, 2).map(zr => zr.candidateId),
+      ]
+      impactRange = computeAmbiguousImpactRange({
+        healthyNodeHeadsByStep: digitalTwin.healthyNodeHeadsByStep,
+        candidateNodeHeadsByCandidate: digitalTwin.candidateNodeHeadsByCandidate,
+        candidateIds: plausibleCids,
+        flaggedSteps: impactFlaggedSteps,
+        serviceThresholdM,
+        terminalStep,
+      })
     }
   } else if ((status === 'Suspected leak' || recoveredPreserved.length > 0) && digitalTwin) {
     impactSource = 'unavailable_citywide_node_heads'
+    impactStatus = 'unknown_unavailable'
+    impactExplanation = 'Citywide node-head tables unavailable for modelled threshold evaluation.'
   } else if (zone && network?.geojson?.features?.length && !digitalTwin) {
     const zoneNodeCount = network.geojson.features.filter(
       f => f?.geometry?.type === 'Point' && f?.properties?.zone === zone
@@ -1985,35 +2269,75 @@ export function analyzeTelemetryRun({
     if (zoneNodeCount > 0) {
       affectedNodes = zoneNodeCount
       impactSource = 'loaded_network_zone_nodes'
+      impactAvailable = true
+      impactStatus = 'loaded_network_zone_nodes'
+      impactExplanation = `${zoneNodeCount} modelled zone node(s) in static network map.`
     }
   }
 
   const incidentInputs =
     rawPreservedIncidents.length > 0
-      ? rawPreservedIncidents.map(inc => ({
-          run: inc.run,
-          zone: inc.zone,
-          lossLitres: inc.lossLitres,
-          affectedNodes: inc.zone === zone ? affectedNodes : null,
-          status: inc.status,
-          internalState: inc.internalState,
-          firstAbnormalStep: inc.firstAbnormalStep,
-          firstDetectionStep: inc.firstDetectionStep,
-          estimatedOnsetStep: inc.estimatedOnsetStep,
-          lastAbnormalStep: inc.lastAbnormalStep,
-          recoveryStep: inc.recoveryStep,
-          peakCusum: inc.peakCusum,
-          reason: inc.reason,
-          suspectedSteps: [...inc.suspectedSteps].sort((a, b) => a - b),
-          financialImpactInr: estimateFinancialImpactInr(inc.lossLitres, refData)?.costInr ?? null,
-        }))
+      ? rawPreservedIncidents.map(inc => {
+          const isFocusZone = inc.zone === zone
+          const incRawLoss = inc.rawLossLitres ?? inc.lossLitres
+          const incFin = incRawLoss != null ? estimateFinancialImpactInr(incRawLoss, refData) : null
+          return {
+            run: inc.run,
+            zone: inc.zone,
+            lossLitres: inc.lossLitres,
+            scoringWindowLossLitres: inc.scoringWindowLossLitres ?? null,
+            affectedNodes: isFocusZone ? affectedNodes : null,
+            affectedNodeIds: isFocusZone ? affectedNodeIds : [],
+            impactAvailable: isFocusZone ? impactAvailable : false,
+            impactStatus: isFocusZone ? impactStatus : 'unknown_unavailable',
+            impactExplanation: isFocusZone ? impactExplanation : 'Hydraulic head impact evaluated for primary localised incident.',
+            minCandidateHeadM: isFocusZone ? minCandidateHeadM : null,
+            maxPressureDeficitM: isFocusZone ? maxPressureDeficitM : null,
+            pressureCoveragePct: isFocusZone ? pressureCoveragePct : null,
+            pressureGapSteps: isFocusZone ? pressureGapSteps : [],
+            validFlowIntervals: inc.validFlowIntervals ?? (inc.suspectedSteps?.size || 0),
+            missingFlowIntervals: inc.missingFlowIntervals ?? 0,
+            flowGapSteps: inc.flowGapSteps ?? [],
+            observedDurationSec: inc.observedDurationSec ?? ((inc.suspectedSteps?.size || 0) * stepSeconds),
+            dataCoveragePct: inc.dataCoveragePct ?? 100,
+            localisationState: isFocusZone ? localisationState : (inc.localisation?.localisationState ?? 'Probable zone'),
+            candidateId: isFocusZone ? candidateId : (inc.localisation?.best?.candidateId ?? null),
+            status: inc.status,
+            internalState: inc.internalState,
+            firstAbnormalStep: inc.firstAbnormalStep,
+            firstDetectionStep: inc.firstDetectionStep,
+            estimatedOnsetStep: inc.estimatedOnsetStep,
+            lastAbnormalStep: inc.lastAbnormalStep,
+            recoveryStep: inc.recoveryStep,
+            peakCusum: inc.peakCusum,
+            reason: inc.reason,
+            suspectedSteps: [...inc.suspectedSteps].sort((a, b) => a - b),
+            financialImpactInr: incFin ? Number(incFin.costInr.toFixed(2)) : null,
+          }
+        })
       : status === 'Suspected leak' && zone && lossLitres !== null
         ? [
             {
               run,
               zone,
               lossLitres,
+              scoringWindowLossLitres,
               affectedNodes,
+              affectedNodeIds,
+              impactAvailable,
+              impactStatus,
+              impactExplanation,
+              minCandidateHeadM,
+              maxPressureDeficitM,
+              pressureCoveragePct,
+              pressureGapSteps,
+              validFlowIntervals,
+              missingFlowIntervals,
+              flowGapSteps,
+              observedDurationSec,
+              dataCoveragePct,
+              localisationState,
+              candidateId,
               status: 'active',
               internalState: 'Persistent abnormality',
               firstAbnormalStep: suspectedSteps[0]?.step ?? latest.step,
@@ -2023,11 +2347,12 @@ export function analyzeTelemetryRun({
               recoveryStep: null,
               reason,
               step: latest.step,
+              financialImpactInr: financial ? Number(financial.costInr.toFixed(2)) : null,
             },
           ]
         : []
 
-  const incidents = incidentInputs.length ? computeIncidentPriorityQueue(incidentInputs) : []
+  const incidents = incidentInputs.length ? computeIncidentPriorityQueue(incidentInputs, cfg) : []
 
   const activeZoneKey = zone && latest.zoneStats?.[zone] ? zone : latest.topZoneId
   const focusZoneStat = activeZoneKey && latest.zoneStats?.[activeZoneKey] ? latest.zoneStats[activeZoneKey] : null
@@ -2110,13 +2435,36 @@ export function analyzeTelemetryRun({
     candidateNode,
     signatureRmse,
     confidence,
+    rawLossLitres,
     lossLitres,
+    scoringWindowLossLitres,
+    validFlowIntervals,
+    missingFlowIntervals,
+    flowGapSteps,
+    observedDurationSec,
+    dataCoveragePct,
+    stepSeconds,
+    terminalStep,
+    lossEstimatorNote:
+      lossLitres !== null
+        ? 'Estimated unexplained feeder excess = sum(max(0, rQ) * dt) over valid non-terminal intervals; discrete positive clamping can introduce slight upward bias under sensor noise and differs from solver physical leak discharge.'
+        : null,
     financialImpactInr: financial ? Number(financial.costInr.toFixed(2)) : null,
     costPerKlInr: refData.bwssb.avgCostPerKlInr,
     financialLabel: financial?.label ?? null,
     affectedNodes,
     affectedNodeIds,
     impactSource,
+    impactAvailable,
+    impactStatus,
+    impactExplanation,
+    minHealthyHeadM,
+    minCandidateHeadM,
+    maxPressureDeficitM,
+    pressureGapSteps,
+    pressureCoveragePct,
+    validServiceIntervals,
+    impactRange,
     serviceThresholdM,
     priority: incidents[0]?.priority ?? null,
     reason,

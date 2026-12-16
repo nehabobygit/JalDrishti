@@ -60,7 +60,7 @@ export default function Workspace({ featureId }) {
 
       if (!telemetry.live && telemetry.position === 0) {
         for (const key of [...next.keys()]) {
-          if (key.startsWith(activeRun + ':')) {
+          if (key.startsWith(`live:${activeRun}:`) || key.startsWith(`sim:${activeRun}:`) || key.startsWith(activeRun + ':')) {
             next.delete(key)
             changed = true
           }
@@ -88,10 +88,11 @@ export default function Workspace({ featureId }) {
       for (const inc of runIncidents) {
         if (!inc.zone || inc.lossLitres == null) continue
         const incRun = inc.run ?? activeRun
-        const key = `${incRun}:${inc.zone}`
+        const key = `${telemetry.live ? 'live' : 'sim'}:${incRun}:${inc.zone}`
         activeKeysForRun.add(key)
         const entry = {
           run: incRun,
+          sourceType: telemetry.live ? 'live_esp32' : telemetry.source,
           zone: inc.zone,
           status: inc.status ?? 'active',
           firstAbnormalStep: inc.firstAbnormalStep ?? null,
@@ -100,7 +101,17 @@ export default function Workspace({ featureId }) {
           lastAbnormalStep: inc.lastAbnormalStep ?? null,
           recoveryStep: inc.recoveryStep ?? null,
           lossLitres: inc.lossLitres,
+          scoringWindowLossLitres: inc.scoringWindowLossLitres ?? null,
+          financialImpactInr: inc.financialImpactInr ?? null,
           affectedNodes: inc.affectedNodes ?? analysis?.affectedNodes ?? null,
+          impactAvailable: Boolean(inc.impactAvailable ?? analysis?.impactAvailable),
+          impactStatus: inc.impactStatus ?? analysis?.impactStatus ?? 'unknown_unavailable',
+          minCandidateHeadM: inc.minCandidateHeadM ?? analysis?.minCandidateHeadM ?? null,
+          maxPressureDeficitM: inc.maxPressureDeficitM ?? analysis?.maxPressureDeficitM ?? null,
+          validFlowIntervals: inc.validFlowIntervals ?? analysis?.validFlowIntervals ?? null,
+          missingFlowIntervals: inc.missingFlowIntervals ?? analysis?.missingFlowIntervals ?? null,
+          dataCoveragePct: inc.dataCoveragePct ?? analysis?.dataCoveragePct ?? null,
+          localisationState: inc.localisationState ?? analysis?.localisationState ?? null,
           reason: inc.reason || analysis?.reason || '',
         }
         const existing = next.get(key)
@@ -108,6 +119,8 @@ export default function Workspace({ featureId }) {
           !existing ||
           existing.lossLitres !== entry.lossLitres ||
           existing.affectedNodes !== entry.affectedNodes ||
+          existing.impactStatus !== entry.impactStatus ||
+          existing.financialImpactInr !== entry.financialImpactInr ||
           existing.status !== entry.status ||
           existing.recoveryStep !== entry.recoveryStep ||
           existing.lastAbnormalStep !== entry.lastAbnormalStep
@@ -118,7 +131,7 @@ export default function Workspace({ featureId }) {
       }
 
       for (const key of [...next.keys()]) {
-        if (key.startsWith(activeRun + ':') && !activeKeysForRun.has(key)) {
+        if ((key.startsWith(`live:${activeRun}:`) || key.startsWith(`sim:${activeRun}:`)) && !activeKeysForRun.has(key)) {
           next.delete(key)
           changed = true
         }
