@@ -1,6 +1,6 @@
-﻿# JalDrishti
+# JalDrishti
 
-A browser-based water distribution demo for Kengeri Satellite Town, Bengaluru. Use Node 22.18+ and a WebGL 2 browser. From the repository root run
+A browser-based water distribution digital twin prototype for Bengaluru, Karnataka (using a representative simulated neighbourhood network anchored to the Kengeri study tileset). Use Node 22.18+ and a WebGL 2 browser. From the repository root run
 
 ```sh
 cd app

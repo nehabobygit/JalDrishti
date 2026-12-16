@@ -1,3 +1,5 @@
+import { compareToHistoricalLeakage, estimateFinancialImpactInr, referenceData } from './referenceData.js'
+
 const statuses = new Set(['Normal', 'Suspected leak', 'Review needed', 'Insufficient data'])
 const zones = new Set(['A', 'B', 'C'])
 
@@ -11,24 +13,71 @@ export function normalizeAnalysis(result) {
   const alternative = result.alternative ?? result.alternative_zone ?? null
   if ((zone !== null && !zones.has(zone)) || (alternative !== null && !zones.has(alternative))) return null
 
+  const lossLitres = finiteOrNull(result.lossLitres ?? result.estimated_loss_litres)
+  const financial =
+    finiteOrNull(result.financialImpactInr) ??
+    (lossLitres !== null ? estimateFinancialImpactInr(lossLitres, referenceData)?.costInr ?? null : null)
+
+  const excessFlowLps =
+    finiteOrNull(result.latestResiduals?.flowResidualLps) ??
+    finiteOrNull(result.excessFlowLps)
+  const historicalComparison =
+    result.historicalComparison ??
+    (result.status !== 'Normal' && excessFlowLps !== null && excessFlowLps > 0
+      ? compareToHistoricalLeakage(excessFlowLps, referenceData)
+      : null)
+
   const incidents = Array.isArray(result.incidents) ? result.incidents.flatMap(item => {
     if (!item || !zones.has(item.zone)) return []
-    const lossLitres = finiteOrNull(item.lossLitres ?? item.estimated_loss_litres)
+    const itemLoss = finiteOrNull(item.lossLitres ?? item.estimated_loss_litres)
     const affectedNodes = finiteOrNull(item.affectedNodes ?? item.affected_nodes)
     const priority = finiteOrNull(item.priority ?? item.priority_score)
-    if (lossLitres === null || affectedNodes === null || priority === null) return []
-    return [{ zone: item.zone, lossLitres, affectedNodes, priority, reason: String(item.reason || '') }]
+    if (itemLoss === null || priority === null) return []
+    return [{
+      run: typeof item.run === 'string' ? item.run : undefined,
+      zone: item.zone,
+      lossLitres: itemLoss,
+      affectedNodes,
+      priority,
+      impactAvailable: Boolean(item.impactAvailable),
+      reason: String(item.reason || ''),
+    }]
   }) : []
 
   return {
+    run: typeof result.run === 'string' ? result.run : null,
     status: result.status,
     zone,
     alternative,
     confidence: finiteOrNull(result.confidence),
-    lossLitres: finiteOrNull(result.lossLitres ?? result.estimated_loss_litres),
+    lossLitres,
+    financialImpactInr: financial !== null ? Number(financial.toFixed(2)) : null,
+    costPerKlInr: finiteOrNull(result.costPerKlInr) ?? referenceData.bwssb.avgCostPerKlInr,
+    financialLabel:
+      typeof result.financialLabel === 'string'
+        ? result.financialLabel
+        : financial !== null
+          ? 'Estimated cost equivalent based on historical BWSSB reference statistics'
+          : null,
     affectedNodes: finiteOrNull(result.affectedNodes ?? result.affected_nodes),
+    affectedNodeIds: Array.isArray(result.affectedNodeIds) ? result.affectedNodeIds : [],
+    impactSource: typeof result.impactSource === 'string' ? result.impactSource : 'unavailable',
+    serviceThresholdM: finiteOrNull(result.serviceThresholdM) ?? 12,
+    candidateId: typeof result.candidateId === 'string' ? result.candidateId : null,
+    candidateNode: typeof result.candidateNode === 'string' ? result.candidateNode : null,
+    signatureRmse: finiteOrNull(result.signatureRmse),
     priority: finiteOrNull(result.priority ?? result.priority_score),
     reason: typeof result.reason === 'string' ? result.reason : '',
     incidents,
+    calibration: result.calibration ?? null,
+    latestResiduals: result.latestResiduals ?? null,
+    persistence: result.persistence ?? null,
+    missingChannels: Array.isArray(result.missingChannels) ? result.missingChannels : [],
+    missingIntervalCount: finiteOrNull(result.missingIntervalCount) ?? 0,
+    duplicateCount: finiteOrNull(result.duplicateCount) ?? 0,
+    invalidCount: finiteOrNull(result.invalidCount) ?? 0,
+    localisationStatus: typeof result.localisationStatus === 'string' ? result.localisationStatus : (zone ? 'provisional' : 'unavailable'),
+    localisationMarginM: finiteOrNull(result.localisationMarginM),
+    historicalComparison,
   }
 }

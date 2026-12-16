@@ -1,22 +1,69 @@
-﻿import React from 'react'
-import {Droplets} from 'lucide-react'
+import React from 'react'
+import { Droplets } from 'lucide-react'
 import Panel from '../../ui/Panel'
-import data from '../../mock/panels.json'
+import { referenceData } from '../referenceData'
 
-export const title='Service impact'
-export const Icon=Droplets
-export default function Feature({ analysis, model=data.impact, ...props }){
- const liveModel=analysis ? {
-  description: analysis.status==='Suspected leak'
-   ? 'Unexplained flow across the most recent observed interval.'
-   : 'No confirmed loss estimate until a suspected leak is detected.',
-  rows:[
-   ['Estimated volume',analysis.lossLitres==null?'Pending':analysis.lossLitres+' L'],
-   ['Affected nodes',analysis.affectedNodes==null?'Pending':analysis.affectedNodes],
-   ['Predicted zone',analysis.zone?'Zone '+analysis.zone:'Pending'],
-   ['Confidence',analysis.confidence?analysis.confidence+'%':'Unavailable'],
-  ],
-  actions:['View node estimates','Export impact']
- } : {...model, description:'Example only · Waiting for Member 1 impact results. ' + model.description}
- return <Panel {...props} id="impact" model={liveModel}/>
+export const title = 'Service impact'
+export const Icon = Droplets
+
+export default function Feature({ analysis, ...props }) {
+  const { bwssb } = referenceData
+  const intervals = analysis?.persistence?.suspectedIntervalCount ?? 0
+
+  const affectedDisplay = (() => {
+    if (analysis?.affectedNodes == null) return 'Unavailable'
+    if (analysis.impactSource === 'wntr_node_heads') {
+      const ids = analysis.affectedNodeIds?.length ? ` (${analysis.affectedNodeIds.join(', ')})` : ''
+      return `${analysis.affectedNodes} below ${analysis.serviceThresholdM} m${ids}`
+    }
+    return `${analysis.affectedNodes} (Zone ${analysis.zone} nodes)`
+  })()
+
+  const liveModel = analysis
+    ? {
+        description:
+          analysis.status === 'Suspected leak' && analysis.lossLitres != null
+            ? `Dynamic unexplained volume across ${intervals} suspected 5-min step(s) (300 s/step). Cost uses BWSSB reference (${bwssb.avgCostPerKlInr} INR/kL).`
+            : 'No suspected leak water loss accumulated for the active run.',
+        rows: [
+          [
+            'Estimated water loss',
+            analysis.lossLitres != null ? `${analysis.lossLitres} L` : '0 L (no suspected leak)',
+          ],
+          [
+            'Estimated cost equiv.',
+            analysis.financialImpactInr != null
+              ? `₹${analysis.financialImpactInr.toFixed(2)} INR`
+              : 'Unavailable',
+          ],
+          ['Reference tariff', `${bwssb.avgCostPerKlInr ?? '—'} INR/kL (BWSSB avg)`],
+          ['Affected nodes', affectedDisplay],
+          ['Missing intervals', String(analysis.missingIntervalCount ?? 0)],
+          [
+            'City-wide BWSSB NRW',
+            bwssb.nrwPct != null
+              ? `${bwssb.nrwPct.toFixed(2)}% (${bwssb.totalWaterReceiptsMl?.toLocaleString()} ML)`
+              : 'Unavailable',
+          ],
+        ],
+        actions: [],
+      }
+    : {
+        description: 'Service impact unavailable until telemetry and healthy baseline are connected.',
+        rows: [['Status', 'Unavailable']],
+        actions: [],
+      }
+
+  return (
+    <>
+      <Panel {...props} id="impact" model={liveModel} />
+      <p style={{ marginTop: 8 }}>
+        {analysis?.financialLabel
+          ? `${analysis.financialLabel} (${bwssb.avgCostPerKlInr} INR/kL).`
+          : 'Financial cost equivalent uses historical BWSSB average water cost (28 INR/kL).'}
+        {' '}
+        {bwssb.nrwDisclaimer}
+      </p>
+    </>
+  )
 }

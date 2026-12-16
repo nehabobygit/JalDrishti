@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react'
+import React, { useState } from 'react'
 import { ArrowRight, ArrowUpRight, Cylinder, Radio, ChartSpline, ClipboardCheck, Trees, House, Wrench } from 'lucide-react'
 import { Curves, NetworkDiagram } from './diagrams'
 
@@ -10,7 +10,7 @@ export function Problem({ example, choose }) {
         <div>
           <div className="kicker">The problem</div>
           <h2>Two causes.<br/>One pressure drop.</h2>
-          <p>When water supply resumes in Kengeri Satellite Town, many households may refill rooftop tanks at once. More water flows in and pressure falls across the network.</p>
+          <p>When water supply resumes in a Bengaluru distribution zone, many households may refill rooftop tanks at once. More water flows in and pressure falls across the network.</p>
           <p>A pipe leaking underground can give the same early readings. Sending a crew for every dip wastes time. Waiting too long risks losing water.</p>
         </div>
         <div className="example-plot">

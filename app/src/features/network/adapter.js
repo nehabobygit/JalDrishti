@@ -100,10 +100,13 @@ export function parseNetworkFiles({ nodesText, pipesText, sensorsText }) {
     const location = field(row, 'location', 'node_id', 'location_id')
     const node = nodes.get(location)
     if (!id || sensors.has(id) || !node) throw Error('Sensor ' + (id || '(missing ID)') + ' must reference a unique node ID.')
+    const zone = node.zone || (id === 'Q0' ? '' : id.slice(1))
     sensors.set(id, {
       id,
-      name: id === 'Q0' ? 'Reservoir' : 'Zone ' + id.slice(1),
+      nodeId: location,
+      name: id === 'Q0' ? 'Reservoir' : 'Zone ' + zone + ' (' + location + ')',
       at: [node.longitude, node.latitude],
+      unit: field(row, 'unit') || (id === 'Q0' ? 'L/s' : 'm'),
     })
   }
 

@@ -1,8 +1,10 @@
 import React, { useState } from 'react'
 import { Activity, Download, Radio, Waves, ChevronRight } from 'lucide-react'
-import { stations } from '../../mock/network'
+import { digitalTwin } from '../digitalTwinBundle'
 import { displayReading, parseReplay, toCSV, values } from './telemetry'
 import './monitor.css'
+
+const stations = digitalTwin?.network?.sensors ?? []
 
 export const title = 'Sensor trends'
 export const Icon = Activity
@@ -49,7 +51,7 @@ function Trend({ label, unit, series, history, reference }) {
             return <g key={history[j].step}>
               {Boolean(join) && <line x1={x(j-1)} y1={y(points[j-1][i])} x2={x(j)} y2={y(v)} stroke={colors[i]} strokeWidth="2"/>}
               <circle cx={x(j)} cy={y(v)} r={j === points.length - 1 ? 3 : 1.6}>
-                <title>{stations[i].id} · Step {history[j].step} · {displayReading(v, i)}</title>
+                <title>{(stations[i]?.id ?? 'S' + i) + ' · Step ' + history[j].step + ' · ' + displayReading(v, i)}</title>
               </circle>
             </g>
           })}
@@ -58,7 +60,7 @@ function Trend({ label, unit, series, history, reference }) {
         <text x="250" y="76" textAnchor="end">{last * 5} min</text>
       </svg>}
     {history.length>0&&<div className="jd-chart-key">
-      {series.map(i=><span key={i}><i style={{background:colors[i]}}/>{stations[i].id}</span>)}
+      {series.map(i=>stations[i] ? <span key={i}><i style={{background:colors[i]}}/>{stations[i].id}</span> : null)}
       {reference.length>0&&<span><i className="jd-reference-key"/>Healthy reference</span>}
     </div>}
   </div>
@@ -86,7 +88,8 @@ function LogTools({ feed }) {
       if (file.size > 1_000_000) return warn('Choose a log smaller than 1 MB.')
       try { load(await file.text()) } catch { warn('Could not read this file.') }
     }}/>
-    <label className="jd-reference-upload">Healthy reference CSV/JSONL
+    <label className="jd-reference-upload">
+      Healthy reference CSV/JSONL ({feed.hasCustomReference ? 'Custom active' : 'Built-in active'})
       <input type="file" aria-label="Open healthy reference readings" accept=".txt,.log,.csv,.jsonl,.ndjson" onChange={async e => {
         const file=e.target.files[0]
         if(!file)return
@@ -98,6 +101,11 @@ function LogTools({ feed }) {
         } catch(error) { warn(error.message) }
       }}/>
     </label>
+    {feed.hasCustomReference && (
+      <button type="button" onClick={() => feed.chooseReference(null)}>
+        Reset to built-in healthy reference
+      </button>
+    )}
     {error && <p role="alert">{error}</p>}
     {!!feed.history.length && <a download="jaldrishti-readings.csv" href={'data:text/csv;charset=utf-8,' + encodeURIComponent(toCSV(feed.history))}>
       <Download/>Save visible samples as CSV
@@ -111,7 +119,7 @@ export default function Monitor({ telemetry: feed, select }) {
   const gaps = last && last.step - first.step + 1 - history.length
   return <div className="jd-monitor">
     <div className="jd-feed" data-mode={live ? sample ? 'live' : 'wait' : 'replay'} role="status">
-      <span>{live ? 'ESP32' : 'Local'} · {status}</span>
+      <span>{live ? 'ESP32 (simulated)' : 'Digital Twin'} · {status}</span>
       <span>{sample && 'Step ' + sample.step}</span>
     </div>
     {live && !sample && <p>{lastSeen ? 'Last sample at ' + new Date(lastSeen).toLocaleTimeString() + '. Charts show history.' : 'Run the JalDrishti sketch in Velxio or select a replay below.'}</p>}
