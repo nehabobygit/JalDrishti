@@ -1,0 +1,69 @@
+.jd-google {position:absolute;inset:0 0 0 72px;background:#e5edf1}
+.jd-landmark {pointer-events:none}
+.jd-landmark[hidden] {display:none}
+.map-window .jd-google {left:0}
+.jd-meter {
+  display:flex;align-items:center;justify-content:center;box-sizing:border-box;white-space:nowrap;
+  color:white;background:#0067ce;border:2px solid white;border-radius:20px;
+  box-shadow:0 2px 6px #092f5470;padding:4px 8px;font:650 11px 'Inter Variable',sans-serif;
+}
+.jd-meter:empty {width:14px;height:14px;padding:0}
+.jd-meter.jd-inlet {background:#007f80}
+.jd-meter.jd-offline {background:#526980}
+.jd-meter.jd-stack {margin-bottom:29px}
+.jd-meter:hover {outline:3px solid #76e7ff}
+.jd-google gmp-map-3d {width:100%;height:100%;display:block}
+.jd-views {display:flex;gap:2px;right:80px;top:22px;padding:4px;border-radius:13px;max-width:calc(100% - 90px)}
+.jd-views button {padding:10px 12px;font-size:12px;font-weight:620;border-radius:9px}
+.jd-views button[aria-pressed=true] {color:white;background:#0566cd;box-shadow:0 2px 5px #00529f33}
+.jd-views .jd-message {position:absolute;top:calc(100% + 7px);right:0;width:100%;line-height:1.5;text-align:left;box-shadow:0 4px 14px #173c5326}
+.jd-views ~ .layers {top:75px;max-height:calc(100% - 105px);overflow:auto}
+.jd-views ~ .layers small {display:block;margin-top:8px;font-size:11px}
+.jd-focus {background:#eaf5ff;margin-top:10px;color:var(--blue);width:100%}
+.jd-junction,.jd-flow-dot {display:block;width:9px;height:9px;border-radius:50%;border:2px solid #086cce;background:white}
+.jd-flow-dot {pointer-events:none;background:#a8ffff;border-color:#008cba;box-shadow:0 0 8px #00b9ff}
+.workspace article:has(.jd-google) .legend {bottom:124px}
+@media(max-width:800px){
+  .jd-google {left:0}
+  .jd-views {right:58px;top:10px}
+  .jd-views button {padding:8px;font-size:11px}
+  .jd-views ~ .layers {right:56px;top:57px}
+  .workspace article:has(.jd-google) .legend {bottom:103px}
+}
+@media(max-width:730px){
+  .workspace article:has(aside) .jd-views {top:55px;right:10px;flex-direction:column;max-width:none}
+  .workspace article:has(aside) .jd-views button {padding:8px 3px;font-size:10px}
+  .workspace article:has(aside) .jd-views .jd-message {width:205px;right:60px;top:0;padding:8px;z-index:4}
+  .workspace article:has(aside) .tools {top:240px}
+  .workspace article:has(aside) .layers {right:64px;top:20px}
+}
+@media(max-width:480px){
+  .jd-views {flex-wrap:wrap;justify-content:center}
+  .jd-views button {padding:7px 5px;font-size:10px}
+  .workspace .restore ~ .jd-views {right:55px}
+  .workspace article:has(.restore) .jd-views {max-width:calc(100% - 113px)}
+  .workspace article:has(.jd-google) .legend {bottom:120px}
+}
+#map .pin[data-offset] {transform:translateY(-40px)}
+#map.jd-compact .pin {gap:0;padding:3px;margin-bottom:4px;border-width:1.5px;box-shadow:0 1px 4px #253b6160}
+#map.jd-compact .pin svg {width:11px;height:11px}
+#map.jd-compact .pin span,
+#map.jd-compact .pin::after {display:none}
+#map.jd-compact .pin[data-offset] {transform:translateY(-19px)}
+#map .maplibregl-marker:has(.pin:hover,.pin:focus-visible) {z-index:1}
+#map.jd-compact .pin {position:relative;transition:background .15s}
+#map.jd-compact .pin:is(:hover,:focus-visible)::before {
+  content:attr(title);position:absolute;pointer-events:none;bottom:calc(100% + 6px);
+  left:50%;transform:translateX(-50%);font-size:11px;font-weight:550;
+  color:#133959;background:white;padding:7px 9px;border-radius:8px;box-shadow:0 3px 12px #153c5560;
+  width:max-content;max-width:200px;line-height:1.5
+}
+.jd-views ~ .layers {z-index:5}
+@media(max-height:620px) {
+  .workspace .jd-views ~ .tools {gap:3px;top:75px;grid-template-columns:repeat(2,32px);right:10px}
+  .workspace .jd-views ~ .tools button {width:32px;height:32px;padding:6px}
+  .workspace .jd-views ~ .tools button svg {height:17px;width:17px}
+  .workspace article:has(aside) .jd-views {top:8px;right:12px;flex-direction:row;max-width:none}
+  .workspace article:has(aside) .tools {top:60px}
+  .workspace article:has(aside) .jd-views .jd-message {top:100%;right:0}
+}

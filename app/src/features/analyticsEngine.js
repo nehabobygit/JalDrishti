@@ -538,9 +538,9 @@ export function analyzeTelemetryRun({
 
   if (localizedInWindow >= cfg.persistenceRequired) {
     status = 'Suspected leak'
-    reason =
-      `Persistent flow excess (${latest.flowResidualLps >= 0 ? '+' : ''}${latest.flowResidualLps.toFixed(2)} L/s) ` +
-      `and localized pressure deficit across ${localizedInWindow} of ${latestWindow.length} recent steps.`
+    const flowNote = latest.flowResidualLps == null ? 'Inlet flow unavailable'
+      : 'Inlet flow difference ' + (latest.flowResidualLps > 0 ? '+' : '') + latest.flowResidualLps.toFixed(2) + ' L/s'
+    reason = `Localized anomalies across ${localizedInWindow} of ${latestWindow.length} recent steps. ${flowNote}.`
   } else if (
     (latest.isAnomalous && uniformInWindow >= cfg.persistenceRequired) ||
     (latest.isAnomalous && anomalousInWindow >= 1)
