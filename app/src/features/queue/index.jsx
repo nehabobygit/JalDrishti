@@ -24,7 +24,7 @@ export default function Feature({
         description:
           'Dynamic priority = 100 × (0.6 × normalised water loss + 0.4 × normalised network impact). Distinct incidents only.',
         rows: incidents.map((incident, index) => [
-          `${index + 1}. Zone ${incident.zone}${incident.run ? ` (${incident.run})` : ''} · ${incident.lossLitres} L · ${
+          `${index + 1}. Zone ${incident.zone}${incident.run ? ` (${incident.run})` : ''}${incident.status === 'recovered' ? ' · Recovered' : ''} · ${incident.lossLitres} L · ${
             incident.affectedNodes != null ? `${incident.affectedNodes} nodes` : 'Impact unavailable'
           }`,
           `${incident.priority.toFixed(1)} pts`,

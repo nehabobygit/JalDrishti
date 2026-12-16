@@ -27,9 +27,12 @@ To adapt already generated samples to the existing replay contract, use `python 
 | `network.geojson`, `nodes.csv`, `pipes.csv`, `sensors.csv`, `demand_allocation.csv` | Synthetic model assets and allocation |
 | `healthy.inp`, `validation.json`, `kengeri_comparison.json` | EPANET healthy cross-check, network statistics and Kengeri comparison |
 | `healthy_baseline.json`, `normal_baseline.json`, `example_runs.json`, `blind_runs.json` | Precomputed native citywide replay |
+| `healthy_node_heads.csv`, `candidate_node_heads.csv` | Solved pressure head in metres for every junction and step, using the Kengeri head table schema |
 | `example_scenarios.csv`, `pressure_signatures.csv`, `zone_impact.csv` | Labelled examples, candidate residuals, and 30-minute impact by supply zone |
 | `sensor_coverage.csv`, `leak_sensor_sensitivity.csv` | Distance to a zone gauge, which junctions lack a gauge, and signal-to-noise checks at unmonitored junctions |
 | `model_assumptions.json`, `manifest.json` | Reference values, simulation choices, sensor catalog and file inventory |
+
+The [analytics handoff](ANALYTICS_HANDOFF.md) covers candidate joins, affected-node intervals, sensor noise and evaluator separation.
 
 ## Geography and assumptions
 

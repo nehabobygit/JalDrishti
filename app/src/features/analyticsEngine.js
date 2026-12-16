@@ -13,16 +13,45 @@ export const ZONES = ['A', 'B', 'C']
 export const CHANNELS = ['Q0', 'P1', 'P2', 'P3']
 
 export const DEFAULT_DETECTOR_CONFIG = {
+  // Legacy prototype 4-channel IoT defaults
   minFlowThresholdLps: 0.5,
   minPressureThresholdM: 1.0,
   persistenceWindow: 3,
   persistenceRequired: 2,
   minCalibrationSamples: 5,
   uniformSpreadThresholdM: 0.35,
+  // Adaptive statistical & CUSUM parameters (documented initial values, not blind-tuned)
+  madScaleFactor: 1.4826,
+  flowSigmaMultiplier: 3.0, // T_flow = median + kFlow * sigmaFlow
+  pressureSigmaMultiplier: 3.0, // T_pressure = median + kPressure * sigmaPressure
+  cusumK: 0.5, // Targets >= 1.0 sigma0 sustained shift (0.06 L/s in citywide model)
+  cusumH: 4.5, // Upper CUSUM boundary: limits 9-zone x 13-step Gaussian null FPR <= 5%
+  cusumMinConsecutiveSteps: 3, // Requires >= 3 consecutive positive-drift steps before confirmation
+  cusumMaxGapSteps: 2, // Resets accumulator across >= 2 missed steps or consecutive outages
+  minPeerZonesForAdjustment: 4, // Minimum valid peer zones for leave-one-out demand ratio
+  fallbackFlowNoiseSdLps: 0.06, // Verified from citywide model_assumptions.json
+  fallbackPressureNoiseSdM: 0.08, // Verified from citywide model_assumptions.json
+  // Phase 3 temporal classification, spike recovery & incident preservation parameters
+  minValidObservations: 2, // Minimum valid causal readings before confirmation
+  minSustainedAlarmSteps: 2, // Consecutive steps above CUSUM h with positive drift
+  rollingWindowSteps: 4, // Causal sliding window for rolling mean & residual variability
+  recoveryZThreshold: 0.5, // |Z| <= 0.5 sigma indicates return near healthy baseline
+  recoveryStepsRequired: 2, // Consecutive near-baseline steps to confirm Recovery & clear unconfirmed spike
+  postRecoveryCusumDecay: 0.25, // Immediate damping factor on step 1 of baseline recovery
+  simultaneousMultiZoneReviewCount: 3, // >= 3 concurrently excess zones signals ambiguous common disturbance
+  // Phase 4 hydraulic localisation uncertainty criteria
+  zoneAmbiguityRelativeMargin: 0.05, // < 5% separation with < 0.04 sigma abs gap indicates zone ambiguity
+  zoneAmbiguityAbsoluteMargin: 0.04,
+  junctionAmbiguityRelativeMargin: 0.05,
+  junctionAmbiguityAbsoluteMargin: 0.05,
 }
 
 function isValidNumber(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
+function isFiniteReal(value) {
+  return typeof value === 'number' && Number.isFinite(value)
 }
 
 function isValidZoneId(zone) {
@@ -75,22 +104,76 @@ function buildSensorCatalog(digitalTwin, network) {
   return catalog
 }
 
-function mean(values) {
-  return values.length ? values.reduce((acc, v) => acc + v, 0) / values.length : 0
+export function mean(values) {
+  const finite = Array.isArray(values) ? values.filter(isFiniteReal) : []
+  return finite.length ? finite.reduce((acc, v) => acc + v, 0) / finite.length : 0
 }
 
-function stdDev(values) {
-  if (values.length < 2) return 0
-  const m = mean(values)
-  const variance = values.reduce((acc, v) => acc + (v - m) ** 2, 0) / values.length
+export function stdDev(values) {
+  const finite = Array.isArray(values) ? values.filter(isFiniteReal) : []
+  if (finite.length < 2) return 0
+  const m = mean(finite)
+  const variance = finite.reduce((acc, v) => acc + (v - m) ** 2, 0) / finite.length
   return Math.sqrt(variance)
 }
 
-function median(values) {
-  if (!values.length) return null
-  const sorted = [...values].sort((a, b) => a - b)
+export function sampleStdDev(values) {
+  const finite = Array.isArray(values) ? values.filter(isFiniteReal) : []
+  if (finite.length < 2) return null
+  const m = mean(finite)
+  const variance = finite.reduce((acc, v) => acc + (v - m) ** 2, 0) / (finite.length - 1)
+  return Math.sqrt(variance)
+}
+
+export function median(values) {
+  const finite = Array.isArray(values) ? values.filter(isFiniteReal) : []
+  if (!finite.length) return null
+  const sorted = [...finite].sort((a, b) => a - b)
   const mid = Math.floor(sorted.length / 2)
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+
+export function medianAbsoluteDeviation(values) {
+  const finite = Array.isArray(values) ? values.filter(isFiniteReal) : []
+  if (!finite.length) return { median: null, mad: null, count: 0 }
+  const med = median(finite)
+  const deviations = finite.map(v => Math.abs(v - med))
+  return {
+    median: med,
+    mad: median(deviations),
+    count: finite.length,
+  }
+}
+
+export function robustStdDev(values, fallbackSigma = null, madScale = DEFAULT_DETECTOR_CONFIG.madScaleFactor) {
+  const { median: med, mad, count } = medianAbsoluteDeviation(values)
+  const sd = sampleStdDev(values)
+  const rawRobust = mad !== null ? madScale * mad : null
+  const zeroVariance = count < 2 || ((rawRobust === 0 || rawRobust === null) && (sd === 0 || sd === null))
+  let effectiveSigma = null
+  if (rawRobust !== null && rawRobust > 0) {
+    effectiveSigma = rawRobust
+  } else if (sd !== null && sd > 0) {
+    effectiveSigma = sd
+  } else if (fallbackSigma !== null && Number.isFinite(fallbackSigma) && fallbackSigma > 0) {
+    effectiveSigma = fallbackSigma
+  }
+  return {
+    median: med,
+    mad,
+    robustSigma: rawRobust,
+    sampleStdDev: sd,
+    effectiveSigma,
+    zeroVariance,
+    count,
+  }
+}
+
+export function standardizedResidual(residual, mu0 = 0, sigma0 = 1, minSigma = 1e-6) {
+  if (!isFiniteReal(residual) || !isFiniteReal(mu0) || !isFiniteReal(sigma0) || sigma0 < 0) return null
+  const denom = Math.max(sigma0, minSigma)
+  if (denom <= 0) return null
+  return (residual - mu0) / denom
 }
 
 /**
@@ -174,35 +257,303 @@ export function prepareRunSamples(history) {
   return { run: activeRun, samples, duplicateCount, invalidCount }
 }
 
-/**
- * Calibrate flow/pressure residual thresholds from healthy baseline data when
- * sufficient healthy samples exist; otherwise fall back to prototype defaults.
- */
-export function calibrateThresholds(reference, config = DEFAULT_DETECTOR_CONFIG, healthyResiduals = null) {
-  const cfg = { ...DEFAULT_DETECTOR_CONFIG, ...config }
-
-  if (Array.isArray(healthyResiduals) && healthyResiduals.length >= cfg.minCalibrationSamples) {
-    const flowRes = healthyResiduals.map(r => Math.abs(r.flowResidualLps)).filter(Number.isFinite)
-    const pressRes = healthyResiduals
-      .flatMap(r => r.pressureDeficitsM ?? [])
-      .map(Math.abs)
-      .filter(Number.isFinite)
-    if (flowRes.length >= cfg.minCalibrationSamples && pressRes.length >= cfg.minCalibrationSamples) {
-      return {
-        mode: 'calibrated_from_healthy_residuals',
-        sampleCount: flowRes.length,
-        flowThresholdLps: Number(Math.max(cfg.minFlowThresholdLps, mean(flowRes) + 3 * stdDev(flowRes)).toFixed(3)),
-        pressureThresholdM: Number(Math.max(cfg.minPressureThresholdM, mean(pressRes) + 3 * stdDev(pressRes)).toFixed(3)),
+function extractCalibrationSamples(healthyResiduals) {
+  const flowSamples = []
+  const pressureSamples = []
+  const flowByChannel = new Map()
+  const pressureByChannel = new Map()
+  if (!Array.isArray(healthyResiduals)) {
+    return { flowSamples, pressureSamples, flowByChannel, pressureByChannel }
+  }
+  for (const r of healthyResiduals) {
+    if (!r || typeof r !== 'object') continue
+    if (isFiniteReal(r.flowResidualLps)) flowSamples.push(r.flowResidualLps)
+    if (Array.isArray(r.pressureDeficitsM)) {
+      r.pressureDeficitsM.forEach((v, idx) => {
+        if (isFiniteReal(v)) {
+          pressureSamples.push(v)
+          const ch = CHANNELS[idx + 1]
+          if (!pressureByChannel.has(ch)) pressureByChannel.set(ch, [])
+          pressureByChannel.get(ch).push(v)
+        }
+      })
+    }
+    if (r.sensorResiduals && typeof r.sensorResiduals === 'object') {
+      for (const [id, v] of Object.entries(r.sensorResiduals)) {
+        if (!isFiniteReal(v)) continue
+        const isFlow = id === 'Q0' || id.endsWith('-Q0')
+        if (isFlow) {
+          flowSamples.push(v)
+          if (!flowByChannel.has(id)) flowByChannel.set(id, [])
+          flowByChannel.get(id).push(v)
+        } else {
+          pressureSamples.push(v)
+          if (!pressureByChannel.has(id)) pressureByChannel.set(id, [])
+          pressureByChannel.get(id).push(v)
+        }
       }
+    }
+  }
+  return { flowSamples, pressureSamples, flowByChannel, pressureByChannel }
+}
+
+/**
+ * Calibrate adaptive flow and pressure residual thresholds using signed healthy
+ * residuals (median + k * robustSigma). Falls back explicitly to documented
+ * simulator noise assumptions (citywide) or legacy IoT prototype defaults when
+ * empirical noisy healthy residuals are unavailable.
+ */
+export function calibrateThresholds(
+  reference,
+  config = DEFAULT_DETECTOR_CONFIG,
+  healthyResiduals = null,
+  options = {}
+) {
+  const cfg = { ...DEFAULT_DETECTOR_CONFIG, ...config }
+  const digitalTwin = options.digitalTwin ?? null
+  const isCitywide = Boolean(
+    options.isCitywide ||
+      digitalTwin?.manifest?.stats?.zones > 1 ||
+      (Array.isArray(reference) && reference.some(r => r && r.sensors))
+  )
+  const simFlowSd = digitalTwin?.modelAssumptions?.flow_noise_sd_lps ?? cfg.fallbackFlowNoiseSdLps
+  const simPressureSd = digitalTwin?.modelAssumptions?.pressure_noise_sd_m ?? cfg.fallbackPressureNoiseSdM
+
+  const { flowSamples, pressureSamples, flowByChannel, pressureByChannel } =
+    extractCalibrationSamples(healthyResiduals)
+
+  const flowStats = robustStdDev(flowSamples, null, cfg.madScaleFactor)
+  const pressureStats = robustStdDev(pressureSamples, null, cfg.madScaleFactor)
+
+  const hasEmpiricalFlow = flowSamples.length >= cfg.minCalibrationSamples && flowStats.effectiveSigma > 0
+  const hasEmpiricalPressure =
+    pressureSamples.length >= cfg.minCalibrationSamples && pressureStats.effectiveSigma > 0
+
+  if (hasEmpiricalFlow) {
+    const sigmaFlow = flowStats.effectiveSigma
+    const sigmaPressure = hasEmpiricalPressure
+      ? pressureStats.effectiveSigma
+      : isCitywide
+        ? simPressureSd
+        : cfg.minPressureThresholdM / cfg.pressureSigmaMultiplier
+    const medianFlow = flowStats.median ?? 0
+    const medianPressure = hasEmpiricalPressure ? (pressureStats.median ?? 0) : 0
+    const rawFlowT = Math.max(1e-4, medianFlow + cfg.flowSigmaMultiplier * sigmaFlow)
+    const rawPressT = Math.max(1e-4, medianPressure + cfg.pressureSigmaMultiplier * sigmaPressure)
+    const applyLegacyClamp = Boolean(options.legacyClamp)
+
+    const channelThresholds = {}
+    for (const [id, vals] of flowByChannel.entries()) {
+      const st = robustStdDev(vals, sigmaFlow, cfg.madScaleFactor)
+      if (vals.length >= cfg.minCalibrationSamples && st.effectiveSigma > 0) {
+        channelThresholds[id] = {
+          kind: 'flow',
+          median: Number((st.median ?? 0).toFixed(4)),
+          mad: st.mad !== null ? Number(st.mad.toFixed(4)) : null,
+          sigma: Number(st.effectiveSigma.toFixed(4)),
+          threshold: Number(Math.max(1e-4, (st.median ?? 0) + cfg.flowSigmaMultiplier * st.effectiveSigma).toFixed(4)),
+          sampleCount: vals.length,
+        }
+      }
+    }
+    for (const [id, vals] of pressureByChannel.entries()) {
+      const st = robustStdDev(vals, sigmaPressure, cfg.madScaleFactor)
+      if (vals.length >= cfg.minCalibrationSamples && st.effectiveSigma > 0) {
+        channelThresholds[id] = {
+          kind: 'pressure',
+          median: Number((st.median ?? 0).toFixed(4)),
+          mad: st.mad !== null ? Number(st.mad.toFixed(4)) : null,
+          sigma: Number(st.effectiveSigma.toFixed(4)),
+          threshold: Number(Math.max(1e-4, (st.median ?? 0) + cfg.pressureSigmaMultiplier * st.effectiveSigma).toFixed(4)),
+          sampleCount: vals.length,
+        }
+      }
+    }
+
+    return {
+      mode: 'calibrated_from_healthy_residuals',
+      source: 'Signed empirical healthy residuals (Median + 1.4826 * MAD)',
+      sampleCount: flowSamples.length,
+      pressureSampleCount: pressureSamples.length,
+      medianFlowResidualLps: Number(medianFlow.toFixed(4)),
+      madFlowLps: flowStats.mad !== null ? Number(flowStats.mad.toFixed(4)) : null,
+      robustSigmaFlowLps: Number(sigmaFlow.toFixed(4)),
+      sampleSdFlowLps: flowStats.sampleStdDev !== null ? Number(flowStats.sampleStdDev.toFixed(4)) : null,
+      medianPressureDeficitM: Number(medianPressure.toFixed(4)),
+      madPressureM: pressureStats.mad !== null ? Number(pressureStats.mad.toFixed(4)) : null,
+      robustSigmaPressureM: Number(sigmaPressure.toFixed(4)),
+      kFlow: cfg.flowSigmaMultiplier,
+      kPressure: cfg.pressureSigmaMultiplier,
+      flowThresholdLps: Number(
+        (applyLegacyClamp ? Math.max(cfg.minFlowThresholdLps, rawFlowT) : rawFlowT).toFixed(4)
+      ),
+      pressureThresholdM: Number(
+        (applyLegacyClamp ? Math.max(cfg.minPressureThresholdM, rawPressT) : rawPressT).toFixed(4)
+      ),
+      channelThresholds,
+    }
+  }
+
+  if (isCitywide) {
+    return {
+      mode: 'provisional_simulator_noise_assumptions',
+      source: 'Simulator noise priors (noiseless healthy_baseline.json cannot calibrate noise variance)',
+      sampleCount: flowSamples.length,
+      pressureSampleCount: pressureSamples.length,
+      medianFlowResidualLps: 0,
+      madFlowLps: null,
+      robustSigmaFlowLps: simFlowSd,
+      sampleSdFlowLps: null,
+      medianPressureDeficitM: 0,
+      madPressureM: null,
+      robustSigmaPressureM: simPressureSd,
+      kFlow: cfg.flowSigmaMultiplier,
+      kPressure: cfg.pressureSigmaMultiplier,
+      flowThresholdLps: Number((cfg.flowSigmaMultiplier * simFlowSd).toFixed(4)),
+      pressureThresholdM: Number((cfg.pressureSigmaMultiplier * simPressureSd).toFixed(4)),
+      channelThresholds: {},
     }
   }
 
   return {
     mode: 'prototype_defaults',
-    sampleCount: Array.isArray(healthyResiduals) ? healthyResiduals.length : 0,
+    source: 'Legacy 4-channel IoT prototype thresholds',
+    sampleCount: flowSamples.length,
+    pressureSampleCount: pressureSamples.length,
+    medianFlowResidualLps: 0,
+    madFlowLps: null,
+    robustSigmaFlowLps: null,
+    sampleSdFlowLps: null,
+    medianPressureDeficitM: 0,
+    madPressureM: null,
+    robustSigmaPressureM: null,
+    kFlow: cfg.flowSigmaMultiplier,
+    kPressure: cfg.pressureSigmaMultiplier,
     flowThresholdLps: cfg.minFlowThresholdLps,
     pressureThresholdM: cfg.minPressureThresholdM,
+    channelThresholds: {},
   }
+}
+
+/**
+ * Causal leave-one-out common demand adjustment for multi-zone networks.
+ * At step t only, estimates a common scaling factor alpha_{-z, t} using the
+ * median of observed/expected flow ratios across all valid peer zones j != z,
+ * preventing any target zone leak from absorbing into its own baseline.
+ */
+export function computeCausalAdjustedBaseline({
+  zoneObservedFlow,
+  zoneExpectedFlow,
+  sigmaFlowBaseLps = DEFAULT_DETECTOR_CONFIG.fallbackFlowNoiseSdLps,
+  config = DEFAULT_DETECTOR_CONFIG,
+}) {
+  const cfg = { ...DEFAULT_DETECTOR_CONFIG, ...config }
+  const zones = [...zoneExpectedFlow.keys()]
+  const result = new Map()
+
+  for (const targetZone of zones) {
+    const expFlow = zoneExpectedFlow.get(targetZone)
+    const peerObsFlows = []
+    const peerExpectedFlows = []
+    const peerRatios = []
+    const peerDeltas = []
+
+    for (const peerZone of zones) {
+      if (peerZone === targetZone) continue
+      const pObs = zoneObservedFlow.get(peerZone)
+      const pExp = zoneExpectedFlow.get(peerZone)
+      if (isValidNumber(pObs) && isFiniteReal(pExp) && pExp > 0) {
+        const ratio = pObs / pExp
+        if (ratio >= 0.25 && ratio <= 4.0) {
+          peerObsFlows.push(pObs)
+          peerExpectedFlows.push(pExp)
+          peerRatios.push(ratio)
+          peerDeltas.push(pObs - pExp)
+        }
+      }
+    }
+
+    if (!isFiniteReal(expFlow) || expFlow <= 0) {
+      result.set(targetZone, {
+        zone: targetZone,
+        adjusted: false,
+        adjustmentMode: 'none',
+        factor: 1,
+        deltaLps: 0,
+        expectedFlowLps: expFlow ?? null,
+        adjustedExpectedFlowLps: expFlow ?? null,
+        adjustmentSigmaLps: 0,
+        peerZoneCount: peerRatios.length,
+        uncertaintyNote: 'Missing or non-positive healthy expected flow.',
+      })
+      continue
+    }
+
+    if (peerRatios.length < cfg.minPeerZonesForAdjustment) {
+      result.set(targetZone, {
+        zone: targetZone,
+        adjusted: false,
+        adjustmentMode: 'none',
+        factor: 1,
+        deltaLps: 0,
+        expectedFlowLps: Number(expFlow.toFixed(4)),
+        adjustedExpectedFlowLps: Number(expFlow.toFixed(4)),
+        adjustmentSigmaLps: 0,
+        peerZoneCount: peerRatios.length,
+        uncertaintyNote: `Only ${peerRatios.length}/${cfg.minPeerZonesForAdjustment} peer zones active; unadjusted baseline retained.`,
+      })
+      continue
+    }
+
+    const { median: multFactor, mad: ratioMad } = medianAbsoluteDeviation(peerRatios)
+    const { median: addDelta, mad: rawDeltaMad } = medianAbsoluteDeviation(peerDeltas)
+
+    // Compare leave-one-out peer fit residuals for multiplicative demand scaling vs additive refill offset
+    const multFitErrors = peerObsFlows.map((pObs, idx) => pObs - peerExpectedFlows[idx] * multFactor)
+    const addFitErrors = peerObsFlows.map((pObs, idx) => pObs - (peerExpectedFlows[idx] + addDelta))
+    const multFitMad = medianAbsoluteDeviation(multFitErrors).mad ?? 0
+    const addFitMad = medianAbsoluteDeviation(addFitErrors).mad ?? 0
+
+    const useAdditiveOffset = addFitMad + 0.01 < multFitMad && expFlow + addDelta > 0
+
+    const adjustedExpectedFlowLps = useAdditiveOffset
+      ? expFlow + addDelta
+      : expFlow * multFactor
+    const effectiveFactor = adjustedExpectedFlowLps / expFlow
+    const peerExpMedian = median(peerExpectedFlows) ?? 1.0
+
+    let adjustmentSigmaLps
+    let peerRatioSpread
+    if (useAdditiveOffset) {
+      const addScaleSigma = cfg.madScaleFactor * (rawDeltaMad ?? 0)
+      const theoreticalMedianDeltaSd = (1.253 * sigmaFlowBaseLps) / Math.sqrt(peerDeltas.length)
+      adjustmentSigmaLps = Math.max(addScaleSigma, theoreticalMedianDeltaSd)
+      peerRatioSpread = peerExpMedian > 0 ? (rawDeltaMad ?? 0) * cfg.madScaleFactor / peerExpMedian : 0
+    } else {
+      const scaleSpread = ratioMad !== null ? cfg.madScaleFactor * ratioMad : 0
+      const theoreticalMedianSd =
+        peerExpMedian > 0 ? (1.253 * sigmaFlowBaseLps) / (peerExpMedian * Math.sqrt(peerRatios.length)) : 0
+      const ratioUncertainty = Math.max(scaleSpread, theoreticalMedianSd)
+      adjustmentSigmaLps = expFlow * ratioUncertainty
+      peerRatioSpread = scaleSpread
+    }
+
+    result.set(targetZone, {
+      zone: targetZone,
+      adjusted: true,
+      adjustmentMode: useAdditiveOffset ? 'additive_offset' : 'multiplicative_scale',
+      factor: Number(effectiveFactor.toFixed(4)),
+      deltaLps: Number((adjustedExpectedFlowLps - expFlow).toFixed(4)),
+      expectedFlowLps: Number(expFlow.toFixed(4)),
+      adjustedExpectedFlowLps: Number(adjustedExpectedFlowLps.toFixed(4)),
+      adjustmentSigmaLps: Number(adjustmentSigmaLps.toFixed(4)),
+      peerZoneCount: peerRatios.length,
+      peerRatioSpread: Number(peerRatioSpread.toFixed(4)),
+      uncertaintyNote: null,
+    })
+  }
+
+  return result
 }
 
 /**
@@ -245,8 +596,312 @@ export function computeIncidentPriorityQueue(incidents) {
 }
 
 /**
- * Run end-to-end analytics on a telemetry run against a healthy baseline and
- * validated Bengaluru reference datasets.
+ * Create initial one-sided upper flow CUSUM state for one monitoring zone.
+ */
+export function createZoneCusumState(zone, calibrationSource = 'unknown') {
+  return {
+    zone,
+    cusum: 0,
+    peakCusum: 0,
+    standardizedResidual: null,
+    thresholdCrossing: false,
+    sustainedCrossing: false,
+    firstAlarmStep: null,
+    consecutiveValidSteps: 0,
+    positiveDriftStreak: 0,
+    alarmStreak: 0,
+    validSampleCount: 0,
+    missingFlowStreak: 0,
+    gapResetCount: 0,
+    lastStep: null,
+    gapResetApplied: false,
+    calibrationSource,
+  }
+}
+
+/**
+ * Advance a zone's one-sided upper flow CUSUM by one causal step:
+ *   Z_t = (rQ_t - mu0) / sigma0
+ *   C_t = max(0, C_{t-1} + Z_t - k)
+ * Explicitly decays/resets across missed time intervals or missing flow readings
+ * without absorbing outages or emitting NaN on zero variance.
+ */
+export function advanceZoneCusum(
+  prevState,
+  {
+    step,
+    residualLps,
+    mu0 = 0,
+    sigma0 = DEFAULT_DETECTOR_CONFIG.fallbackFlowNoiseSdLps,
+    calibrationSource = null,
+    config = DEFAULT_DETECTOR_CONFIG,
+  }
+) {
+  const cfg = { ...DEFAULT_DETECTOR_CONFIG, ...config }
+  const next = {
+    ...(prevState ?? createZoneCusumState('unknown', calibrationSource || 'unknown')),
+    ...(calibrationSource ? { calibrationSource } : {}),
+    gapResetApplied: false,
+  }
+
+  if (next.lastStep !== null && Number.isSafeInteger(step)) {
+    const gap = step - next.lastStep - 1
+    if (gap >= cfg.cusumMaxGapSteps) {
+      next.cusum = 0
+      next.consecutiveValidSteps = 0
+      next.positiveDriftStreak = 0
+      next.alarmStreak = 0
+      next.thresholdCrossing = false
+      next.sustainedCrossing = false
+      next.gapResetCount += 1
+      next.gapResetApplied = true
+    } else if (gap > 0) {
+      next.cusum = Number((next.cusum * 0.5 ** gap).toFixed(4))
+      next.consecutiveValidSteps = 0
+      next.positiveDriftStreak = 0
+      next.alarmStreak = 0
+    }
+  }
+
+  next.lastStep = step
+
+  if (residualLps === null || !isFiniteReal(residualLps)) {
+    next.missingFlowStreak += 1
+    next.consecutiveValidSteps = 0
+    next.positiveDriftStreak = 0
+    next.alarmStreak = 0
+    next.standardizedResidual = null
+    next.sustainedCrossing = false
+    if (next.missingFlowStreak >= cfg.cusumMaxGapSteps && next.cusum > 0) {
+      next.cusum = 0
+      next.thresholdCrossing = false
+      next.gapResetCount += 1
+      next.gapResetApplied = true
+    } else {
+      next.thresholdCrossing = next.cusum > cfg.cusumH
+    }
+    return next
+  }
+
+  next.missingFlowStreak = 0
+  next.validSampleCount += 1
+  next.consecutiveValidSteps += 1
+
+  const z = standardizedResidual(residualLps, mu0, sigma0, 1e-6)
+  if (z === null) {
+    next.standardizedResidual = null
+    next.thresholdCrossing = false
+    next.sustainedCrossing = false
+    return next
+  }
+
+  next.standardizedResidual = Number(z.toFixed(4))
+  next.cusum = Number(Math.max(0, next.cusum + z - cfg.cusumK).toFixed(4))
+  next.peakCusum = Number(Math.max(next.peakCusum, next.cusum).toFixed(4))
+  next.thresholdCrossing = next.cusum > cfg.cusumH
+
+  if (z > cfg.cusumK) next.positiveDriftStreak += 1
+  else next.positiveDriftStreak = 0
+
+  if (next.thresholdCrossing) {
+    if (next.firstAlarmStep === null) next.firstAlarmStep = step
+    next.alarmStreak += 1
+  } else {
+    next.alarmStreak = 0
+  }
+
+  next.sustainedCrossing =
+    next.thresholdCrossing &&
+    next.consecutiveValidSteps >= cfg.cusumMinConsecutiveSteps &&
+    next.positiveDriftStreak >= cfg.cusumMinConsecutiveSteps &&
+    next.alarmStreak >= 1
+
+  return next
+}
+
+/**
+ * Create initial Phase 3 causal temporal classification state for one zone.
+ */
+export function createZoneTemporalState(zone) {
+  return {
+    zone,
+    internalState: 'Normal',
+    validObservationCount: 0,
+    consecutiveAbnormalCount: 0,
+    positiveResidualCount: 0,
+    rollingWindow: [],
+    rollingMeanResidualLps: null,
+    rollingResidualSdLps: null,
+    positiveResidualPersistence: 0,
+    sustainedExcessDurationSec: 0,
+    recoveryStreak: 0,
+    recoveryStep: null,
+    firstAbnormalStep: null,
+    lastAbnormalStep: null,
+    hasUnconfirmedAnomaly: false,
+    confirmedLeakActive: false,
+  }
+}
+
+/**
+ * Update per-zone causal temporal features & classification state machine using
+ * only observations through the current step. Explicitly distinguishes short
+ * recovering demand pulses from sustained leaks and preserves completed incidents.
+ */
+export function advanceZoneTemporalState(
+  prevTemporal,
+  prevCusum,
+  {
+    step,
+    stepSeconds = STEP_DURATION_SECONDS,
+    residualLps,
+    flowExceeded,
+    pressureExceeded,
+    zoneAllPressurePresent,
+    missingFlow,
+    config = DEFAULT_DETECTOR_CONFIG,
+  }
+) {
+  const cfg = { ...DEFAULT_DETECTOR_CONFIG, ...config }
+  const tState = {
+    ...(prevTemporal ?? createZoneTemporalState(prevCusum.zone)),
+    rollingWindow: [...(prevTemporal?.rollingWindow ?? [])],
+  }
+  const cusum = { ...prevCusum }
+  const z = cusum.standardizedResidual
+
+  if (missingFlow || residualLps === null || !isFiniteReal(residualLps)) {
+    tState.consecutiveAbnormalCount = 0
+    tState.sustainedExcessDurationSec = 0
+    tState.recoveryStreak = 0
+    tState.internalState = tState.confirmedLeakActive
+      ? 'Persistent abnormality'
+      : tState.hasUnconfirmedAnomaly
+        ? 'Candidate anomaly'
+        : 'Insufficient evidence'
+    return { temporal: tState, cusum }
+  }
+
+  tState.validObservationCount += 1
+  tState.rollingWindow.push(residualLps)
+  if (tState.rollingWindow.length > cfg.rollingWindowSteps) {
+    tState.rollingWindow.shift()
+  }
+  tState.rollingMeanResidualLps = Number(mean(tState.rollingWindow).toFixed(4))
+  tState.rollingResidualSdLps =
+    tState.rollingWindow.length >= 2
+      ? Number((sampleStdDev(tState.rollingWindow) ?? 0).toFixed(4))
+      : 0
+  const posInWindow = tState.rollingWindow.filter(v => v > 0).length
+  tState.positiveResidualPersistence = Number((posInWindow / tState.rollingWindow.length).toFixed(3))
+
+  const stepAbnormal =
+    flowExceeded ||
+    pressureExceeded ||
+    (z !== null && z > cfg.cusumK) ||
+    (cusum.thresholdCrossing && z !== null && z > 0)
+
+  const stepRecoveredBaseline = z !== null && Math.abs(z) <= cfg.recoveryZThreshold
+
+  if (z !== null && z > cfg.cusumK) {
+    tState.consecutiveAbnormalCount += 1
+    tState.positiveResidualCount += 1
+    tState.recoveryStreak = 0
+    if (tState.firstAbnormalStep === null) tState.firstAbnormalStep = step
+    tState.lastAbnormalStep = step
+  } else if (pressureExceeded) {
+    tState.consecutiveAbnormalCount += 1
+    tState.recoveryStreak = 0
+    if (tState.firstAbnormalStep === null) tState.firstAbnormalStep = step
+    tState.lastAbnormalStep = step
+  } else {
+    tState.consecutiveAbnormalCount = 0
+    if (stepRecoveredBaseline) {
+      tState.recoveryStreak += 1
+    } else {
+      tState.recoveryStreak = 0
+    }
+  }
+  tState.sustainedExcessDurationSec = tState.consecutiveAbnormalCount * stepSeconds
+
+  const hasSustainedCusum =
+    cusum.thresholdCrossing &&
+    tState.validObservationCount >= cfg.minValidObservations &&
+    tState.consecutiveAbnormalCount >= cfg.cusumMinConsecutiveSteps &&
+    cusum.alarmStreak >= cfg.minSustainedAlarmSteps
+
+  const hasSustainedPressureFlow =
+    (flowExceeded || pressureExceeded) &&
+    pressureExceeded &&
+    tState.consecutiveAbnormalCount >= cfg.persistenceRequired
+
+  if (stepAbnormal && !stepRecoveredBaseline) {
+    if (hasSustainedCusum || hasSustainedPressureFlow || (flowExceeded && !zoneAllPressurePresent && tState.consecutiveAbnormalCount >= cfg.cusumMinConsecutiveSteps)) {
+      tState.internalState = 'Persistent abnormality'
+      tState.confirmedLeakActive = true
+      tState.hasUnconfirmedAnomaly = false
+    } else if (!tState.confirmedLeakActive) {
+      tState.internalState = 'Candidate anomaly'
+      tState.hasUnconfirmedAnomaly = true
+    } else {
+      tState.internalState = 'Persistent abnormality'
+    }
+    return { temporal: tState, cusum }
+  }
+
+  // Handle recovery towards healthy baseline
+  if (tState.confirmedLeakActive) {
+    if (tState.recoveryStreak >= cfg.recoveryStepsRequired) {
+      tState.internalState = 'Completed incident'
+      tState.confirmedLeakActive = false
+      tState.recoveryStep = step
+      tState.firstAbnormalStep = null
+      // Reset live CUSUM once completed episode has recovered cleanly
+      cusum.cusum = 0
+      cusum.thresholdCrossing = false
+      cusum.sustainedCrossing = false
+      cusum.alarmStreak = 0
+      cusum.positiveDriftStreak = 0
+    } else {
+      tState.internalState = 'Recovery'
+      cusum.cusum = Number((cusum.cusum * cfg.postRecoveryCusumDecay).toFixed(4))
+      cusum.thresholdCrossing = cusum.cusum > cfg.cusumH
+      cusum.sustainedCrossing = false
+    }
+    return { temporal: tState, cusum }
+  }
+
+  if (tState.hasUnconfirmedAnomaly || cusum.cusum > 0) {
+    if (tState.recoveryStreak >= cfg.recoveryStepsRequired) {
+      tState.internalState = 'Normal'
+      tState.hasUnconfirmedAnomaly = false
+      tState.firstAbnormalStep = null
+      tState.recoveryStep = step
+      cusum.cusum = 0
+      cusum.thresholdCrossing = false
+      cusum.sustainedCrossing = false
+      cusum.alarmStreak = 0
+      cusum.positiveDriftStreak = 0
+    } else if (stepRecoveredBaseline) {
+      tState.internalState = 'Temporary consumption pulse'
+      cusum.cusum = Number((cusum.cusum * cfg.postRecoveryCusumDecay).toFixed(4))
+      cusum.thresholdCrossing = cusum.cusum > cfg.cusumH
+      cusum.sustainedCrossing = false
+    } else {
+      tState.internalState = 'Candidate anomaly'
+    }
+    return { temporal: tState, cusum }
+  }
+
+  tState.internalState = tState.recoveryStreak > 0 && tState.lastAbnormalStep !== null && step - tState.lastAbnormalStep <= cfg.recoveryStepsRequired
+    ? 'Recovery'
+    : 'Normal'
+  return { temporal: tState, cusum }
+}
+/**
+ * Run end-to-end causal analytics on a telemetry run against a healthy baseline,
+ * adaptive thresholds, per-zone CUSUM, temporal state classification, and
+ * preserved leak incident history.
  */
 export function analyzeTelemetryRun({
   history = [],
@@ -263,7 +918,13 @@ export function analyzeTelemetryRun({
   const serviceThresholdM = digitalTwin?.manifest?.service_threshold_m ?? 12.0
   const sensorCatalog = buildSensorCatalog(digitalTwin, network)
   const { run, samples, duplicateCount, invalidCount } = prepareRunSamples(history)
-  const calibration = calibrateThresholds(reference, cfg, healthyResiduals)
+  const isCitywide =
+    samples.some(s => Boolean(s.sensors)) ||
+    Boolean(digitalTwin?.manifest?.stats?.zones > 1)
+  const calibration = calibrateThresholds(reference, cfg, healthyResiduals, {
+    isCitywide,
+    digitalTwin,
+  })
 
   const refByStep = new Map()
   if (Array.isArray(reference)) {
@@ -290,6 +951,12 @@ export function analyzeTelemetryRun({
         ? 'No valid sensor telemetry samples in active run.'
         : 'Healthy baseline reference is required to compute residuals.',
       calibration,
+      baselineAdjustment: null,
+      cusum: null,
+      temporalClassification: null,
+      statisticalEvidence: null,
+      preservedIncidents: [],
+      recoveryStatus: 'none',
       latestResiduals: null,
       persistence: { anomalousInWindow: 0, windowSize: 0, required: cfg.persistenceRequired },
       missingChannels: [],
@@ -297,6 +964,10 @@ export function analyzeTelemetryRun({
       duplicateCount,
       invalidCount,
       localisationStatus: 'unavailable',
+      localisationState: 'Insufficient evidence',
+      localisationReason: !samples.length
+        ? 'No valid sensor telemetry samples in active run.'
+        : 'Healthy baseline reference is required to compute residuals.',
       historicalComparison: null,
       incidents: [],
       stepDiagnostics: [],
@@ -306,6 +977,31 @@ export function analyzeTelemetryRun({
   const orderedRef = [...refByStep.values()].sort((a, b) => a.step - b.step)
   const stepDiagnostics = []
   let missingIntervalCount = 0
+  const zoneCusumStates = new Map()
+  const zoneTemporalStates = new Map()
+  const preservedIncidentsMap = new Map()
+  const rawFlowNoise = digitalTwin?.modelAssumptions?.flow_noise_sd_lps
+  const rawPressNoise = digitalTwin?.modelAssumptions?.pressure_noise_sd_m
+  const modelFlowNoiseSd =
+    typeof rawFlowNoise === 'number' && Number.isFinite(rawFlowNoise) && rawFlowNoise > 0
+      ? rawFlowNoise
+      : cfg.fallbackFlowNoiseSdLps
+  const modelPressNoiseSd =
+    typeof rawPressNoise === 'number' && Number.isFinite(rawPressNoise) && rawPressNoise > 0
+      ? rawPressNoise
+      : cfg.fallbackPressureNoiseSdM
+
+  const baseFlowSigma = Math.max(
+    calibration.robustSigmaFlowLps ??
+      (isCitywide ? modelFlowNoiseSd : calibration.flowThresholdLps / cfg.flowSigmaMultiplier),
+    1e-6
+  )
+  const basePressSigma = Math.max(
+    calibration.robustSigmaPressureM ??
+      (isCitywide ? modelPressNoiseSd : calibration.pressureThresholdM / cfg.pressureSigmaMultiplier),
+    1e-6
+  )
+  const mu0Flow = calibration.medianFlowResidualLps ?? 0
 
   for (let i = 0; i < samples.length; i++) {
     const sample = samples[i]
@@ -325,102 +1021,414 @@ export function analyzeTelemetryRun({
         ? [...new Set([...sensorCatalog.keys(), ...Object.keys(obsSensors)])]
         : Object.keys(obsSensors)
 
-      const sensorResiduals = {}
+      const zoneObsFlow = new Map()
+      const zoneExpFlow = new Map()
+      const zoneFlowIds = new Map()
+      const zonePressureSensors = new Map()
       const missingChannels = []
-      const zoneFlowMap = new Map()
-      const zonePressureMap = new Map()
-      let obsFlowSum = 0
-      let expFlowSum = 0
-      let validFlowCount = 0
-      let validPressureCount = 0
-      let totalPressureCount = 0
 
       for (const id of sensorIds) {
         const meta = parseSensorMeta(id, sensorCatalog)
         const obs = obsSensors[id] ?? null
         const exp = expSensors?.[id] ?? null
         if (obs === null) missingChannels.push(id)
+        const z = meta.zone || 'CITY'
 
         if (meta.kind === 'flow') {
+          if (!zoneFlowIds.has(z)) zoneFlowIds.set(z, [])
+          zoneFlowIds.get(z).push(id)
           if (baseline && isValidNumber(obs) && isValidNumber(exp)) {
-            const diff = Number((obs - exp).toFixed(4))
-            sensorResiduals[id] = diff
-            obsFlowSum += obs
-            expFlowSum += exp
-            validFlowCount++
-            if (meta.zone) zoneFlowMap.set(meta.zone, (zoneFlowMap.get(meta.zone) ?? 0) + diff)
+            zoneObsFlow.set(z, (zoneObsFlow.get(z) ?? 0) + obs)
+            zoneExpFlow.set(z, (zoneExpFlow.get(z) ?? 0) + exp)
           } else {
-            sensorResiduals[id] = null
+            if (zoneExpFlow.has(z) === false && baseline && isValidNumber(exp)) {
+              zoneExpFlow.set(z, exp)
+            }
+            if (obs === null) zoneObsFlow.set(z, null)
           }
         } else {
-          totalPressureCount++
-          if (baseline && isValidNumber(obs) && isValidNumber(exp)) {
-            const deficit = Number((exp - obs).toFixed(4))
-            sensorResiduals[id] = deficit
-            validPressureCount++
-            if (meta.zone) {
-              const prev = zonePressureMap.get(meta.zone)
-              if (!prev || deficit > prev.deficit) {
-                zonePressureMap.set(meta.zone, { zone: meta.zone, channel: id, deficit })
-              }
+          if (!zonePressureSensors.has(z)) zonePressureSensors.set(z, [])
+          zonePressureSensors.get(z).push({ id, obs, exp })
+        }
+      }
+
+      const demandAdjByZone = baseline
+        ? computeCausalAdjustedBaseline({
+            zoneObservedFlow: zoneObsFlow,
+            zoneExpectedFlow: zoneExpFlow,
+            sigmaFlowBaseLps: baseFlowSigma,
+            config: cfg,
+          })
+        : new Map()
+
+      const sensorResiduals = {}
+      const rawSensorResiduals = {}
+      const sensorSigmas = {}
+      const zoneStats = {}
+      const allZones = new Set([
+        ...zoneFlowIds.keys(),
+        ...zonePressureSensors.keys(),
+        ...zoneObsFlow.keys(),
+        ...zoneExpFlow.keys(),
+      ])
+
+      let obsFlowSum = 0
+      let expFlowSum = 0
+      let adjExpFlowSum = 0
+      let adjFlowResSum = 0
+      let validFlowZoneCount = 0
+
+      for (const z of allZones) {
+        const obsQ = zoneObsFlow.get(z) ?? null
+        const expQ = zoneExpFlow.get(z) ?? null
+        const adjInfo = demandAdjByZone.get(z)
+        const adjExpQ = adjInfo?.adjustedExpectedFlowLps ?? expQ
+        const adjSigma = adjInfo?.adjustmentSigmaLps ?? 0
+        const effSigmaQ = Math.sqrt(baseFlowSigma ** 2 + adjSigma ** 2)
+        const flowChannelId = zoneFlowIds.get(z)?.[0] || `BLR-${z}-Q0`
+        const channelCal = calibration.channelThresholds?.[flowChannelId]
+        const zoneFlowMu = channelCal?.median ?? mu0Flow
+        const zoneFlowSigma = channelCal?.sigma ? Math.sqrt(channelCal.sigma ** 2 + adjSigma ** 2) : effSigmaQ
+        const adaptiveFlowThreshold = Number(
+          (zoneFlowMu + cfg.flowSigmaMultiplier * zoneFlowSigma).toFixed(4)
+        )
+
+        let rawRQ = null
+        let adjRQ = null
+        if (baseline && isValidNumber(obsQ) && isValidNumber(expQ)) {
+          rawRQ = Number((obsQ - expQ).toFixed(4))
+          adjRQ = Number((obsQ - adjExpQ).toFixed(4))
+          obsFlowSum += obsQ
+          expFlowSum += expQ
+          adjExpFlowSum += adjExpQ
+          adjFlowResSum += adjRQ
+          validFlowZoneCount++
+          rawSensorResiduals[flowChannelId] = rawRQ
+          sensorResiduals[flowChannelId] = adjRQ
+          sensorSigmas[flowChannelId] = zoneFlowSigma
+        } else {
+          rawSensorResiduals[flowChannelId] = null
+          sensorResiduals[flowChannelId] = null
+          sensorSigmas[flowChannelId] = zoneFlowSigma
+        }
+
+        // Advance per-zone one-sided upper CUSUM
+        const prevCusum = zoneCusumStates.get(z) ?? createZoneCusumState(z, calibration.source)
+        const rawNextCusum = advanceZoneCusum(prevCusum, {
+          step: sample.step,
+          residualLps: adjRQ,
+          mu0: zoneFlowMu,
+          sigma0: zoneFlowSigma,
+          calibrationSource: calibration.source,
+          config: cfg,
+        })
+
+        // Per-zone pressure deficits and channel availability
+        const pList = zonePressureSensors.get(z) ?? []
+        let zoneMaxDeficit = null
+        let zoneWorstChannel = flowChannelId
+        let zoneValidP = 0
+        const zoneMissingP = []
+        for (const p of pList) {
+          const pSig = calibration.channelThresholds?.[p.id]?.sigma ?? basePressSigma
+          sensorSigmas[p.id] = pSig
+          if (baseline && isValidNumber(p.obs) && isValidNumber(p.exp)) {
+            const def = Number((p.exp - p.obs).toFixed(4))
+            sensorResiduals[p.id] = def
+            rawSensorResiduals[p.id] = def
+            zoneValidP++
+            if (zoneMaxDeficit === null || def > zoneMaxDeficit) {
+              zoneMaxDeficit = def
+              zoneWorstChannel = p.id
             }
           } else {
-            sensorResiduals[id] = null
+            sensorResiduals[p.id] = null
+            rawSensorResiduals[p.id] = null
+            if (p.obs === null) zoneMissingP.push(p.id)
+          }
+        }
+
+        const zonePressurePresentAll = pList.length > 0 && zoneValidP === pList.length
+        const zoneFlowExceeded = adjRQ !== null && adjRQ >= adaptiveFlowThreshold
+        const zonePressureExceeded =
+          zoneMaxDeficit !== null && zoneMaxDeficit >= calibration.pressureThresholdM
+
+        // Advance Phase 3 causal temporal classifier for this zone
+        const prevTemporal = zoneTemporalStates.get(z) ?? createZoneTemporalState(z)
+        const { temporal: nextTemporal, cusum: nextCusum } = advanceZoneTemporalState(
+          prevTemporal,
+          rawNextCusum,
+          {
+            step: sample.step,
+            stepSeconds,
+            residualLps: adjRQ,
+            flowExceeded: zoneFlowExceeded,
+            pressureExceeded: zonePressureExceeded,
+            zoneAllPressurePresent: zonePressurePresentAll,
+            missingFlow: adjRQ === null,
+            config: cfg,
+          }
+        )
+        zoneCusumStates.set(z, nextCusum)
+        zoneTemporalStates.set(z, nextTemporal)
+
+        const zoneCusumAlarm = nextCusum.thresholdCrossing
+        const zoneSustainedCusum = nextCusum.sustainedCrossing
+
+        zoneStats[z] = {
+          zone: z,
+          internalState: nextTemporal.internalState,
+          validObservationCount: nextTemporal.validObservationCount,
+          consecutiveAbnormalCount: nextTemporal.consecutiveAbnormalCount,
+          sustainedExcessDurationSec: nextTemporal.sustainedExcessDurationSec,
+          rollingMeanResidualLps: nextTemporal.rollingMeanResidualLps,
+          rollingResidualSdLps: nextTemporal.rollingResidualSdLps,
+          positiveResidualPersistence: nextTemporal.positiveResidualPersistence,
+          recoveryStreak: nextTemporal.recoveryStreak,
+          recoveryStep: nextTemporal.recoveryStep,
+          firstAbnormalStep: nextTemporal.firstAbnormalStep,
+          lastAbnormalStep: nextTemporal.lastAbnormalStep,
+          observedFlowLps: isValidNumber(obsQ) ? Number(obsQ.toFixed(4)) : null,
+          expectedFlowLps: isValidNumber(expQ) ? Number(expQ.toFixed(4)) : null,
+          adjustedExpectedFlowLps: isValidNumber(adjExpQ) ? Number(adjExpQ.toFixed(4)) : null,
+          demandAdjusted: Boolean(adjInfo?.adjusted),
+          adjustmentFactor: adjInfo?.factor ?? 1,
+          adjustmentUncertaintyLps: Number(adjSigma.toFixed(4)),
+          rawFlowResidualLps: rawRQ,
+          flowResidualLps: adjRQ,
+          sigmaFlowLps: Number(zoneFlowSigma.toFixed(4)),
+          flowThresholdLps: adaptiveFlowThreshold,
+          standardizedFlowResidual: nextCusum.standardizedResidual,
+          cusum: nextCusum.cusum,
+          peakCusum: nextCusum.peakCusum,
+          cusumAlarm: zoneCusumAlarm,
+          sustainedCusum: zoneSustainedCusum,
+          firstAlarmStep: nextCusum.firstAlarmStep,
+          consecutiveValidSteps: nextCusum.consecutiveValidSteps,
+          positiveDriftStreak: nextCusum.positiveDriftStreak,
+          maxDeficitM: zoneMaxDeficit,
+          worstPressureChannel: zoneWorstChannel,
+          pressureCount: zoneValidP,
+          totalPressureCount: pList.length,
+          allZonePressurePresent: zonePressurePresentAll,
+          missingChannels: [...(obsQ === null ? [flowChannelId] : []), ...zoneMissingP],
+          flowExceeded: zoneFlowExceeded,
+          pressureExceeded: zonePressureExceeded,
+          isAnomalous:
+            nextTemporal.internalState === 'Candidate anomaly' ||
+            nextTemporal.internalState === 'Persistent abnormality' ||
+            zoneFlowExceeded ||
+            zonePressureExceeded ||
+            zoneCusumAlarm,
+          isLocalizedCandidate: nextTemporal.internalState === 'Persistent abnormality',
+        }
+      }
+
+      const zoneList = Object.values(zoneStats)
+      // Check spatial distribution across functioning zones for common vs localized excess
+      const simultaneouslyExcessZones = zoneList.filter(
+        zs => zs.flowExceeded || (zs.standardizedFlowResidual !== null && zs.standardizedFlowResidual >= 2.0) || zs.pressureExceeded
+      )
+      const sortedCusums = [...zoneList].sort((a, b) => b.cusum - a.cusum)
+      const topCusum = sortedCusums[0]?.cusum ?? 0
+      const secondCusum = sortedCusums[1]?.cusum ?? 0
+      const dominantRatio = topCusum / Math.max(secondCusum, 0.5)
+      const multiZoneAmbiguous =
+        simultaneouslyExcessZones.length >= cfg.simultaneousMultiZoneReviewCount &&
+        dominantRatio < 1.5
+
+      if (multiZoneAmbiguous) {
+        for (const zs of zoneList) {
+          if (zs.isLocalizedCandidate) {
+            zs.isLocalizedCandidate = false
+            zs.internalState = 'Candidate anomaly'
+            const tObj = zoneTemporalStates.get(zs.zone)
+            if (tObj) {
+              tObj.confirmedLeakActive = false
+              tObj.internalState = 'Candidate anomaly'
+            }
           }
         }
       }
 
-      const flowResidualLps = validFlowCount > 0 ? Number((obsFlowSum - expFlowSum).toFixed(4)) : null
-      const maxZoneFlowResidual = zoneFlowMap.size ? Math.max(...zoneFlowMap.values()) : null
-      const zoneSet = new Set([...zonePressureMap.keys(), ...zoneFlowMap.keys()])
-      const rankedZones = [...zoneSet]
-        .map(zone => {
-          const p = zonePressureMap.get(zone)
-          const zFlow = zoneFlowMap.get(zone) ?? null
-          return {
-            zone,
-            channel: p?.channel ?? (sensorIds.find(id => parseSensorMeta(id, sensorCatalog).zone === zone) || zone),
-            deficit: p?.deficit ?? 0,
-            hasPressure: Boolean(p),
-            flowResidualLps: zFlow !== null ? Number(zFlow.toFixed(4)) : null,
+      // Causal incident preservation: record confirmed leaks and retain recovered episodes
+      for (const zs of zoneList) {
+        const incKey = `${run}:${zs.zone}`
+        const existingInc = preservedIncidentsMap.get(incKey)
+        if (zs.internalState === 'Persistent abnormality') {
+          const onset = zs.firstAbnormalStep ?? zs.firstAlarmStep ?? sample.step
+          if (!existingInc || existingInc.status === 'recovered') {
+            const episodeSteps = stepDiagnostics
+              .filter(d => d.step >= onset && d.zoneStats?.[zs.zone]?.flowResidualLps > 0)
+              .map(d => d.step)
+            if (!episodeSteps.includes(sample.step)) episodeSteps.push(sample.step)
+            const episodeLitres = episodeSteps.reduce((acc, st) => {
+              const diag = st === sample.step ? { zoneStats } : stepDiagnostics.find(d => d.step === st)
+              const r = diag?.zoneStats?.[zs.zone]?.flowResidualLps ?? 0
+              return acc + (r > 0 ? r * stepSeconds : 0)
+            }, 0)
+            preservedIncidentsMap.set(incKey, {
+              run,
+              zone: zs.zone,
+              firstAbnormalStep: onset,
+              firstDetectionStep: sample.step,
+              estimatedOnsetStep: onset,
+              lastAbnormalStep: sample.step,
+              recoveryStep: null,
+              status: 'active',
+              internalState: 'Persistent abnormality',
+              peakCusum: zs.cusum,
+              peakFlowResidualLps: zs.flowResidualLps ?? 0,
+              peakStandardizedResidual: zs.standardizedFlowResidual ?? 0,
+              suspectedSteps: new Set(episodeSteps),
+              lossLitres: Number(episodeLitres.toFixed(1)),
+              reason: `Sustained excess flow (+${(zs.flowResidualLps ?? 0).toFixed(2)} L/s, CUSUM ${zs.cusum.toFixed(2)}>${cfg.cusumH}) over ${zs.consecutiveAbnormalCount} consecutive steps.`,
+            })
+          } else {
+            if (!existingInc.suspectedSteps.has(sample.step)) {
+              existingInc.suspectedSteps.add(sample.step)
+              if ((zs.flowResidualLps ?? 0) > 0) {
+                existingInc.lossLitres = Number((existingInc.lossLitres + zs.flowResidualLps * stepSeconds).toFixed(1))
+              }
+            }
+            existingInc.lastAbnormalStep = sample.step
+            existingInc.peakCusum = Math.max(existingInc.peakCusum, zs.cusum)
+            existingInc.peakFlowResidualLps = Math.max(existingInc.peakFlowResidualLps, zs.flowResidualLps ?? 0)
+            existingInc.peakStandardizedResidual = Math.max(
+              existingInc.peakStandardizedResidual,
+              zs.standardizedFlowResidual ?? 0
+            )
+            existingInc.reason = `Sustained excess flow (peak +${existingInc.peakFlowResidualLps.toFixed(2)} L/s, CUSUM ${existingInc.peakCusum.toFixed(2)}>${cfg.cusumH}).`
           }
-        })
-        .sort((a, b) => (b.deficit - a.deficit) || ((b.flowResidualLps ?? 0) - (a.flowResidualLps ?? 0)))
+          if (digitalTwin?.signaturesByStep) {
+            const epInc = preservedIncidentsMap.get(incKey)
+            const epOnset = epInc?.firstAbnormalStep ?? onset
+            const epObsSteps = []
+            for (const d of stepDiagnostics) {
+              if (d.step >= epOnset && d.step < sample.step && d.sensorResiduals) {
+                epObsSteps.push({
+                  step: d.step,
+                  observedResiduals: d.sensorResiduals,
+                  channelSigmas: d.sensorSigmas ?? null,
+                })
+              }
+            }
+            epObsSteps.push({
+              step: sample.step,
+              observedResiduals: sensorResiduals,
+              channelSigmas: sensorSigmas,
+            })
+            const epSigMatch = matchPressureSignature({
+              step: sample.step,
+              stepObservations: epObsSteps,
+              sensorCatalog,
+              signaturesByStep: digitalTwin.signaturesByStep,
+              flowNoiseSdLps: modelFlowNoiseSd,
+              pressureNoiseSdM: modelPressNoiseSd,
+              zoneAmbiguityRelativeMargin: cfg.zoneAmbiguityRelativeMargin,
+              zoneAmbiguityAbsoluteMargin: cfg.zoneAmbiguityAbsoluteMargin,
+              junctionAmbiguityRelativeMargin: cfg.junctionAmbiguityRelativeMargin,
+              junctionAmbiguityAbsoluteMargin: cfg.junctionAmbiguityAbsoluteMargin,
+            })
+            if (epSigMatch && epInc) {
+              epInc.localisation = epSigMatch
+            }
+          }
+        } else if (existingInc && existingInc.status === 'active') {
+          if (zs.internalState === 'Completed incident') {
+            existingInc.status = 'recovered'
+            existingInc.internalState = 'Completed incident'
+            existingInc.recoveryStep = zs.recoveryStep ?? sample.step
+          } else if (zs.internalState === 'Recovery') {
+            existingInc.internalState = 'Recovery'
+          }
+        }
+      }
 
-      const pressureZones = rankedZones.filter(z => z.hasPressure).sort((a, b) => b.deficit - a.deficit)
-      const maxDeficitM = pressureZones.length ? pressureZones[0].deficit : null
-      const spreadM = pressureZones.length >= 2 ? pressureZones[0].deficit - pressureZones[1].deficit : null
-      const allChannelsPresent = validPressureCount === totalPressureCount && totalPressureCount > 0
+      const rankedZones = [...zoneList]
+        .map(zs => ({
+          zone: zs.zone,
+          channel: zs.worstPressureChannel,
+          deficit: zs.maxDeficitM ?? 0,
+          hasPressure: zs.maxDeficitM !== null,
+          flowResidualLps: zs.flowResidualLps,
+          cusum: zs.cusum,
+          standardizedFlowResidual: zs.standardizedFlowResidual,
+          internalState: zs.internalState,
+          isLocalizedCandidate: zs.isLocalizedCandidate,
+          isAnomalous: zs.isAnomalous,
+        }))
+        .sort(
+          (a, b) =>
+            Number(b.isLocalizedCandidate) - Number(a.isLocalizedCandidate) ||
+            (b.cusum - a.cusum) ||
+            ((b.flowResidualLps ?? -999) - (a.flowResidualLps ?? -999)) ||
+            (b.deficit - a.deficit)
+        )
 
-      const flowExceeded =
-        (flowResidualLps !== null && flowResidualLps >= calibration.flowThresholdLps) ||
-        (maxZoneFlowResidual !== null && maxZoneFlowResidual >= calibration.flowThresholdLps)
-      const pressureExceeded = maxDeficitM !== null && maxDeficitM >= calibration.pressureThresholdM
+      const pressureRanked = [...rankedZones].filter(z => z.hasPressure).sort((a, b) => b.deficit - a.deficit)
+      const maxDeficitM = pressureRanked.length ? pressureRanked[0].deficit : null
+      const spreadM = pressureRanked.length >= 2 ? pressureRanked[0].deficit - pressureRanked[1].deficit : null
+
+      const flowExceeded = zoneList.some(zs => zs.flowExceeded)
+      const pressureExceeded = zoneList.some(zs => zs.pressureExceeded)
+      const cusumAlarmZones = zoneList.filter(zs => zs.cusumAlarm).map(zs => zs.zone)
+      const sustainedCusumZones = zoneList.filter(zs => zs.sustainedCusum).map(zs => zs.zone)
+      const topZone = rankedZones[0] ? zoneStats[rankedZones[0].zone] : null
+
+      // Simultaneous global pulse check across functioning zones (never flipped by 1 offline sensor)
+      const healthyActivePressureZones = zoneList.filter(zs => zs.allZonePressurePresent && zs.maxDeficitM !== null)
+      const activePressuresExceeding = healthyActivePressureZones.filter(zs => zs.pressureExceeded).length
       const isUniformPulse =
-        allChannelsPresent &&
-        pressureZones.length >= 2 &&
-        spreadM <= cfg.uniformSpreadThresholdM &&
-        pressureZones[0].deficit < 2 * calibration.pressureThresholdM
+        (healthyActivePressureZones.length >= 2 &&
+          activePressuresExceeding === healthyActivePressureZones.length &&
+          spreadM !== null &&
+          spreadM <= cfg.uniformSpreadThresholdM &&
+          maxDeficitM < 2 * calibration.pressureThresholdM &&
+          sustainedCusumZones.length === 0) ||
+        multiZoneAmbiguous
 
-      const isAnomalous = flowExceeded || pressureExceeded
+      const isAnomalous =
+        zoneList.some(zs => zs.isAnomalous) ||
+        zoneList.some(zs => zs.internalState === 'Temporary consumption pulse' || zs.internalState === 'Recovery')
       const isLocalizedLeakCandidate =
-        isAnomalous &&
         !isUniformPulse &&
-        (pressureExceeded || (flowExceeded && !allChannelsPresent))
+        zoneList.some(zs => zs.isLocalizedCandidate)
+
+      const flowResidualLps =
+        validFlowZoneCount > 0 ? Number(adjFlowResSum.toFixed(4)) : null
 
       stepDiagnostics.push({
         step: sample.step,
         baselineAvailable: Boolean(baseline),
-        observedFlowLps: validFlowCount > 0 ? Number(obsFlowSum.toFixed(4)) : null,
-        expectedFlowLps: validFlowCount > 0 ? Number(expFlowSum.toFixed(4)) : null,
+        observedFlowLps: validFlowZoneCount > 0 ? Number(obsFlowSum.toFixed(4)) : null,
+        expectedFlowLps: validFlowZoneCount > 0 ? Number(expFlowSum.toFixed(4)) : null,
+        adjustedExpectedFlowLps: validFlowZoneCount > 0 ? Number(adjExpFlowSum.toFixed(4)) : null,
         flowResidualLps,
+        topZoneFlowResidualLps: topZone?.flowResidualLps ?? null,
+        topZoneId: topZone?.zone ?? null,
+        topZoneInternalState: topZone?.internalState ?? 'Normal',
+        topZoneAdjustedExpectedFlowLps: topZone?.adjustedExpectedFlowLps ?? null,
+        topZoneObservedFlowLps: topZone?.observedFlowLps ?? null,
+        topZoneExpectedFlowLps: topZone?.expectedFlowLps ?? null,
+        topZoneCusum: topZone?.cusum ?? 0,
+        topZoneStandardizedResidual: topZone?.standardizedFlowResidual ?? null,
+        topZoneFlowThresholdLps: topZone?.flowThresholdLps ?? calibration.flowThresholdLps,
+        topZoneSigmaFlowLps: topZone?.sigmaFlowLps ?? baseFlowSigma,
+        cusumAlarmZones,
+        sustainedCusumZones,
+        multiZoneAmbiguous,
+        zoneStats,
         sensorResiduals,
-        pressureDeficitsM: pressureZones.map(z => z.deficit),
+        rawSensorResiduals,
+        sensorSigmas,
+        pressureDeficitsM: pressureRanked.map(z => z.deficit),
         rankedZones,
         maxDeficitM,
         spreadM,
         flowExceeded,
         pressureExceeded,
+        cusumTriggered: cusumAlarmZones.length > 0,
         isUniformPulse,
         isAnomalous,
         isLocalizedLeakCandidate,
@@ -429,10 +1437,23 @@ export function analyzeTelemetryRun({
       continue
     }
 
+    // Legacy 4-channel telemetry path (Q0, P1, P2, P3) preserved with Phase 3 temporal diagnostics
+    const obsFlow = sample.flow_lps
+    const expFlow = baseline?.flow_lps ?? null
     const flowResidualLps =
-      baseline && isValidNumber(sample.flow_lps) && isValidNumber(baseline.flow_lps)
-        ? Number((sample.flow_lps - baseline.flow_lps).toFixed(4))
+      baseline && isValidNumber(obsFlow) && isValidNumber(expFlow)
+        ? Number((obsFlow - expFlow).toFixed(4))
         : null
+
+    const prevLegacyCusum = zoneCusumStates.get('Q0') ?? createZoneCusumState('Q0', calibration.source)
+    const rawLegacyCusum = advanceZoneCusum(prevLegacyCusum, {
+      step: sample.step,
+      residualLps: flowResidualLps,
+      mu0: mu0Flow,
+      sigma0: baseFlowSigma,
+      calibrationSource: calibration.source,
+      config: cfg,
+    })
 
     const pressureDeficitsM = [0, 1, 2].map(idx => {
       const obs = sample.head_m[idx]
@@ -458,35 +1479,130 @@ export function analyzeTelemetryRun({
       spreadM <= cfg.uniformSpreadThresholdM &&
       rankedZones[0].deficit < 2 * calibration.pressureThresholdM
 
-    const isAnomalous = flowExceeded || pressureExceeded
+    const prevLegacyTemporal = zoneTemporalStates.get('Q0') ?? createZoneTemporalState('Q0')
+    const { temporal: nextLegacyTemporal, cusum: nextLegacyCusum } = advanceZoneTemporalState(
+      prevLegacyTemporal,
+      rawLegacyCusum,
+      {
+        step: sample.step,
+        stepSeconds,
+        residualLps: flowResidualLps,
+        flowExceeded: flowExceeded && !isUniformPulse,
+        pressureExceeded: pressureExceeded && !isUniformPulse,
+        zoneAllPressurePresent: allChannelsPresent,
+        missingFlow: flowResidualLps === null,
+        config: {
+          ...cfg,
+          // Preserve legacy 2-of-3 localized threshold sensitivity on 4-channel IoT telemetry
+          cusumMinConsecutiveSteps: cfg.persistenceRequired,
+        },
+      }
+    )
+    zoneCusumStates.set('Q0', nextLegacyCusum)
+    zoneTemporalStates.set('Q0', nextLegacyTemporal)
+
+    const isAnomalous = flowExceeded || pressureExceeded || nextLegacyCusum.thresholdCrossing
     const isLocalizedLeakCandidate =
-      isAnomalous &&
+      (flowExceeded || pressureExceeded || nextLegacyCusum.sustainedCrossing) &&
       !isUniformPulse &&
-      (pressureExceeded || (flowExceeded && !allChannelsPresent))
+      (pressureExceeded || nextLegacyCusum.sustainedCrossing || (flowExceeded && !allChannelsPresent))
+
+    if (isLocalizedLeakCandidate && rankedZones[0]?.zone && nextLegacyTemporal.confirmedLeakActive) {
+      const lZone = rankedZones[0].zone
+      const incKey = `${run}:${lZone}`
+      const existing = preservedIncidentsMap.get(incKey)
+      const onset = nextLegacyTemporal.firstAbnormalStep ?? sample.step
+      if (!existing || existing.status === 'recovered') {
+        const epSteps = stepDiagnostics.filter(d => d.step >= onset && d.isLocalizedLeakCandidate).map(d => d.step)
+        if (!epSteps.includes(sample.step)) epSteps.push(sample.step)
+        const epLitres = epSteps.reduce((acc, st) => {
+          const r = st === sample.step ? flowResidualLps : (stepDiagnostics.find(d => d.step === st)?.flowResidualLps ?? 0)
+          return acc + (r > 0 ? r * stepSeconds : 0)
+        }, 0)
+        preservedIncidentsMap.set(incKey, {
+          run,
+          zone: lZone,
+          firstAbnormalStep: onset,
+          firstDetectionStep: sample.step,
+          estimatedOnsetStep: onset,
+          lastAbnormalStep: sample.step,
+          recoveryStep: null,
+          status: 'active',
+          internalState: 'Persistent abnormality',
+          peakCusum: nextLegacyCusum.cusum,
+          peakFlowResidualLps: flowResidualLps ?? 0,
+          peakStandardizedResidual: nextLegacyCusum.standardizedResidual ?? 0,
+          suspectedSteps: new Set(epSteps),
+          lossLitres: Number(epLitres.toFixed(1)),
+          reason: `Persistent localized excess (+${(flowResidualLps ?? 0).toFixed(2)} L/s).`,
+        })
+      } else {
+        if (!existing.suspectedSteps.has(sample.step)) {
+          existing.suspectedSteps.add(sample.step)
+          if ((flowResidualLps ?? 0) > 0) existing.lossLitres = Number((existing.lossLitres + flowResidualLps * stepSeconds).toFixed(1))
+        }
+        existing.lastAbnormalStep = sample.step
+        existing.peakCusum = Math.max(existing.peakCusum, nextLegacyCusum.cusum)
+        existing.peakFlowResidualLps = Math.max(existing.peakFlowResidualLps, flowResidualLps ?? 0)
+      }
+    } else if (nextLegacyTemporal.internalState === 'Completed incident') {
+      for (const inc of preservedIncidentsMap.values()) {
+        if (inc.status === 'active') {
+          inc.status = 'recovered'
+          inc.internalState = 'Completed incident'
+          inc.recoveryStep = nextLegacyTemporal.recoveryStep ?? sample.step
+        }
+      }
+    }
 
     stepDiagnostics.push({
       step: sample.step,
       baselineAvailable: Boolean(baseline),
-      observedFlowLps: sample.flow_lps,
-      expectedFlowLps: baseline?.flow_lps ?? null,
+      observedFlowLps: obsFlow,
+      expectedFlowLps: expFlow,
+      adjustedExpectedFlowLps: expFlow,
       flowResidualLps,
+      topZoneFlowResidualLps: flowResidualLps,
+      topZoneId: rankedZones[0]?.zone ?? null,
+      topZoneInternalState: nextLegacyTemporal.internalState,
+      topZoneAdjustedExpectedFlowLps: expFlow,
+      topZoneObservedFlowLps: obsFlow,
+      topZoneExpectedFlowLps: expFlow,
+      topZoneCusum: nextLegacyCusum.cusum,
+      topZoneStandardizedResidual: nextLegacyCusum.standardizedResidual,
+      topZoneFlowThresholdLps: calibration.flowThresholdLps,
+      topZoneSigmaFlowLps: Number(baseFlowSigma.toFixed(4)),
+      cusumAlarmZones: nextLegacyCusum.thresholdCrossing ? ['Q0'] : [],
+      sustainedCusumZones: nextLegacyCusum.sustainedCrossing ? ['Q0'] : [],
+      multiZoneAmbiguous: false,
       pressureDeficitsM,
       rankedZones,
       maxDeficitM,
       spreadM,
       flowExceeded,
       pressureExceeded,
+      cusumTriggered: nextLegacyCusum.thresholdCrossing,
       isUniformPulse,
       isAnomalous,
       isLocalizedLeakCandidate,
       missingChannels: [
-        ...(sample.flow_lps === null ? ['Q0'] : []),
+        ...(obsFlow === null ? ['Q0'] : []),
         ...[0, 1, 2].filter(idx => sample.head_m[idx] === null).map(idx => CHANNELS[idx + 1]),
       ],
     })
   }
 
-  const validDiagnostics = stepDiagnostics.filter(d => d.baselineAvailable && d.flowResidualLps !== null)
+  const cusumSummary = Object.fromEntries(
+    [...zoneCusumStates.entries()].map(([z, st]) => [z, { ...st }])
+  )
+  const temporalSummary = Object.fromEntries(
+    [...zoneTemporalStates.entries()].map(([z, st]) => {
+      const { rollingWindow, ...rest } = st
+      return [z, rest]
+    })
+  )
+
+  const validDiagnostics = stepDiagnostics.filter(d => d.baselineAvailable && (d.flowResidualLps !== null || d.maxDeficitM !== null))
   if (!validDiagnostics.length) {
     return {
       run,
@@ -501,6 +1617,12 @@ export function analyzeTelemetryRun({
       priority: null,
       reason: 'No observations matched valid healthy baseline intervals.',
       calibration,
+      baselineAdjustment: null,
+      cusum: cusumSummary,
+      temporalClassification: temporalSummary,
+      statisticalEvidence: null,
+      preservedIncidents: [],
+      recoveryStatus: 'none',
       latestResiduals: stepDiagnostics.at(-1) ?? null,
       persistence: { anomalousInWindow: 0, windowSize: 0, required: cfg.persistenceRequired },
       missingChannels: stepDiagnostics.at(-1)?.missingChannels ?? [],
@@ -508,23 +1630,31 @@ export function analyzeTelemetryRun({
       duplicateCount,
       invalidCount,
       localisationStatus: 'unavailable',
+      localisationState: 'Insufficient evidence',
+      localisationReason: 'No observations matched valid healthy baseline intervals.',
       historicalComparison: null,
       incidents: [],
       stepDiagnostics,
     }
   }
 
-  // Mark suspected leakage steps using causal sliding persistence across valid steps
+  // Mark suspected leakage steps using causal sliding persistence or confirmed Phase 3 temporal incidents
   const suspectedStepSet = new Set()
   for (let i = 0; i < validDiagnostics.length; i++) {
     const winStart = Math.max(0, i - cfg.persistenceWindow + 1)
     const win = validDiagnostics.slice(winStart, i + 1)
     const localizedHits = win.filter(d => d.isLocalizedLeakCandidate)
+    const hasSustainedCusum = validDiagnostics[i].sustainedCusumZones?.length > 0
     if (localizedHits.length >= cfg.persistenceRequired) {
       for (const hit of localizedHits) {
         suspectedStepSet.add(hit.step)
       }
+    } else if (hasSustainedCusum && validDiagnostics[i].isLocalizedLeakCandidate) {
+      suspectedStepSet.add(validDiagnostics[i].step)
     }
+  }
+  for (const inc of preservedIncidentsMap.values()) {
+    for (const st of inc.suspectedSteps) suspectedStepSet.add(st)
   }
 
   const latest = validDiagnostics.at(-1)
@@ -533,26 +1663,73 @@ export function analyzeTelemetryRun({
   const localizedInWindow = latestWindow.filter(d => d.isLocalizedLeakCandidate).length
   const uniformInWindow = latestWindow.filter(d => d.isAnomalous && d.isUniformPulse).length
 
+  const rawPreservedIncidents = [...preservedIncidentsMap.values()]
+  const activePreserved = rawPreservedIncidents.filter(inc => inc.status === 'active')
+  const recoveredPreserved = rawPreservedIncidents.filter(inc => inc.status === 'recovered')
+
+  const tempValues = Object.values(temporalSummary)
+  const anyTemporaryPulse = tempValues.some(t => t.internalState === 'Temporary consumption pulse')
+  const anyCandidate = tempValues.some(t => t.internalState === 'Candidate anomaly')
+  const anyRecoveringLeak = tempValues.some(t => t.internalState === 'Recovery' && t.confirmedLeakActive)
+  const anyRecoveredPulseDone = tempValues.some(t => !t.confirmedLeakActive && !t.hasUnconfirmedAnomaly && t.recoveryStep !== null)
+  const anyZoneOnlineFlowLatest = latest.zoneStats
+    ? Object.values(latest.zoneStats).some(z => !z.missingFlow && z.flowResidualLps !== null)
+    : latest.flowResidualLps !== null
+  const anyZoneValidFlowHistory = tempValues.some(t => t.validObservationCount >= 1)
+  const noFlowSensorsAvailable = !anyZoneValidFlowHistory || (Boolean(latest.zoneStats) && !anyZoneOnlineFlowLatest)
+
   let status = 'Normal'
+  let recoveryStatus = 'none'
   let reason = 'Flow and pressure residuals remain within calibrated healthy bounds.'
 
-  if (localizedInWindow >= cfg.persistenceRequired) {
+  if (noFlowSensorsAvailable && activePreserved.length === 0 && recoveredPreserved.length === 0) {
+    status = 'Insufficient evidence'
+    reason = 'Flow sensor observations are unavailable to reliably classify zone consumption versus leakage.'
+  } else if (activePreserved.length > 0 || localizedInWindow >= cfg.persistenceRequired || anyRecoveringLeak) {
     status = 'Suspected leak'
-    const flowNote = latest.flowResidualLps == null ? 'Inlet flow unavailable'
-      : 'Inlet flow difference ' + (latest.flowResidualLps > 0 ? '+' : '') + latest.flowResidualLps.toFixed(2) + ' L/s'
-    reason = `Localized anomalies across ${localizedInWindow} of ${latestWindow.length} recent steps. ${flowNote}.`
+    recoveryStatus = anyRecoveringLeak ? 'recovering' : 'active'
+    const leadActive = activePreserved[0]
+    const activeFlowRes = latest.zoneStats ? (latest.topZoneFlowResidualLps ?? latest.flowResidualLps) : latest.flowResidualLps
+    const flowNote =
+      activeFlowRes == null
+        ? 'Inlet flow unavailable'
+        : `Inlet flow difference ${activeFlowRes > 0 ? '+' : ''}${activeFlowRes.toFixed(2)} L/s`
+    reason = leadActive
+      ? `${leadActive.reason} (First detected step ${leadActive.firstDetectionStep}; onset est. step ${leadActive.estimatedOnsetStep}.)${activeFlowRes == null ? ' Inlet flow unavailable.' : ''}`
+      : `Localized anomalies across ${localizedInWindow} of ${latestWindow.length} recent steps. ${flowNote}.`
+    if (anyRecoveringLeak) {
+      reason += ' Flow returning toward baseline; episode remains active pending full recovery verification.'
+    }
+  } else if (recoveredPreserved.length > 0) {
+    status = 'Review needed'
+    recoveryStatus = 'recovered'
+    const leadRec = recoveredPreserved[0]
+    reason =
+      `Completed incident: earlier suspected leak in Zone ${leadRec.zone} (steps ${leadRec.firstAbnormalStep}–${leadRec.lastAbnormalStep}, detected step ${leadRec.firstDetectionStep}) ` +
+      `recovered at step ${leadRec.recoveryStep}; ${leadRec.lossLitres} L preserved in run history.`
   } else if (
+    latest.multiZoneAmbiguous ||
     (latest.isAnomalous && uniformInWindow >= cfg.persistenceRequired) ||
-    (latest.isAnomalous && anomalousInWindow >= 1)
+    anyTemporaryPulse ||
+    anyCandidate ||
+    (latest.isAnomalous && anomalousInWindow >= 1) ||
+    latest.cusumTriggered
   ) {
     status = 'Review needed'
-    if (uniformInWindow >= cfg.persistenceRequired || latest.isUniformPulse) {
+    if (latest.multiZoneAmbiguous || uniformInWindow >= cfg.persistenceRequired || latest.isUniformPulse) {
       reason =
-        'Excess flow with near-uniform pressure drops across branches may indicate a tank refill or normal demand pulse.'
+        'Synchronized excess flow or near-uniform pressure drops across zones suggest a tank refill or common demand shift; awaiting localized evidence.'
+    } else if (anyTemporaryPulse) {
+      recoveryStatus = 'recovering'
+      reason =
+        'Temporary consumption pulse returning toward healthy baseline; CUSUM damped to prevent repeated false alerts.'
     } else {
       reason =
-        `Transient deviation (${anomalousInWindow} of ${latestWindow.length} steps); awaiting persistence.`
+        `Candidate anomaly (${latest.topZoneId ? 'Zone ' + latest.topZoneId + ', ' : ''}${anomalousInWindow} of ${latestWindow.length} recent steps; CUSUM ${latest.topZoneCusum.toFixed(2)}); awaiting persistence.`
     }
+  } else if (anyRecoveredPulseDone) {
+    recoveryStatus = 'recovered_pulse'
+    reason = 'Temporary consumption pulse recovered cleanly back to healthy baseline.'
   }
 
   // Missing channels observed across active window or latest step
@@ -565,85 +1742,215 @@ export function analyzeTelemetryRun({
     reason += ` Missing channel(s): ${missingChannels.join(', ')}.`
   }
 
-  // Water loss estimation: sum positive excess flow * interval duration strictly over suspected leakage intervals
-  const suspectedSteps = validDiagnostics.filter(d => suspectedStepSet.has(d.step))
-  let lossLitres = null
-  let meanSuspectedExcessLps = null
-  if (suspectedSteps.length > 0 && status === 'Suspected leak') {
-    const positiveExcesses = suspectedSteps
-      .map(d => (d.flowResidualLps > 0 ? d.flowResidualLps : 0))
-    const totalExcessLpsSteps = positiveExcesses.reduce((acc, v) => acc + v, 0)
-    lossLitres = Number((totalExcessLpsSteps * stepSeconds).toFixed(1))
-    meanSuspectedExcessLps = totalExcessLpsSteps / suspectedSteps.length
-  }
-
-  const financial = lossLitres !== null ? estimateFinancialImpactInr(lossLitres, refData) : null
-  const excessForComparison =
-    meanSuspectedExcessLps ?? (status !== 'Normal' && latest.flowResidualLps > 0 ? latest.flowResidualLps : null)
-  const historicalComparison =
-    status !== 'Normal' && excessForComparison !== null
-      ? compareToHistoricalLeakage(excessForComparison, refData)
-      : null
-
-  // Localisation: prefer Neha's WNTR pressure_signatures.csv when available, else provisional pressure deficit
+  // Phase 4 Hydraulic Localisation: noise-weighted standardized residuals + uncertainty analysis
   let zone = null
   let alternative = null
-  let confidence = null
+  const confidence = null // Never fabricate confidence percentages
   let localisationStatus = 'unavailable'
+  let localisationState =
+    status === 'Normal'
+      ? 'Normal'
+      : status === 'Insufficient evidence' || status === 'Insufficient data'
+        ? 'Insufficient evidence'
+        : 'Ambiguous location'
+  let localisationReason =
+    status === 'Normal'
+      ? 'Normal operation — no active leak localisation.'
+      : status === 'Insufficient evidence' || status === 'Insufficient data'
+        ? 'Insufficient valid sensor observations for hydraulic localisation.'
+        : 'Awaiting distinguishable localized hydraulic evidence.'
   let marginM = null
+  let relativeMargin = null
+  let bestDistance = null
+  let secondZoneDistance = null
+  let healthyDistance = null
+  let dFlow = null
+  let dPressure = null
+  let dOverall = null
+  let usableSensorCount = null
+  let missingObservedChannels = []
+  let junctionAmbiguous = false
+  let secondNodeInZone = null
+  let junctionMargin = null
+  let stepsAggregated = []
+  let zoneRankings = []
   let candidateId = null
   let candidateNode = null
   let signatureRmse = null
 
+  const hasActiveStepResidual =
+    Math.abs(latest.topZoneFlowResidualLps ?? latest.flowResidualLps ?? 0) > 0.01 ||
+    (latest.maxDeficitM ?? 0) >= calibration.pressureThresholdM
+
   const hasLocalizedSignal =
     latest.rankedZones.length >= 1 &&
     !latest.isUniformPulse &&
-    ((latest.maxDeficitM ?? 0) >= calibration.pressureThresholdM || (latest.flowExceeded && missingChannels.length > 0))
+    ((latest.maxDeficitM ?? 0) >= calibration.pressureThresholdM ||
+      latest.cusumTriggered ||
+      anyTemporaryPulse ||
+      anyCandidate ||
+      (latest.flowExceeded && missingChannels.length > 0))
 
-  if ((status === 'Suspected leak' || (status === 'Review needed' && hasLocalizedSignal)) && digitalTwin?.signaturesByStep) {
-    const sigMatch = matchPressureSignature({
-      step: latest.step,
-      observedResiduals: latest.sensorResiduals ?? null,
-      sensorCatalog,
-      flowResidualLps: latest.flowResidualLps,
-      pressureDeficitsM: latest.pressureDeficitsM,
-      signaturesByStep: digitalTwin.signaturesByStep,
-    })
-    if (sigMatch?.best) {
-      zone = sigMatch.best.zone
-      alternative = sigMatch.alternate?.zone ?? null
-      candidateId = sigMatch.best.candidateId
-      candidateNode = sigMatch.best.nodeId
-      signatureRmse = Number(sigMatch.best.normalizedRmse.toFixed(3))
-      marginM = sigMatch.margin
-      localisationStatus = 'signature_matched'
-      if (status === 'Suspected leak') {
-        confidence = Math.min(
-          98,
-          Math.max(35, Math.round(55 + (sigMatch.margin ?? 0) * 4 - (missingChannels.length ? 15 : 0)))
-        )
-      }
-    }
+  function applySignatureMatch(sigMatch, { isTentative = false, isRecovered = false } = {}) {
+    if (!sigMatch?.best) return false
+    zone = sigMatch.best.zone
+    alternative = sigMatch.alternate?.zone ?? null
+    candidateId = sigMatch.best.candidateId
+    candidateNode = sigMatch.best.nodeId
+    signatureRmse = Number(sigMatch.best.distance.toFixed(4))
+    bestDistance = Number(sigMatch.best.distance.toFixed(4))
+    secondZoneDistance = sigMatch.alternate ? Number(sigMatch.alternate.distance.toFixed(4)) : null
+    marginM = sigMatch.absoluteMargin
+    relativeMargin = sigMatch.relativeMargin
+    healthyDistance = sigMatch.healthyDistance
+    dFlow = sigMatch.best.dFlow
+    dPressure = sigMatch.best.dPressure
+    dOverall = sigMatch.best.dOverall
+    usableSensorCount = sigMatch.usableSensorCount
+    missingObservedChannels = sigMatch.missingObservedChannels ?? []
+    junctionAmbiguous = Boolean(sigMatch.junctionAmbiguous)
+    secondNodeInZone = sigMatch.secondNodeInZone ?? null
+    junctionMargin = sigMatch.junctionMargin
+    stepsAggregated = sigMatch.stepsAggregated ?? [latest.step]
+    zoneRankings = sigMatch.zoneRankings ?? []
+    localisationStatus = 'signature_matched'
+    localisationState = isTentative && sigMatch.localisationState === 'Probable zone'
+      ? 'Ambiguous location'
+      : sigMatch.localisationState
+    localisationReason = isRecovered
+      ? `Preserved episode localisation (steps ${recoveredPreserved[0].firstAbnormalStep}–${recoveredPreserved[0].lastAbnormalStep}): ${sigMatch.localisationReason}`
+      : isTentative
+        ? `Tentative (inconclusive, awaiting persistence): ${sigMatch.localisationReason}`
+        : sigMatch.localisationReason
+    return true
   }
 
-  if (!zone) {
-    if (status === 'Suspected leak' && latest.rankedZones.length >= 1) {
+  const activeEpisodicMatch = activePreserved[0]?.localisation ?? null
+  const recoveredEpisodicMatch = recoveredPreserved[0]?.localisation ?? null
+
+  if (status === 'Suspected leak') {
+    if (activeEpisodicMatch) {
+      applySignatureMatch(activeEpisodicMatch)
+    } else if (digitalTwin?.signaturesByStep && hasActiveStepResidual) {
+      const singleSig = matchPressureSignature({
+        step: latest.step,
+        observedResiduals: latest.sensorResiduals ?? null,
+        channelSigmas: latest.sensorSigmas ?? null,
+        sensorCatalog,
+        flowResidualLps: latest.flowResidualLps,
+        pressureDeficitsM: latest.pressureDeficitsM,
+        signaturesByStep: digitalTwin.signaturesByStep,
+        flowNoiseSdLps: modelFlowNoiseSd,
+        pressureNoiseSdM: modelPressNoiseSd,
+        zoneAmbiguityRelativeMargin: cfg.zoneAmbiguityRelativeMargin,
+        zoneAmbiguityAbsoluteMargin: cfg.zoneAmbiguityAbsoluteMargin,
+        junctionAmbiguityRelativeMargin: cfg.junctionAmbiguityRelativeMargin,
+        junctionAmbiguityAbsoluteMargin: cfg.junctionAmbiguityAbsoluteMargin,
+      })
+      applySignatureMatch(singleSig)
+    }
+
+    if (!zone) {
+      if (activePreserved.length > 0) {
+        zone = activePreserved[0].zone
+        alternative = latest.rankedZones.find(r => r.zone !== zone)?.zone ?? null
+        marginM = latest.spreadM
+        localisationStatus = 'provisional'
+        localisationState = alternative ? 'Probable zone' : 'Ambiguous location'
+        localisationReason = `Provisional localisation in Zone ${zone} from residual flow/pressure ranking (hydraulic signature table unavailable).`
+      } else if (latest.rankedZones.length >= 1) {
+        zone = latest.rankedZones[0].zone
+        alternative = latest.rankedZones[1]?.zone ?? null
+        marginM = latest.spreadM
+        localisationStatus = 'provisional'
+        localisationState = latest.rankedZones.length >= 2 && !missingChannels.length ? 'Probable zone' : 'Ambiguous location'
+        localisationReason = `Provisional localisation in Zone ${zone} from available sensor residuals.`
+      }
+    }
+  } else if (status === 'Review needed' && recoveredPreserved.length > 0) {
+    if (!applySignatureMatch(recoveredEpisodicMatch, { isRecovered: true })) {
+      zone = recoveredPreserved[0].zone
+      localisationStatus = 'provisional'
+      localisationState = 'Probable zone'
+      localisationReason = `Preserved completed leak incident zone (${zone}); episode recovered at step ${recoveredPreserved[0].recoveryStep}.`
+    }
+  } else if (
+    status === 'Review needed' &&
+    !latest.multiZoneAmbiguous &&
+    !latest.isUniformPulse &&
+    hasLocalizedSignal &&
+    hasActiveStepResidual
+  ) {
+    const tentativeMatch = digitalTwin?.signaturesByStep
+      ? matchPressureSignature({
+          step: latest.step,
+          observedResiduals: latest.sensorResiduals ?? null,
+          channelSigmas: latest.sensorSigmas ?? null,
+          sensorCatalog,
+          flowResidualLps: latest.flowResidualLps,
+          pressureDeficitsM: latest.pressureDeficitsM,
+          signaturesByStep: digitalTwin.signaturesByStep,
+          flowNoiseSdLps: modelFlowNoiseSd,
+          pressureNoiseSdM: modelPressNoiseSd,
+          zoneAmbiguityRelativeMargin: cfg.zoneAmbiguityRelativeMargin,
+          zoneAmbiguityAbsoluteMargin: cfg.zoneAmbiguityAbsoluteMargin,
+          junctionAmbiguityRelativeMargin: cfg.junctionAmbiguityRelativeMargin,
+          junctionAmbiguityAbsoluteMargin: cfg.junctionAmbiguityAbsoluteMargin,
+        })
+      : null
+    if (!applySignatureMatch(tentativeMatch, { isTentative: true }) && latest.rankedZones.length >= 1) {
       zone = latest.rankedZones[0].zone
       alternative = latest.rankedZones[1]?.zone ?? null
       marginM = latest.spreadM
       localisationStatus = 'provisional'
-      if (latest.rankedZones.length >= 2 && !missingChannels.length) {
-        confidence = Math.min(95, Math.max(40, Math.round(50 + (marginM ?? 0) * 12)))
-      } else {
-        confidence = Math.min(70, Math.max(30, Math.round(40 + (marginM ?? 0) * 8)))
-      }
-    } else if (status === 'Review needed' && hasLocalizedSignal && latest.rankedZones.length >= 1) {
-      zone = latest.rankedZones[0].zone
-      alternative = latest.rankedZones[1]?.zone ?? null
-      marginM = latest.spreadM
-      localisationStatus = 'provisional'
+      localisationState = 'Ambiguous location'
+      localisationReason = `Tentative (inconclusive, awaiting persistence): Zone ${zone} leads current residual ranking.`
+    }
+  } else if (status === 'Review needed' && (latest.multiZoneAmbiguous || latest.isUniformPulse)) {
+    localisationStatus = 'unavailable'
+    localisationState = 'Ambiguous location'
+    localisationReason =
+      'Multiple zones show concurrent deviations consistent with common demand or ambiguous disturbance; no single location inferred.'
+  }
+
+  // Water loss estimation: prefer preserved episode integral when available so recovered or onset steps are not lost
+  const suspectedSteps = validDiagnostics.filter(d => suspectedStepSet.has(d.step))
+  let lossLitres = null
+  let meanSuspectedExcessLps = null
+  const primaryPreserved = activePreserved.find(inc => inc.zone === zone) ?? activePreserved[0] ?? recoveredPreserved[0] ?? null
+
+  if (status === 'Suspected leak' || recoveredPreserved.length > 0) {
+    if (latest.zoneStats && primaryPreserved && primaryPreserved.lossLitres >= 0) {
+      lossLitres = primaryPreserved.lossLitres
+      const count = primaryPreserved.suspectedSteps.size || 1
+      meanSuspectedExcessLps = lossLitres / (count * stepSeconds)
+    } else if (suspectedSteps.length > 0) {
+      const positiveExcesses = suspectedSteps.map(d => {
+        if (d.zoneStats && zone && d.zoneStats[zone]) {
+          const zRes = d.zoneStats[zone].flowResidualLps
+          return zRes !== null && zRes > 0 ? zRes : 0
+        }
+        return d.flowResidualLps > 0 ? d.flowResidualLps : 0
+      })
+      const totalExcessLpsSteps = positiveExcesses.reduce((acc, v) => acc + v, 0)
+      lossLitres = Number((totalExcessLpsSteps * stepSeconds).toFixed(1))
+      meanSuspectedExcessLps = totalExcessLpsSteps / suspectedSteps.length
     }
   }
+
+  const financial = lossLitres !== null ? estimateFinancialImpactInr(lossLitres, refData) : null
+  const primaryZoneExcess =
+    zone && latest.zoneStats?.[zone]?.flowResidualLps > 0
+      ? latest.zoneStats[zone].flowResidualLps
+      : latest.zoneStats
+        ? (latest.topZoneFlowResidualLps > 0 ? latest.topZoneFlowResidualLps : null)
+        : (latest.flowResidualLps > 0 ? latest.flowResidualLps : null)
+  const excessForComparison =
+    meanSuspectedExcessLps ?? (status !== 'Normal' ? primaryZoneExcess : null)
+  const historicalComparison =
+    status !== 'Normal' && excessForComparison !== null
+      ? compareToHistoricalLeakage(excessForComparison, refData)
+      : null
 
   // Hydraulic impact: use healthy_node_heads.csv & candidate_node_heads.csv when available; never invent nodes
   let affectedNodes = null
@@ -653,7 +1960,7 @@ export function analyzeTelemetryRun({
     digitalTwin?.healthyNodeHeadsByStep?.size > 0 &&
     digitalTwin?.candidateNodeHeadsByCandidate?.size > 0
   if (
-    status === 'Suspected leak' &&
+    (status === 'Suspected leak' || recoveredPreserved.length > 0) &&
     candidateId &&
     hasHeadTables
   ) {
@@ -669,7 +1976,7 @@ export function analyzeTelemetryRun({
       affectedNodeIds = impact.affectedNodeIds
       impactSource = 'wntr_node_heads'
     }
-  } else if (status === 'Suspected leak' && digitalTwin) {
+  } else if ((status === 'Suspected leak' || recoveredPreserved.length > 0) && digitalTwin) {
     impactSource = 'unavailable_citywide_node_heads'
   } else if (zone && network?.geojson?.features?.length && !digitalTwin) {
     const zoneNodeCount = network.geojson.features.filter(
@@ -681,19 +1988,118 @@ export function analyzeTelemetryRun({
     }
   }
 
-  const incidents =
-    status === 'Suspected leak' && zone && lossLitres !== null
-      ? computeIncidentPriorityQueue([
-          {
-            run,
-            zone,
-            lossLitres,
-            affectedNodes,
-            reason,
-            step: latest.step,
-          },
-        ])
-      : []
+  const incidentInputs =
+    rawPreservedIncidents.length > 0
+      ? rawPreservedIncidents.map(inc => ({
+          run: inc.run,
+          zone: inc.zone,
+          lossLitres: inc.lossLitres,
+          affectedNodes: inc.zone === zone ? affectedNodes : null,
+          status: inc.status,
+          internalState: inc.internalState,
+          firstAbnormalStep: inc.firstAbnormalStep,
+          firstDetectionStep: inc.firstDetectionStep,
+          estimatedOnsetStep: inc.estimatedOnsetStep,
+          lastAbnormalStep: inc.lastAbnormalStep,
+          recoveryStep: inc.recoveryStep,
+          peakCusum: inc.peakCusum,
+          reason: inc.reason,
+          suspectedSteps: [...inc.suspectedSteps].sort((a, b) => a - b),
+          financialImpactInr: estimateFinancialImpactInr(inc.lossLitres, refData)?.costInr ?? null,
+        }))
+      : status === 'Suspected leak' && zone && lossLitres !== null
+        ? [
+            {
+              run,
+              zone,
+              lossLitres,
+              affectedNodes,
+              status: 'active',
+              internalState: 'Persistent abnormality',
+              firstAbnormalStep: suspectedSteps[0]?.step ?? latest.step,
+              firstDetectionStep: latest.step,
+              estimatedOnsetStep: suspectedSteps[0]?.step ?? latest.step,
+              lastAbnormalStep: latest.step,
+              recoveryStep: null,
+              reason,
+              step: latest.step,
+            },
+          ]
+        : []
+
+  const incidents = incidentInputs.length ? computeIncidentPriorityQueue(incidentInputs) : []
+
+  const activeZoneKey = zone && latest.zoneStats?.[zone] ? zone : latest.topZoneId
+  const focusZoneStat = activeZoneKey && latest.zoneStats?.[activeZoneKey] ? latest.zoneStats[activeZoneKey] : null
+  const focusCusum =
+    (activeZoneKey && cusumSummary[activeZoneKey]) ||
+    cusumSummary.Q0 ||
+    Object.values(cusumSummary).sort((a, b) => b.cusum - a.cusum)[0] ||
+    null
+  const focusTemporal =
+    (activeZoneKey && temporalSummary[activeZoneKey]) ||
+    temporalSummary.Q0 ||
+    Object.values(temporalSummary).sort((a, b) => b.consecutiveAbnormalCount - a.consecutiveAbnormalCount)[0] ||
+    null
+
+  const baselineAdjustment = latest.zoneStats
+    ? {
+        applied: Boolean(focusZoneStat?.demandAdjusted),
+        method: 'causal_leave_one_out_peer_median',
+        zone: focusZoneStat?.zone ?? null,
+        factor: focusZoneStat?.adjustmentFactor ?? 1,
+        expectedFlowLps: focusZoneStat?.expectedFlowLps ?? latest.expectedFlowLps,
+        adjustedExpectedFlowLps: focusZoneStat?.adjustedExpectedFlowLps ?? latest.adjustedExpectedFlowLps,
+        adjustmentUncertaintyLps: focusZoneStat?.adjustmentUncertaintyLps ?? 0,
+      }
+    : {
+        applied: false,
+        method: 'single_inlet_unadjusted',
+        zone: null,
+        factor: 1,
+        expectedFlowLps: latest.expectedFlowLps,
+        adjustedExpectedFlowLps: latest.expectedFlowLps,
+        adjustmentUncertaintyLps: 0,
+      }
+
+  const statisticalEvidence = {
+    focusZone: focusCusum?.zone ?? null,
+    internalState: primaryPreserved?.internalState ?? focusTemporal?.internalState ?? 'Normal',
+    recoveryStatus,
+    observedFlowLps: focusZoneStat?.observedFlowLps ?? latest.observedFlowLps,
+    expectedFlowLps: focusZoneStat?.expectedFlowLps ?? latest.expectedFlowLps,
+    adjustedExpectedFlowLps: focusZoneStat?.adjustedExpectedFlowLps ?? latest.adjustedExpectedFlowLps,
+    flowResidualLps: focusZoneStat?.flowResidualLps ?? latest.flowResidualLps,
+    rollingMeanResidualLps: focusTemporal?.rollingMeanResidualLps ?? null,
+    rollingResidualSdLps: focusTemporal?.rollingResidualSdLps ?? null,
+    positiveResidualPersistence: focusTemporal?.positiveResidualPersistence ?? 0,
+    sustainedExcessDurationSec: focusTemporal?.sustainedExcessDurationSec ?? 0,
+    consecutiveAbnormalCount: focusTemporal?.consecutiveAbnormalCount ?? 0,
+    validObservationCount: focusTemporal?.validObservationCount ?? 0,
+    recoveryStreak: focusTemporal?.recoveryStreak ?? 0,
+    recoveryStep: primaryPreserved?.recoveryStep ?? focusTemporal?.recoveryStep ?? null,
+    firstDetectionStep: primaryPreserved?.firstDetectionStep ?? null,
+    estimatedOnsetStep: primaryPreserved?.estimatedOnsetStep ?? null,
+    pressureDeficitM: focusZoneStat?.maxDeficitM ?? latest.maxDeficitM,
+    adaptiveFlowThresholdLps: focusZoneStat?.flowThresholdLps ?? calibration.flowThresholdLps,
+    adaptivePressureThresholdM: calibration.pressureThresholdM,
+    robustSigmaFlowLps: focusZoneStat?.sigmaFlowLps ?? calibration.robustSigmaFlowLps,
+    robustSigmaPressureM: calibration.robustSigmaPressureM,
+    standardizedFlowResidual: focusCusum?.standardizedResidual ?? null,
+    cusumValue: focusCusum?.cusum ?? 0,
+    cusumPeak: primaryPreserved?.peakCusum ?? focusCusum?.peakCusum ?? 0,
+    cusumH: cfg.cusumH,
+    cusumK: cfg.cusumK,
+    cusumThresholdCrossing: Boolean(focusCusum?.thresholdCrossing),
+    cusumSustainedCrossing: Boolean(focusCusum?.sustainedCrossing),
+    cusumFirstAlarmStep: focusCusum?.firstAlarmStep ?? null,
+    cusumConsecutiveValidSteps: focusCusum?.consecutiveValidSteps ?? 0,
+    cusumAlarmZones: latest.cusumAlarmZones ?? [],
+    multiZoneAmbiguous: Boolean(latest.multiZoneAmbiguous),
+    calibrationMode: calibration.mode,
+    calibrationSource: calibration.source,
+    calibrationSampleCount: calibration.sampleCount,
+  }
 
   return {
     run,
@@ -715,10 +2121,20 @@ export function analyzeTelemetryRun({
     priority: incidents[0]?.priority ?? null,
     reason,
     calibration,
+    baselineAdjustment,
+    cusum: cusumSummary,
+    temporalClassification: temporalSummary,
+    statisticalEvidence,
+    preservedIncidents: incidents,
+    recoveryStatus,
     latestResiduals: latest,
     persistence: {
       anomalousInWindow,
       localizedInWindow,
+      consecutiveAbnormalCount: focusTemporal?.consecutiveAbnormalCount ?? localizedInWindow,
+      sustainedExcessDurationSec: focusTemporal?.sustainedExcessDurationSec ?? localizedInWindow * stepSeconds,
+      rollingMeanResidualLps: focusTemporal?.rollingMeanResidualLps ?? null,
+      positiveResidualPersistence: focusTemporal?.positiveResidualPersistence ?? 0,
       windowSize: latestWindow.length,
       required: cfg.persistenceRequired,
       suspectedIntervalCount: suspectedSteps.length,
@@ -728,7 +2144,23 @@ export function analyzeTelemetryRun({
     duplicateCount,
     invalidCount,
     localisationStatus,
-    localisationMarginM: marginM !== null ? Number(marginM.toFixed(2)) : null,
+    localisationState,
+    localisationReason,
+    localisationMarginM: marginM !== null ? Number(marginM.toFixed(4)) : null,
+    localisationRelativeMargin: relativeMargin,
+    bestDistance,
+    secondZoneDistance,
+    healthyDistance,
+    dFlow,
+    dPressure,
+    dOverall,
+    usableSensorCount,
+    missingObservedChannels,
+    junctionAmbiguous,
+    secondNodeInZone,
+    junctionMargin,
+    stepsAggregated,
+    zoneRankings,
     historicalComparison,
     incidents,
     stepDiagnostics,
