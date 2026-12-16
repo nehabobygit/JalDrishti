@@ -9,8 +9,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ..calibration import physical_leak_profiles
-from ..datasets import (DEFAULT_OUTPUT, FLOW_NOISE_SD_LPS, PRESSURE_NOISE_SD_M, rounded, validate_directories,
-                        water_loss, write_json, write_table)
+from ..datasets import (DEFAULT_OUTPUT, FLOW_NOISE_SD_LPS, PRESSURE_NOISE_SD_M, model_heads, rounded,
+                        validate_directories, water_loss, write_json, write_table)
 from ..hydraulics import MASS_BALANCE_TOLERANCE_LPS, SERVICE_PRESSURE_M, validate_epanet
 from ..impact import calculate_impact, newly_low_nodes
 from ..references import REFERENCE_CSV, load_references
@@ -89,14 +89,17 @@ def zone_impacts(network, run, baseline, changed, cost, case):
 def write_signatures(directory, network, profiles, baseline, solve):
     signatures = []
     detectability = []
+    candidate_heads = []
     base = [sensor_vector(network, snap) for snap in baseline]
     for zone in network.zones:
         for node in network.unmonitored_in(zone):
             for name, profile in profiles.items():
                 case = use_reference_leak(replace(HEALTHY, kind="sudden", leak_node=node, leak_start=0), profile)
                 candidate = f"{node}-{name}"
+                snapshots = solve(case)
+                candidate_heads.extend(model_heads(snapshots, candidate_id=candidate))
                 local_peak = city_peak = 0.0
-                for step, snapshot in enumerate(solve(case)):
+                for step, snapshot in enumerate(snapshots):
                     current = sensor_vector(network, snapshot)
                     diffs = {sensor: (current[sensor] - base[step][sensor]) * (1 if spec["kind"] == "flow" else -1)
                              for sensor, spec in network.sensors.items()}
@@ -112,6 +115,7 @@ def write_signatures(directory, network, profiles, baseline, solve):
                                       "zone_peak_sensor_sd": rounded(local_peak), "city_peak_sensor_sd": rounded(city_peak),
                                       "below_city_3sd_heuristic": city_peak < 3})
     write_table(directory / "pressure_signatures.csv", signatures)
+    write_table(directory / "candidate_node_heads.csv", candidate_heads)
     write_table(directory / "leak_sensor_sensitivity.csv", detectability)
 
 
@@ -187,6 +191,7 @@ def generate_city(output_dir, truth_dir, *, cache=CACHE, config=CONFIG, referenc
         write_spatial(public, network, allocations)
         baseline, normal = solve(HEALTHY), solve(NORMAL)
         validation = validate_epanet(network, baseline, public / "healthy.inp")
+        write_table(public / "healthy_node_heads.csv", model_heads(baseline))
         for stem, series, case in (("healthy_baseline", baseline, HEALTHY), ("normal_baseline", normal, NORMAL)):
             rows = list(observations(network, case.kind, series, case))
             validate_observations(rows, network.sensors.keys(), 1)
@@ -243,6 +248,7 @@ def generate_city(output_dir, truth_dir, *, cache=CACHE, config=CONFIG, referenc
             "boundary_osm_relation": network.config["boundary_relation"], "sample_seconds": STEP_SECONDS,
             "steps": list(STEPS), "stats": stats, "sensors": network.sensors, "zones": network.config["zones"],
             "example_run_count": len(public_examples), "blind_run_count": 12,
+            "node_head_export_engine": "WNTR",
             "files": sorted(["manifest.json", *(file.name for file in public.iterdir())]),
         })
         private.rename(truth / name)
