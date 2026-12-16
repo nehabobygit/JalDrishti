@@ -1,11 +1,11 @@
-﻿import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useRef,useState} from 'react'
 import ml from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import {Plus,Minus,LocateFixed,Layers,Compass,Box,Radio,Waves} from 'lucide-react'
 import {stations,labels,center} from '../mock/network'
 import {style,groups} from './style'
 
-export default function Map({api,select,wide,embedded=false}){
+export default function Map({api,select,wide,readings,analysis,network,embedded=false}){
  const host=useRef(), [menu,setMenu]=useState(false),[status,setStatus]=useState('Loading Kengeri...')
  const [visible,set]=useState(Object.fromEntries(Object.keys(groups).map(k=>[k,k!=='Inspection zones'&&k!=='Terrain'])))
  const [bearing,rotate]=useState(0)
@@ -25,6 +25,32 @@ export default function Map({api,select,wide,embedded=false}){
  map.addControl(new ml.ScaleControl(),'bottom-right')
  return ()=>map.remove()
  },[])
+ useEffect(()=>{
+  const map=api.current
+  if(!map||!network?.geojson)return
+  const update=()=>map.getSource('network')?.setData(network.geojson)
+  if(map.isStyleLoaded())update()
+  else map.once('load',update)
+  return ()=>map.off('load',update)
+ },[network])
+ useEffect(()=>{
+  const map=api.current
+  if(!map)return
+  const update=()=>{
+   const zone=analysis?.zone
+   if(zone){
+    map.setFilter('zones',['==',['get','zone'],zone])
+    map.setPaintProperty('zones','line-color',analysis.status==='Suspected leak'?'#dc2636':'#ffab36')
+    map.setLayoutProperty('zones','visibility','visible')
+    set(current=>({...current,'Inspection zones':true}))
+   }else{
+    map.setLayoutProperty('zones','visibility','none')
+   }
+  }
+  if(map.isStyleLoaded())update()
+  else map.once('load',update)
+  return ()=>map.off('load',update)
+ },[analysis?.zone,analysis?.status])
  useEffect(()=>{api.current?.easeTo({padding:camera().padding,duration:400})},[wide])
  function toggle(k){
  const v=!visible[k],map=api.current
@@ -34,23 +60,21 @@ export default function Map({api,select,wide,embedded=false}){
  }
  const tools=[['Map layers',Layers,()=>setMenu(!menu)],['Recenter',LocateFixed,()=>api.current.easeTo(camera())],['Face north',Compass,()=>api.current.resetNorth()],['Switch tilt',Box,()=>api.current.easeTo({pitch:api.current.getPitch()>5?0:52})],['Zoom in',Plus,()=>api.current.zoomIn()],['Zoom out',Minus,()=>api.current.zoomOut()]]
  return <><div id="map" ref={host}/>
- {api.current&&<Pins map={api.current} show={visible.Monitoring} select={select}/>}
+ {api.current&&<Pins readings={readings} map={api.current} show={visible.Monitoring} select={select} sensors={network?.sensors}/>}
  {status&&<button className="status float" onClick={()=>location.reload()}>{status}</button>}
  <section className="tools">{tools.map(([t,I,action])=><button key={t} className="float" disabled={Boolean(status)} title={t} aria-label={t} onClick={action}><I style={{transform:t==='Face north'?'rotate('+(-bearing)+'deg)':''}}/></button>)}</section>
  {menu&&<section className="layers float"><strong>Map layers</strong>{Object.keys(groups).map(k=><label key={k}>{k}<input type="checkbox" checked={visible[k]} onChange={()=>toggle(k)}/></label>)}</section>}
  <footer>OpenFreeMap · OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer></>
 }
-function Pins({map,show,select}){
+function Pins({map,show,select,readings,sensors}){
  const refs=useRef([])
+ const sensorPoints=sensors||stations
  useEffect(()=>{
- const markers=refs.current.map((element,i)=>new ml.Marker({element,anchor:'bottom'}).setLngLat(stations[i]?.at||labels[i-stations.length].slice(1)).addTo(map))
- function declutter(){const points=stations.map(s=>map.project(s.at));labels.forEach(([,x,y],i)=>{const p=map.project([x,y]);refs.current[i+stations.length].style.visibility=show&&points.some(q=>Math.abs(q.x-p.x)<118&&Math.abs(q.y-p.y-15)<42)?"hidden":"visible"})}
+ const markers=refs.current.map((element,i)=>new ml.Marker({element,anchor:'bottom'}).setLngLat(sensorPoints[i]?.at||labels[i-sensorPoints.length].slice(1)).addTo(map))
+ function declutter(){const points=sensorPoints.map(s=>map.project(s.at));labels.forEach(([,x,y],i)=>{const p=map.project([x,y]);refs.current[i+sensorPoints.length].style.visibility=show&&points.some(q=>Math.abs(q.x-p.x)<118&&Math.abs(q.y-p.y-15)<42)?"hidden":"visible"})}
  declutter()
  map.on("move",declutter)
  return ()=>{map.off("move",declutter);markers.forEach(m=>m.remove())}
- },[show])
- return [...stations,...labels].map((s,i)=><div key={i} ref={e=>refs.current[i]=e}>{s.id?<button hidden={!show} className={'pin '+(!i?'source':'')} onClick={()=>select(s)} title={s.name}>{i?<Radio/>:<Waves/>}{s.id}</button>:<span className="place">{s[0]}</span>}</div>)
+ },[show,sensorPoints])
+ return [...sensorPoints,...labels].map((s,i)=><div key={i} ref={e=>refs.current[i]=e}>{s.id?<button hidden={!show} className={'pin '+(s.id==='Q0'?'source':'')+(readings?.[s.id]==='Offline'?' offline':'')} onClick={()=>select(s)} title={s.name}>{s.id==='Q0'?<Waves/>:<Radio/>}{s.id}{readings && <span className="pin-value">{readings[s.id]}</span>}</button>:<span className="place">{s[0]}</span>}</div>)
 }
-
-
-

@@ -1,0 +1,6 @@
+.network-import {margin-top:12px}
+.network-import>p {font-size:12px;margin:6px 0}
+.network-import label {display:block;margin:10px 0;font-size:12px;color:#49647c}
+.network-import input {display:block;width:100%;margin-top:5px;font:inherit}
+.network-import>button {background:#eaf4ff;color:#075bab;font-size:12px}
+.network-import>p[role=alert] {color:#a32232}

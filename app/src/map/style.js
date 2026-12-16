@@ -19,7 +19,9 @@ export function style(){
  road('edges','#d1dee6',12),road('roads','#fff',10),
  base('blocks','fill-extrusion','building',{'fill-extrusion-color':'#f9fcff','fill-extrusion-height':['max',8,['to-number',['get','render_height'],8]],'fill-extrusion-opacity':.87}),
  {...pipes('zones','#ffab36',32),paint:{'line-width':32,'line-color':'#ffab36','line-opacity':.32},layout:{visibility:'none'}},
- pipes('border','#ffffff',11),pipes('pipe','#0064ce',7),pipes('shine','#38cafa',3),
+ pipes('border','#ffffff',11),
+ pipes('pipe',['match',['get','status'],'closed','#7a8998','#0064ce'],7),
+ {...pipes('shine','#38cafa',3),filter:['!=',['get','status'],'closed']},
  {id:'nodes',type:'circle',source:'network',filter:['==','$type','Point'],paint:{'circle-radius':4,'circle-color':'white','circle-stroke-color':'#0667cf','circle-stroke-width':2}}
  ]}
 }

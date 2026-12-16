@@ -1,0 +1,5 @@
+id,location,variable,unit
+Q0,R0,flow,L/s
+P1,A4,pressure head,m
+P2,B4,pressure head,m
+P3,C4,pressure head,m

@@ -5,7 +5,16 @@ import data from '../../mock/panels.json'
 
 export const title='Leak detection'
 export const Icon=ScanLine
-// TODO: Supply detection results and connect controls through the feature adapter.
-export default function Feature({model=data.detection, ...props}){
- return <Panel {...props} id="detection" model={model}/>
+export default function Feature({ analysis, model=data.detection, ...props }){
+ const liveModel=analysis ? {
+  description: analysis.status + ' · ' + analysis.reason,
+  rows: [
+   ['Status', analysis.status],
+   ['Confidence', analysis.confidence ? analysis.confidence+'%' : 'Unavailable'],
+   ['Suspected zone', analysis.zone ? 'Zone '+analysis.zone : 'Pending'],
+   ['Evidence', analysis.reason],
+  ],
+  actions:['Configure thresholds','Save detection']
+ } : {...model, description:'Example only · Connect the detector output to display live results. ' + model.description}
+ return <Panel {...props} id="detection" model={liveModel}/>
 }
