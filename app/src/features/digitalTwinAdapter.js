@@ -289,96 +289,378 @@ export function buildDigitalTwinContext({
   }
 }
 
-const FLOW_NOISE_SCALE_LPS = 0.06
-const PRESSURE_NOISE_SCALE_M = 0.08
+const DEFAULT_FLOW_NOISE_SD_LPS = 0.06
+const DEFAULT_PRESSURE_NOISE_SD_M = 0.08
+const MIN_UNCERTAINTY = 1e-6
+
+function isFlowSensorId(sensorId, sensorCatalog) {
+  return sensorCatalog?.get?.(sensorId)?.kind === 'flow' || sensorId === 'Q0' || sensorId.endsWith('-Q0')
+}
+
+function sensorZoneFromId(sensorId, sensorCatalog) {
+  if (sensorCatalog?.get?.(sensorId)?.zone) return sensorCatalog.get(sensorId).zone
+  const parts = String(sensorId).split('-')
+  return parts.length >= 3 ? parts.slice(1, -1).join('-') : null
+}
+
+function combineModalDistances(dFlow, dPressure) {
+  if (dFlow !== null && dPressure !== null) {
+    return Math.sqrt(0.5 * (dFlow ** 2 + dPressure ** 2))
+  }
+  return dFlow ?? dPressure ?? Number.POSITIVE_INFINITY
+}
+
+function buildLocalisationOutcome({
+  rankedCandidates,
+  bestZonePressureCount,
+  healthyMetrics,
+  usableChannels,
+  missingObservedChannels,
+  stepsUsed,
+  zoneAmbiguityRelativeMargin,
+  zoneAmbiguityAbsoluteMargin,
+  junctionAmbiguityRelativeMargin,
+  junctionAmbiguityAbsoluteMargin,
+}) {
+  if (!rankedCandidates.length) return null
+
+  const rankedZonesMap = new Map()
+  for (const cand of rankedCandidates) {
+    if (!rankedZonesMap.has(cand.zone)) {
+      rankedZonesMap.set(cand.zone, { zone: cand.zone, bestCandidate: cand, candidates: [] })
+    }
+    rankedZonesMap.get(cand.zone).candidates.push(cand)
+  }
+  const zoneRankings = [...rankedZonesMap.values()].sort(
+    (a, b) => a.bestCandidate.distance - b.bestCandidate.distance
+  )
+
+  const bestZoneEntry = zoneRankings[0]
+  const secondZoneEntry = zoneRankings[1] ?? null
+  const best = bestZoneEntry.bestCandidate
+  const alternate = secondZoneEntry?.bestCandidate ?? null
+
+  const absoluteMargin = alternate ? Number((alternate.distance - best.distance).toFixed(4)) : null
+  const relativeMargin = alternate
+    ? Number(((alternate.distance - best.distance) / Math.max(alternate.distance, 1e-9)).toFixed(4))
+    : null
+
+  const secondNodeInZone = bestZoneEntry.candidates.find(c => c.nodeId !== best.nodeId) ?? null
+  const junctionMargin = secondNodeInZone
+    ? Number((secondNodeInZone.distance - best.distance).toFixed(4))
+    : null
+  const junctionRelativeMargin = secondNodeInZone
+    ? Number(((secondNodeInZone.distance - best.distance) / Math.max(secondNodeInZone.distance, 1e-9)).toFixed(4))
+    : null
+
+  const flowChannelCount = usableChannels.filter(ch => ch.kind === 'flow').length
+  const pressureChannelCount = usableChannels.filter(ch => ch.kind === 'pressure').length
+  const uniqueChannelIds = usableChannels.map(ch => ch.id)
+
+  const junctionAmbiguous = Boolean(
+    secondNodeInZone &&
+      (bestZonePressureCount === 0 ||
+        junctionMargin < junctionAmbiguityAbsoluteMargin ||
+        (secondNodeInZone.distance > 0.25 && junctionRelativeMargin < junctionAmbiguityRelativeMargin))
+  )
+
+  const healthyDistance = healthyMetrics.distance
+  const betterThanHealthy = best.distance < healthyDistance
+  const insufficientSensorCoverage = flowChannelCount === 0 && pressureChannelCount < 2
+
+  let localisationState = 'Probable zone'
+  let localisationReason =
+    `Zone ${best.zone} matches hydraulic signatures best (D=${best.distance.toFixed(3)} σ` +
+    `${alternate ? `, next zone ${alternate.zone} D=${alternate.distance.toFixed(3)} σ, sep ${(relativeMargin * 100).toFixed(1)}%` : ''}).`
+
+  if (insufficientSensorCoverage || best.usableCount === 0) {
+    localisationState = 'Insufficient evidence'
+    localisationReason =
+      'Insufficient independent comparable sensor channels to distinguish hydraulic candidate locations reliably.'
+  } else if (!betterThanHealthy) {
+    localisationState = 'Ambiguous location'
+    localisationReason =
+      `Best candidate Zone ${best.zone} (D=${best.distance.toFixed(3)} σ) does not improve fit over the healthy no-leak hypothesis (D₀=${healthyDistance.toFixed(3)} σ).`
+  } else if (
+    alternate &&
+    (absoluteMargin < zoneAmbiguityAbsoluteMargin ||
+      (alternate.distance > 0.25 && relativeMargin < zoneAmbiguityRelativeMargin))
+  ) {
+    localisationState = 'Ambiguous location'
+    localisationReason =
+      `Competing zones ${best.zone} (D=${best.distance.toFixed(3)} σ) and ${alternate.zone} (D=${alternate.distance.toFixed(3)} σ) are nearly indistinguishable (ΔD=${absoluteMargin.toFixed(3)} σ).`
+  } else if (junctionAmbiguous && secondNodeInZone) {
+    localisationReason +=
+      bestZonePressureCount === 0
+        ? ` Zone-level inference only: all pressure sensors in Zone ${best.zone} are offline.`
+        : ` Zone-level inference reliable; junctions ${best.nodeId} and ${secondNodeInZone.nodeId} are hydraulically indistinguishable (ΔD=${junctionMargin.toFixed(4)} σ).`
+  }
+
+  return {
+    best,
+    alternate,
+    margin: absoluteMargin,
+    absoluteMargin,
+    relativeMargin,
+    healthyDistance: Number(healthyDistance.toFixed(4)),
+    healthyDFlow: healthyMetrics.dFlow !== null ? Number(healthyMetrics.dFlow.toFixed(4)) : null,
+    healthyDPressure: healthyMetrics.dPressure !== null ? Number(healthyMetrics.dPressure.toFixed(4)) : null,
+    healthyImprovement: Number((healthyDistance - best.distance).toFixed(4)),
+    betterThanHealthy,
+    localisationState,
+    localisationReason,
+    junctionAmbiguous,
+    secondNodeInZone: secondNodeInZone
+      ? {
+          candidateId: secondNodeInZone.candidateId,
+          nodeId: secondNodeInZone.nodeId,
+          distance: Number(secondNodeInZone.distance.toFixed(4)),
+        }
+      : null,
+    junctionMargin,
+    junctionRelativeMargin,
+    zoneRankings: zoneRankings.slice(0, 5).map(entry => ({
+      zone: entry.zone,
+      candidateId: entry.bestCandidate.candidateId,
+      nodeId: entry.bestCandidate.nodeId,
+      profile: entry.bestCandidate.profile ?? null,
+      leakLps: entry.bestCandidate.leakLps ?? null,
+      distance: Number(entry.bestCandidate.distance.toFixed(4)),
+      dFlow: entry.bestCandidate.dFlow !== null ? Number(entry.bestCandidate.dFlow.toFixed(4)) : null,
+      dPressure: entry.bestCandidate.dPressure !== null ? Number(entry.bestCandidate.dPressure.toFixed(4)) : null,
+      dOverall: Number(entry.bestCandidate.dOverall.toFixed(4)),
+      usableCount: entry.bestCandidate.usableCount,
+      missingSignatureCount: entry.bestCandidate.missingSignatureChannels.length,
+    })),
+    availableChannels: uniqueChannelIds,
+    usableSensorCount: uniqueChannelIds.length,
+    flowSensorCount: flowChannelCount,
+    pressureSensorCount: pressureChannelCount,
+    bestZonePressureCount,
+    missingObservedChannels,
+    stepsAggregated: stepsUsed,
+  }
+}
 
 /**
- * Match observed flow/pressure residuals at a simulation step against Neha's
- * precomputed pressure_signatures.csv library using available non-null channels.
+ * Match observed demand-adjusted flow and pressure residuals against Neha's
+ * pressure_signatures.csv using noise-standardized, modality-balanced
+ * distances over equivalent non-null sensor sets.
  */
 export function matchPressureSignature({
   step,
+  stepObservations = null,
   observedResiduals = null,
+  channelSigmas = null,
   sensorCatalog = null,
   flowResidualLps,
   pressureDeficitsM,
   signaturesByStep,
+  flowNoiseSdLps = DEFAULT_FLOW_NOISE_SD_LPS,
+  pressureNoiseSdM = DEFAULT_PRESSURE_NOISE_SD_M,
+  zoneAmbiguityRelativeMargin = 0.05,
+  zoneAmbiguityAbsoluteMargin = 0.04,
+  junctionAmbiguityRelativeMargin = 0.05,
+  junctionAmbiguityAbsoluteMargin = 0.05,
 }) {
-  if (!signaturesByStep || !Number.isSafeInteger(step)) return null
-  const candidates = signaturesByStep.get(step)
-  if (!Array.isArray(candidates) || !candidates.length) return null
+  if (!signaturesByStep) return null
 
-  if (observedResiduals && typeof observedResiduals === 'object') {
-    const validFlowIds = []
-    const validPressureIds = []
-    for (const [sensorId, residual] of Object.entries(observedResiduals)) {
-      if (typeof residual !== 'number' || !Number.isFinite(residual)) continue
-      const isFlow = sensorCatalog?.get?.(sensorId)?.kind === 'flow' || sensorId === 'Q0' || sensorId.endsWith('-Q0')
-      if (isFlow) validFlowIds.push(sensorId)
-      else validPressureIds.push(sensorId)
-    }
-    if (!validFlowIds.length && !validPressureIds.length) return null
+  const flowSigmaFloor = Math.max(Number.isFinite(flowNoiseSdLps) && flowNoiseSdLps > 0 ? flowNoiseSdLps : DEFAULT_FLOW_NOISE_SD_LPS, MIN_UNCERTAINTY)
+  const pressSigmaFloor = Math.max(Number.isFinite(pressureNoiseSdM) && pressureNoiseSdM > 0 ? pressureNoiseSdM : DEFAULT_PRESSURE_NOISE_SD_M, MIN_UNCERTAINTY)
 
-    const obsNorm = Math.sqrt(validPressureIds.reduce((sum, id) => sum + observedResiduals[id] ** 2, 0))
-    const scored = candidates.map(cand => {
-      const candRes = cand.residuals || {}
-      let sqErr = 0
-      let count = 0
-      for (const id of validFlowIds) {
-        const exp = candRes[id]
-        if (!Number.isFinite(exp)) continue
-        const obs = observedResiduals[id]
-        const relFlowErr = Math.abs(obs - exp) / Math.max(Math.abs(obs), Math.abs(exp), FLOW_NOISE_SCALE_LPS)
-        sqErr += (relFlowErr * 4) ** 2
-        count++
+  // Normalized multi-step or single-step 36-channel path
+  const rawObsList =
+    Array.isArray(stepObservations) && stepObservations.length > 0
+      ? stepObservations
+      : observedResiduals && typeof observedResiduals === 'object' && Number.isSafeInteger(step)
+        ? [{ step, observedResiduals, channelSigmas }]
+        : null
+
+  if (rawObsList) {
+    const validSteps = []
+    const missingObsSet = new Set()
+    const observedChannelMeta = new Map()
+
+    for (const entry of rawObsList) {
+      if (!entry || !Number.isSafeInteger(entry.step) || !entry.observedResiduals) continue
+      const stepCands = signaturesByStep.get(entry.step)
+      if (!Array.isArray(stepCands) || !stepCands.length) continue
+
+      const stepByCandId = new Map()
+      for (const cand of stepCands) {
+        stepByCandId.set(cand.candidateId, cand)
       }
-      const pressureDiffs = []
-      for (const id of validPressureIds) {
-        const exp = candRes[id]
-        if (!Number.isFinite(exp)) continue
-        const obs = observedResiduals[id]
-        sqErr += ((obs - exp) / PRESSURE_NOISE_SCALE_M) ** 2
-        pressureDiffs.push(Math.abs(obs - exp))
-        count++
-      }
-      if (!count) {
-        return { ...cand, normalizedRmse: Number.POSITIVE_INFINITY, maxPressureDiffM: null }
-      }
-      let directionPenalty = 0
-      if (obsNorm >= 0.25 && validPressureIds.length >= 2) {
-        const candNorm = Math.sqrt(
-          validPressureIds.reduce((sum, id) => sum + (Number.isFinite(candRes[id]) ? candRes[id] ** 2 : 0), 0)
+
+      const validPairs = []
+      for (const [sensorId, residual] of Object.entries(entry.observedResiduals)) {
+        if (typeof residual !== 'number' || !Number.isFinite(residual)) {
+          missingObsSet.add(sensorId)
+          continue
+        }
+        const isFlow = isFlowSensorId(sensorId, sensorCatalog)
+        const rawSigma = entry.channelSigmas?.[sensorId]
+        const baseSigma = isFlow ? flowSigmaFloor : pressSigmaFloor
+        const sigma = Math.max(
+          typeof rawSigma === 'number' && Number.isFinite(rawSigma) && rawSigma > 0 ? rawSigma : baseSigma,
+          baseSigma,
+          MIN_UNCERTAINTY
         )
-        if (candNorm > 0) {
-          const dot = validPressureIds.reduce(
-            (sum, id) => sum + observedResiduals[id] * (Number.isFinite(candRes[id]) ? candRes[id] : 0),
-            0
-          )
-          const cosine = Math.max(-1, Math.min(1, dot / (obsNorm * candNorm)))
-          directionPenalty = (1 - cosine) * 25
-        } else {
-          directionPenalty = 25
+        validPairs.push({ sensorId, obs: residual, isFlow, sigma })
+        if (!observedChannelMeta.has(sensorId)) {
+          observedChannelMeta.set(sensorId, {
+            id: sensorId,
+            kind: isFlow ? 'flow' : 'pressure',
+            zone: sensorZoneFromId(sensorId, sensorCatalog),
+          })
         }
       }
-      return {
-        ...cand,
-        normalizedRmse: Math.sqrt(sqErr / count) + directionPenalty,
-        maxPressureDiffM: pressureDiffs.length ? Math.max(...pressureDiffs) : null,
+
+      if (validPairs.length) {
+        validSteps.push({ step: entry.step, stepByCandId, validPairs })
       }
-    }).filter(item => Number.isFinite(item.normalizedRmse))
+    }
+
+    if (!validSteps.length) return null
+
+    // Collect candidates present across every step in the matching window
+    const candidateIds = [...validSteps[0].stepByCandId.keys()].filter(cid =>
+      validSteps.every(st => st.stepByCandId.has(cid))
+    )
+    if (!candidateIds.length) return null
+
+    // Identify total observed comparable pairs and check per-candidate completeness
+    const allObservedPairKeys = []
+    for (let sIdx = 0; sIdx < validSteps.length; sIdx++) {
+      for (const p of validSteps[sIdx].validPairs) {
+        allObservedPairKeys.push({ sIdx, ...p })
+      }
+    }
+
+    const candCoverage = candidateIds.map(cid => {
+      const missingSigSet = new Set()
+      let covered = 0
+      for (const pair of allObservedPairKeys) {
+        const candRow = validSteps[pair.sIdx].stepByCandId.get(cid)
+        const val = candRow?.residuals?.[pair.sensorId]
+        if (typeof val === 'number' && Number.isFinite(val)) covered++
+        else missingSigSet.add(pair.sensorId)
+      }
+      return { cid, covered, missingSignatureChannels: [...missingSigSet] }
+    })
+
+    const maxCovered = Math.max(...candCoverage.map(c => c.covered))
+    if (maxCovered === 0) return null
+
+    // Determine common comparable pairs across candidates that achieve max coverage
+    const topCoverageCids = new Set(candCoverage.filter(c => c.covered === maxCovered).map(c => c.cid))
+    const comparablePairs = allObservedPairKeys.filter(pair =>
+      [...topCoverageCids].every(cid => {
+        const val = validSteps[pair.sIdx].stepByCandId.get(cid)?.residuals?.[pair.sensorId]
+        return typeof val === 'number' && Number.isFinite(val)
+      })
+    )
+    if (!comparablePairs.length) return null
+
+    let hQSq = 0
+    let hQCnt = 0
+    let hPSq = 0
+    let hPCnt = 0
+    for (const pair of comparablePairs) {
+      const zH = pair.obs / pair.sigma
+      if (pair.isFlow) {
+        hQSq += zH * zH
+        hQCnt++
+      } else {
+        hPSq += zH * zH
+        hPCnt++
+      }
+    }
+    const hDFlow = hQCnt > 0 ? Math.sqrt(hQSq / hQCnt) : null
+    const hDPressure = hPCnt > 0 ? Math.sqrt(hPSq / hPCnt) : null
+    const healthyMetrics = {
+      dFlow: hDFlow,
+      dPressure: hDPressure,
+      dOverall: Math.sqrt((hQSq + hPSq) / (hQCnt + hPCnt)),
+      distance: combineModalDistances(hDFlow, hDPressure),
+    }
+
+    const covLookup = new Map(candCoverage.map(c => [c.cid, c]))
+    const scored = []
+    for (const cid of candidateIds) {
+      const cov = covLookup.get(cid)
+      const incompleteSignature = !topCoverageCids.has(cid)
+      let qSq = 0
+      let qCnt = 0
+      let pSq = 0
+      let pCnt = 0
+      let maxPressureDiffM = null
+      let lastRow = null
+
+      for (const pair of comparablePairs) {
+        const row = validSteps[pair.sIdx].stepByCandId.get(cid)
+        lastRow = row
+        const exp = row?.residuals?.[pair.sensorId]
+        if (typeof exp !== 'number' || !Number.isFinite(exp)) continue
+        const z = (pair.obs - exp) / pair.sigma
+        if (pair.isFlow) {
+          qSq += z * z
+          qCnt++
+        } else {
+          pSq += z * z
+          pCnt++
+          const absP = Math.abs(pair.obs - exp)
+          if (maxPressureDiffM === null || absP > maxPressureDiffM) maxPressureDiffM = absP
+        }
+      }
+
+      const usableCount = qCnt + pCnt
+      if (!usableCount || !lastRow) continue
+      const dFlow = qCnt > 0 ? Math.sqrt(qSq / qCnt) : null
+      const dPressure = pCnt > 0 ? Math.sqrt(pSq / pCnt) : null
+      const dOverall = Math.sqrt((qSq + pSq) / usableCount)
+      const distance = combineModalDistances(dFlow, dPressure)
+
+      scored.push({
+        ...lastRow,
+        usableCount,
+        comparableTotal: comparablePairs.length,
+        incompleteSignature,
+        missingSignatureChannels: cov.missingSignatureChannels,
+        dFlow: dFlow !== null ? Number(dFlow.toFixed(4)) : null,
+        dPressure: dPressure !== null ? Number(dPressure.toFixed(4)) : null,
+        dOverall: Number(dOverall.toFixed(4)),
+        distance: Number(distance.toFixed(4)),
+        normalizedRmse: Number(distance.toFixed(4)),
+        maxPressureDiffM: maxPressureDiffM !== null ? Number(maxPressureDiffM.toFixed(4)) : null,
+      })
+    }
 
     if (!scored.length) return null
-    scored.sort((a, b) => a.normalizedRmse - b.normalizedRmse)
-    const best = scored[0]
-    const alternate = scored.find(item => item.zone !== best.zone) ?? null
-    const margin = alternate ? Number((alternate.normalizedRmse - best.normalizedRmse).toFixed(3)) : null
-    return {
-      best,
-      alternate,
-      margin,
-      availableChannels: [...validFlowIds, ...validPressureIds],
-    }
+    scored.sort((a, b) => Number(a.incompleteSignature) - Number(b.incompleteSignature) || a.distance - b.distance)
+
+    const bestZone = scored[0].zone
+    const comparableChannelIds = new Set(comparablePairs.map(p => p.sensorId))
+    const usableChannels = [...comparableChannelIds].map(id => observedChannelMeta.get(id)).filter(Boolean)
+    const bestZonePressureCount = usableChannels.filter(ch => ch.kind === 'pressure' && ch.zone === bestZone).length
+
+    return buildLocalisationOutcome({
+      rankedCandidates: scored,
+      bestZonePressureCount,
+      healthyMetrics,
+      usableChannels,
+      missingObservedChannels: [...missingObsSet],
+      stepsUsed: validSteps.map(s => s.step),
+      zoneAmbiguityRelativeMargin,
+      zoneAmbiguityAbsoluteMargin,
+      junctionAmbiguityRelativeMargin,
+      junctionAmbiguityAbsoluteMargin,
+    })
   }
+
+  // Legacy 4-channel path (Q0, P1, P2, P3) using standardized residual distances
+  if (!Number.isSafeInteger(step)) return null
+  const candidates = signaturesByStep.get(step)
+  if (!Array.isArray(candidates) || !candidates.length) return null
 
   const hasFlow = typeof flowResidualLps === 'number' && Number.isFinite(flowResidualLps)
   const validPressures = [0, 1, 2].filter(
@@ -386,59 +668,84 @@ export function matchPressureSignature({
   )
   if (!hasFlow && !validPressures.length) return null
 
-  const obsNorm = Math.sqrt(
-    validPressures.reduce((sum, idx) => sum + pressureDeficitsM[idx] ** 2, 0)
+  const qSig = Math.max(channelSigmas?.Q0 ?? flowSigmaFloor, flowSigmaFloor, MIN_UNCERTAINTY)
+  const pSigs = validPressures.map(idx =>
+    Math.max(channelSigmas?.[`P${idx + 1}`] ?? pressSigmaFloor, pressSigmaFloor, MIN_UNCERTAINTY)
   )
 
-  const scored = candidates.map(cand => {
-    let sqErr = 0
-    let count = 0
-    if (hasFlow) {
-      const relFlowErr = Math.abs(flowResidualLps - cand.deltaFlowLps) / Math.max(Math.abs(flowResidualLps), Math.abs(cand.deltaFlowLps), FLOW_NOISE_SCALE_LPS)
-      sqErr += (relFlowErr * 4) ** 2
-      count++
-    }
-    for (const idx of validPressures) {
-      sqErr += ((pressureDeficitsM[idx] - cand.deltaP[idx]) / PRESSURE_NOISE_SCALE_M) ** 2
-      count++
-    }
-    // Enforce branch pressure-pattern direction alignment when pressure drop is significant
-    let directionPenalty = 0
-    if (obsNorm >= 0.25 && validPressures.length >= 2) {
-      const candNorm = Math.sqrt(validPressures.reduce((sum, idx) => sum + cand.deltaP[idx] ** 2, 0))
-      if (candNorm > 0) {
-        const dot = validPressures.reduce((sum, idx) => sum + pressureDeficitsM[idx] * cand.deltaP[idx], 0)
-        const cosine = Math.max(-1, Math.min(1, dot / (obsNorm * candNorm)))
-        directionPenalty = (1 - cosine) * 25
-      } else {
-        directionPenalty = 25
-      }
-    }
-    const normalizedRmse = Math.sqrt(sqErr / count) + directionPenalty
-    const maxPressureDiffM = validPressures.length
-      ? Math.max(...validPressures.map(idx => Math.abs(pressureDeficitsM[idx] - cand.deltaP[idx])))
-      : null
-    return {
-      ...cand,
-      normalizedRmse,
-      maxPressureDiffM,
-    }
-  })
-
-  scored.sort((a, b) => a.normalizedRmse - b.normalizedRmse)
-  const best = scored[0]
-  const alternate = scored.find(item => item.zone !== best.zone) ?? null
-  const margin = alternate ? Number((alternate.normalizedRmse - best.normalizedRmse).toFixed(3)) : null
-
-  return {
-    best,
-    alternate,
-    margin,
-    availableChannels: [
-      ...(hasFlow ? ['Q0'] : []),
-      ...validPressures.map(i => `P${i + 1}`),
-    ],
+  const hQSq = hasFlow ? (flowResidualLps / qSig) ** 2 : 0
+  const hPSq = validPressures.reduce((acc, idx, pos) => acc + (pressureDeficitsM[idx] / pSigs[pos]) ** 2, 0)
+  const hDFlow = hasFlow ? Math.sqrt(hQSq) : null
+  const hDPressure = validPressures.length ? Math.sqrt(hPSq / validPressures.length) : null
+  const healthyMetrics = {
+    dFlow: hDFlow,
+    dPressure: hDPressure,
+    dOverall: Math.sqrt((hQSq + hPSq) / ((hasFlow ? 1 : 0) + validPressures.length)),
+    distance: combineModalDistances(hDFlow, hDPressure),
   }
+
+  const scored = candidates
+    .map(cand => {
+      const flowSig = cand.deltaFlowLps
+      const pArr = cand.deltaP
+      const canFlow = hasFlow && typeof flowSig === 'number' && Number.isFinite(flowSig)
+      const candPs = validPressures.filter(idx => typeof pArr?.[idx] === 'number' && Number.isFinite(pArr[idx]))
+      if (!canFlow && !candPs.length) return null
+
+      const qSq = canFlow ? ((flowResidualLps - flowSig) / qSig) ** 2 : 0
+      const pSq = candPs.reduce((acc, idx) => {
+        const sPos = validPressures.indexOf(idx)
+        return acc + ((pressureDeficitsM[idx] - pArr[idx]) / pSigs[sPos]) ** 2
+      }, 0)
+
+      const dFlow = canFlow ? Math.sqrt(qSq) : null
+      const dPressure = candPs.length ? Math.sqrt(pSq / candPs.length) : null
+      const usableCount = (canFlow ? 1 : 0) + candPs.length
+      const dOverall = Math.sqrt((qSq + pSq) / usableCount)
+      const distance = combineModalDistances(dFlow, dPressure)
+
+      return {
+        ...cand,
+        usableCount,
+        comparableTotal: (hasFlow ? 1 : 0) + validPressures.length,
+        incompleteSignature: false,
+        missingSignatureChannels: [],
+        dFlow: dFlow !== null ? Number(dFlow.toFixed(4)) : null,
+        dPressure: dPressure !== null ? Number(dPressure.toFixed(4)) : null,
+        dOverall: Number(dOverall.toFixed(4)),
+        distance: Number(distance.toFixed(4)),
+        normalizedRmse: Number(distance.toFixed(4)),
+        maxPressureDiffM: candPs.length
+          ? Number(Math.max(...candPs.map(idx => Math.abs(pressureDeficitsM[idx] - pArr[idx]))).toFixed(4))
+          : null,
+      }
+    })
+    .filter(Boolean)
+
+  if (!scored.length) return null
+  scored.sort((a, b) => a.distance - b.distance)
+
+  const usableChannels = [
+    ...(hasFlow ? [{ id: 'Q0', kind: 'flow', zone: 'Q0' }] : []),
+    ...validPressures.map(i => ({ id: `P${i + 1}`, kind: 'pressure', zone: ['A', 'B', 'C'][i] })),
+  ]
+  const missingChannels = [
+    ...(!hasFlow ? ['Q0'] : []),
+    ...[0, 1, 2].filter(i => !validPressures.includes(i)).map(i => `P${i + 1}`),
+  ]
+
+  return buildLocalisationOutcome({
+    rankedCandidates: scored,
+    bestZonePressureCount: validPressures.filter(i => ['A', 'B', 'C'][i] === scored[0].zone).length,
+    healthyMetrics,
+    usableChannels,
+    missingObservedChannels: missingChannels,
+    stepsUsed: [step],
+    zoneAmbiguityRelativeMargin,
+    zoneAmbiguityAbsoluteMargin,
+    junctionAmbiguityRelativeMargin,
+    junctionAmbiguityAbsoluteMargin,
+  })
 }
 
 /**

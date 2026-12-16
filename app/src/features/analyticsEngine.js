@@ -39,6 +39,11 @@ export const DEFAULT_DETECTOR_CONFIG = {
   recoveryStepsRequired: 2, // Consecutive near-baseline steps to confirm Recovery & clear unconfirmed spike
   postRecoveryCusumDecay: 0.25, // Immediate damping factor on step 1 of baseline recovery
   simultaneousMultiZoneReviewCount: 3, // >= 3 concurrently excess zones signals ambiguous common disturbance
+  // Phase 4 hydraulic localisation uncertainty criteria
+  zoneAmbiguityRelativeMargin: 0.05, // < 5% separation with < 0.04 sigma abs gap indicates zone ambiguity
+  zoneAmbiguityAbsoluteMargin: 0.04,
+  junctionAmbiguityRelativeMargin: 0.05,
+  junctionAmbiguityAbsoluteMargin: 0.05,
 }
 
 function isValidNumber(value) {
@@ -959,6 +964,10 @@ export function analyzeTelemetryRun({
       duplicateCount,
       invalidCount,
       localisationStatus: 'unavailable',
+      localisationState: 'Insufficient evidence',
+      localisationReason: !samples.length
+        ? 'No valid sensor telemetry samples in active run.'
+        : 'Healthy baseline reference is required to compute residuals.',
       historicalComparison: null,
       incidents: [],
       stepDiagnostics: [],
@@ -971,9 +980,27 @@ export function analyzeTelemetryRun({
   const zoneCusumStates = new Map()
   const zoneTemporalStates = new Map()
   const preservedIncidentsMap = new Map()
-  const baseFlowSigma =
+  const rawFlowNoise = digitalTwin?.modelAssumptions?.flow_noise_sd_lps
+  const rawPressNoise = digitalTwin?.modelAssumptions?.pressure_noise_sd_m
+  const modelFlowNoiseSd =
+    typeof rawFlowNoise === 'number' && Number.isFinite(rawFlowNoise) && rawFlowNoise > 0
+      ? rawFlowNoise
+      : cfg.fallbackFlowNoiseSdLps
+  const modelPressNoiseSd =
+    typeof rawPressNoise === 'number' && Number.isFinite(rawPressNoise) && rawPressNoise > 0
+      ? rawPressNoise
+      : cfg.fallbackPressureNoiseSdM
+
+  const baseFlowSigma = Math.max(
     calibration.robustSigmaFlowLps ??
-    (isCitywide ? cfg.fallbackFlowNoiseSdLps : calibration.flowThresholdLps / cfg.flowSigmaMultiplier)
+      (isCitywide ? modelFlowNoiseSd : calibration.flowThresholdLps / cfg.flowSigmaMultiplier),
+    1e-6
+  )
+  const basePressSigma = Math.max(
+    calibration.robustSigmaPressureM ??
+      (isCitywide ? modelPressNoiseSd : calibration.pressureThresholdM / cfg.pressureSigmaMultiplier),
+    1e-6
+  )
   const mu0Flow = calibration.medianFlowResidualLps ?? 0
 
   for (let i = 0; i < samples.length; i++) {
@@ -1036,6 +1063,7 @@ export function analyzeTelemetryRun({
 
       const sensorResiduals = {}
       const rawSensorResiduals = {}
+      const sensorSigmas = {}
       const zoneStats = {}
       const allZones = new Set([
         ...zoneFlowIds.keys(),
@@ -1077,9 +1105,11 @@ export function analyzeTelemetryRun({
           validFlowZoneCount++
           rawSensorResiduals[flowChannelId] = rawRQ
           sensorResiduals[flowChannelId] = adjRQ
+          sensorSigmas[flowChannelId] = zoneFlowSigma
         } else {
           rawSensorResiduals[flowChannelId] = null
           sensorResiduals[flowChannelId] = null
+          sensorSigmas[flowChannelId] = zoneFlowSigma
         }
 
         // Advance per-zone one-sided upper CUSUM
@@ -1100,6 +1130,8 @@ export function analyzeTelemetryRun({
         let zoneValidP = 0
         const zoneMissingP = []
         for (const p of pList) {
+          const pSig = calibration.channelThresholds?.[p.id]?.sigma ?? basePressSigma
+          sensorSigmas[p.id] = pSig
           if (baseline && isValidNumber(p.obs) && isValidNumber(p.exp)) {
             const def = Number((p.exp - p.obs).toFixed(4))
             sensorResiduals[p.id] = def
@@ -1268,6 +1300,40 @@ export function analyzeTelemetryRun({
             )
             existingInc.reason = `Sustained excess flow (peak +${existingInc.peakFlowResidualLps.toFixed(2)} L/s, CUSUM ${existingInc.peakCusum.toFixed(2)}>${cfg.cusumH}).`
           }
+          if (digitalTwin?.signaturesByStep) {
+            const epInc = preservedIncidentsMap.get(incKey)
+            const epOnset = epInc?.firstAbnormalStep ?? onset
+            const epObsSteps = []
+            for (const d of stepDiagnostics) {
+              if (d.step >= epOnset && d.step < sample.step && d.sensorResiduals) {
+                epObsSteps.push({
+                  step: d.step,
+                  observedResiduals: d.sensorResiduals,
+                  channelSigmas: d.sensorSigmas ?? null,
+                })
+              }
+            }
+            epObsSteps.push({
+              step: sample.step,
+              observedResiduals: sensorResiduals,
+              channelSigmas: sensorSigmas,
+            })
+            const epSigMatch = matchPressureSignature({
+              step: sample.step,
+              stepObservations: epObsSteps,
+              sensorCatalog,
+              signaturesByStep: digitalTwin.signaturesByStep,
+              flowNoiseSdLps: modelFlowNoiseSd,
+              pressureNoiseSdM: modelPressNoiseSd,
+              zoneAmbiguityRelativeMargin: cfg.zoneAmbiguityRelativeMargin,
+              zoneAmbiguityAbsoluteMargin: cfg.zoneAmbiguityAbsoluteMargin,
+              junctionAmbiguityRelativeMargin: cfg.junctionAmbiguityRelativeMargin,
+              junctionAmbiguityAbsoluteMargin: cfg.junctionAmbiguityAbsoluteMargin,
+            })
+            if (epSigMatch && epInc) {
+              epInc.localisation = epSigMatch
+            }
+          }
         } else if (existingInc && existingInc.status === 'active') {
           if (zs.internalState === 'Completed incident') {
             existingInc.status = 'recovered'
@@ -1355,6 +1421,7 @@ export function analyzeTelemetryRun({
         zoneStats,
         sensorResiduals,
         rawSensorResiduals,
+        sensorSigmas,
         pressureDeficitsM: pressureRanked.map(z => z.deficit),
         rankedZones,
         maxDeficitM,
@@ -1563,6 +1630,8 @@ export function analyzeTelemetryRun({
       duplicateCount,
       invalidCount,
       localisationStatus: 'unavailable',
+      localisationState: 'Insufficient evidence',
+      localisationReason: 'No observations matched valid healthy baseline intervals.',
       historicalComparison: null,
       incidents: [],
       stepDiagnostics,
@@ -1669,12 +1738,38 @@ export function analyzeTelemetryRun({
     reason += ` Missing channel(s): ${missingChannels.join(', ')}.`
   }
 
-  // Localisation: prefer Neha's WNTR pressure_signatures.csv when available, else provisional ranking
+  // Phase 4 Hydraulic Localisation: noise-weighted standardized residuals + uncertainty analysis
   let zone = null
   let alternative = null
-  let confidence = null
+  const confidence = null // Never fabricate confidence percentages
   let localisationStatus = 'unavailable'
+  let localisationState =
+    status === 'Normal'
+      ? 'Normal'
+      : status === 'Insufficient evidence' || status === 'Insufficient data'
+        ? 'Insufficient evidence'
+        : 'Ambiguous location'
+  let localisationReason =
+    status === 'Normal'
+      ? 'Normal operation — no active leak localisation.'
+      : status === 'Insufficient evidence' || status === 'Insufficient data'
+        ? 'Insufficient valid sensor observations for hydraulic localisation.'
+        : 'Awaiting distinguishable localized hydraulic evidence.'
   let marginM = null
+  let relativeMargin = null
+  let bestDistance = null
+  let secondZoneDistance = null
+  let healthyDistance = null
+  let dFlow = null
+  let dPressure = null
+  let dOverall = null
+  let usableSensorCount = null
+  let missingObservedChannels = []
+  let junctionAmbiguous = false
+  let secondNodeInZone = null
+  let junctionMargin = null
+  let stepsAggregated = []
+  let zoneRankings = []
   let candidateId = null
   let candidateNode = null
   let signatureRmse = null
@@ -1692,62 +1787,126 @@ export function analyzeTelemetryRun({
       anyCandidate ||
       (latest.flowExceeded && missingChannels.length > 0))
 
-  if (
-    (status === 'Suspected leak' || (status === 'Review needed' && hasLocalizedSignal)) &&
-    hasActiveStepResidual &&
-    digitalTwin?.signaturesByStep
-  ) {
-    const sigMatch = matchPressureSignature({
-      step: latest.step,
-      observedResiduals: latest.sensorResiduals ?? null,
-      sensorCatalog,
-      flowResidualLps: latest.flowResidualLps,
-      pressureDeficitsM: latest.pressureDeficitsM,
-      signaturesByStep: digitalTwin.signaturesByStep,
-    })
-    if (sigMatch?.best) {
-      zone = sigMatch.best.zone
-      alternative = sigMatch.alternate?.zone ?? null
-      candidateId = sigMatch.best.candidateId
-      candidateNode = sigMatch.best.nodeId
-      signatureRmse = Number(sigMatch.best.normalizedRmse.toFixed(3))
-      marginM = sigMatch.margin
-      localisationStatus = 'signature_matched'
-      if (status === 'Suspected leak') {
-        confidence = Math.min(
-          98,
-          Math.max(35, Math.round(55 + (sigMatch.margin ?? 0) * 4 - (missingChannels.length ? 15 : 0)))
-        )
-      }
-    }
+  function applySignatureMatch(sigMatch, { isTentative = false, isRecovered = false } = {}) {
+    if (!sigMatch?.best) return false
+    zone = sigMatch.best.zone
+    alternative = sigMatch.alternate?.zone ?? null
+    candidateId = sigMatch.best.candidateId
+    candidateNode = sigMatch.best.nodeId
+    signatureRmse = Number(sigMatch.best.distance.toFixed(4))
+    bestDistance = Number(sigMatch.best.distance.toFixed(4))
+    secondZoneDistance = sigMatch.alternate ? Number(sigMatch.alternate.distance.toFixed(4)) : null
+    marginM = sigMatch.absoluteMargin
+    relativeMargin = sigMatch.relativeMargin
+    healthyDistance = sigMatch.healthyDistance
+    dFlow = sigMatch.best.dFlow
+    dPressure = sigMatch.best.dPressure
+    dOverall = sigMatch.best.dOverall
+    usableSensorCount = sigMatch.usableSensorCount
+    missingObservedChannels = sigMatch.missingObservedChannels ?? []
+    junctionAmbiguous = Boolean(sigMatch.junctionAmbiguous)
+    secondNodeInZone = sigMatch.secondNodeInZone ?? null
+    junctionMargin = sigMatch.junctionMargin
+    stepsAggregated = sigMatch.stepsAggregated ?? [latest.step]
+    zoneRankings = sigMatch.zoneRankings ?? []
+    localisationStatus = 'signature_matched'
+    localisationState = isTentative && sigMatch.localisationState === 'Probable zone'
+      ? 'Ambiguous location'
+      : sigMatch.localisationState
+    localisationReason = isRecovered
+      ? `Preserved episode localisation (steps ${recoveredPreserved[0].firstAbnormalStep}–${recoveredPreserved[0].lastAbnormalStep}): ${sigMatch.localisationReason}`
+      : isTentative
+        ? `Tentative (inconclusive, awaiting persistence): ${sigMatch.localisationReason}`
+        : sigMatch.localisationReason
+    return true
   }
 
-  if (!zone) {
-    if (status === 'Suspected leak' && activePreserved.length > 0) {
-      zone = activePreserved[0].zone
-      alternative = latest.rankedZones.find(r => r.zone !== zone)?.zone ?? null
-      marginM = latest.spreadM
-      localisationStatus = 'provisional'
-      confidence = Math.min(95, Math.max(45, Math.round(55 + (marginM ?? 0) * 10 - (missingChannels.length ? 10 : 0))))
-    } else if (status === 'Suspected leak' && latest.rankedZones.length >= 1) {
-      zone = latest.rankedZones[0].zone
-      alternative = latest.rankedZones[1]?.zone ?? null
-      marginM = latest.spreadM
-      localisationStatus = 'provisional'
-      if (latest.rankedZones.length >= 2 && !missingChannels.length) {
-        confidence = Math.min(95, Math.max(40, Math.round(50 + (marginM ?? 0) * 12)))
-      } else {
-        confidence = Math.min(70, Math.max(30, Math.round(40 + (marginM ?? 0) * 8)))
+  const activeEpisodicMatch = activePreserved[0]?.localisation ?? null
+  const recoveredEpisodicMatch = recoveredPreserved[0]?.localisation ?? null
+
+  if (status === 'Suspected leak') {
+    if (activeEpisodicMatch) {
+      applySignatureMatch(activeEpisodicMatch)
+    } else if (digitalTwin?.signaturesByStep && hasActiveStepResidual) {
+      const singleSig = matchPressureSignature({
+        step: latest.step,
+        observedResiduals: latest.sensorResiduals ?? null,
+        channelSigmas: latest.sensorSigmas ?? null,
+        sensorCatalog,
+        flowResidualLps: latest.flowResidualLps,
+        pressureDeficitsM: latest.pressureDeficitsM,
+        signaturesByStep: digitalTwin.signaturesByStep,
+        flowNoiseSdLps: modelFlowNoiseSd,
+        pressureNoiseSdM: modelPressNoiseSd,
+        zoneAmbiguityRelativeMargin: cfg.zoneAmbiguityRelativeMargin,
+        zoneAmbiguityAbsoluteMargin: cfg.zoneAmbiguityAbsoluteMargin,
+        junctionAmbiguityRelativeMargin: cfg.junctionAmbiguityRelativeMargin,
+        junctionAmbiguityAbsoluteMargin: cfg.junctionAmbiguityAbsoluteMargin,
+      })
+      applySignatureMatch(singleSig)
+    }
+
+    if (!zone) {
+      if (activePreserved.length > 0) {
+        zone = activePreserved[0].zone
+        alternative = latest.rankedZones.find(r => r.zone !== zone)?.zone ?? null
+        marginM = latest.spreadM
+        localisationStatus = 'provisional'
+        localisationState = alternative ? 'Probable zone' : 'Ambiguous location'
+        localisationReason = `Provisional localisation in Zone ${zone} from residual flow/pressure ranking (hydraulic signature table unavailable).`
+      } else if (latest.rankedZones.length >= 1) {
+        zone = latest.rankedZones[0].zone
+        alternative = latest.rankedZones[1]?.zone ?? null
+        marginM = latest.spreadM
+        localisationStatus = 'provisional'
+        localisationState = latest.rankedZones.length >= 2 && !missingChannels.length ? 'Probable zone' : 'Ambiguous location'
+        localisationReason = `Provisional localisation in Zone ${zone} from available sensor residuals.`
       }
-    } else if (recoveredPreserved.length > 0) {
+    }
+  } else if (status === 'Review needed' && recoveredPreserved.length > 0) {
+    if (!applySignatureMatch(recoveredEpisodicMatch, { isRecovered: true })) {
       zone = recoveredPreserved[0].zone
       localisationStatus = 'provisional'
-    } else if (status === 'Review needed' && !latest.multiZoneAmbiguous && !latest.isUniformPulse && latest.rankedZones.length >= 1 && (hasLocalizedSignal || anyTemporaryPulse)) {
+      localisationState = 'Probable zone'
+      localisationReason = `Preserved completed leak incident zone (${zone}); episode recovered at step ${recoveredPreserved[0].recoveryStep}.`
+    }
+  } else if (
+    status === 'Review needed' &&
+    !latest.multiZoneAmbiguous &&
+    !latest.isUniformPulse &&
+    hasLocalizedSignal &&
+    hasActiveStepResidual
+  ) {
+    const tentativeMatch = digitalTwin?.signaturesByStep
+      ? matchPressureSignature({
+          step: latest.step,
+          observedResiduals: latest.sensorResiduals ?? null,
+          channelSigmas: latest.sensorSigmas ?? null,
+          sensorCatalog,
+          flowResidualLps: latest.flowResidualLps,
+          pressureDeficitsM: latest.pressureDeficitsM,
+          signaturesByStep: digitalTwin.signaturesByStep,
+          flowNoiseSdLps: modelFlowNoiseSd,
+          pressureNoiseSdM: modelPressNoiseSd,
+          zoneAmbiguityRelativeMargin: cfg.zoneAmbiguityRelativeMargin,
+          zoneAmbiguityAbsoluteMargin: cfg.zoneAmbiguityAbsoluteMargin,
+          junctionAmbiguityRelativeMargin: cfg.junctionAmbiguityRelativeMargin,
+          junctionAmbiguityAbsoluteMargin: cfg.junctionAmbiguityAbsoluteMargin,
+        })
+      : null
+    if (!applySignatureMatch(tentativeMatch, { isTentative: true }) && latest.rankedZones.length >= 1) {
       zone = latest.rankedZones[0].zone
       alternative = latest.rankedZones[1]?.zone ?? null
       marginM = latest.spreadM
       localisationStatus = 'provisional'
+      localisationState = 'Ambiguous location'
+      localisationReason = `Tentative (inconclusive, awaiting persistence): Zone ${zone} leads current residual ranking.`
     }
+  } else if (status === 'Review needed' && (latest.multiZoneAmbiguous || latest.isUniformPulse)) {
+    localisationStatus = 'unavailable'
+    localisationState = 'Ambiguous location'
+    localisationReason =
+      'Multiple zones show concurrent deviations consistent with common demand or ambiguous disturbance; no single location inferred.'
   }
 
   // Water loss estimation: prefer preserved episode integral when available so recovered or onset steps are not lost
@@ -1981,7 +2140,23 @@ export function analyzeTelemetryRun({
     duplicateCount,
     invalidCount,
     localisationStatus,
-    localisationMarginM: marginM !== null ? Number(marginM.toFixed(2)) : null,
+    localisationState,
+    localisationReason,
+    localisationMarginM: marginM !== null ? Number(marginM.toFixed(4)) : null,
+    localisationRelativeMargin: relativeMargin,
+    bestDistance,
+    secondZoneDistance,
+    healthyDistance,
+    dFlow,
+    dPressure,
+    dOverall,
+    usableSensorCount,
+    missingObservedChannels,
+    junctionAmbiguous,
+    secondNodeInZone,
+    junctionMargin,
+    stepsAggregated,
+    zoneRankings,
     historicalComparison,
     incidents,
     stepDiagnostics,
