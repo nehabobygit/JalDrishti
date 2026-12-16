@@ -1,0 +1,225 @@
+{
+  "metadata": {
+    "raw_dir": "data/raw",
+    "processed_dir": "data/processed",
+    "source_csv": "Bengaluru_Leak_Rates_Sourced.csv",
+    "source_pdf": "201810-cases-study-india-non-revenue-water.pdf",
+    "geographic_scope": "BWSSB 4 sub-divisions (NE-3, C-3, SE-1, E-1), Bengaluru",
+    "is_kengeri_specific": false,
+    "data_nature": "Field-measured aggregate category statistics (not synthetic individual observations)"
+  },
+  "dataset_inspection": {
+    "filename": "Bengaluru_Leak_Rates_Sourced.csv",
+    "supporting_pdf": "201810-cases-study-india-non-revenue-water.pdf",
+    "row_count": 6,
+    "column_count": 9,
+    "columns": [
+      "category_paraphrased",
+      "rectified_count",
+      "physically_measured_count",
+      "reported_mean_L_per_hour",
+      "calculated_mean_L_per_s",
+      "calculated_L_per_5_min",
+      "source_section",
+      "source_url",
+      "pdf_url"
+    ],
+    "empty_or_blank_cells": 0,
+    "source_metadata": {
+      "presentation_title": "Cases study in India for Non Revenue Water",
+      "presenter": "Jean-Marc LOTTHE, SUEZ India",
+      "event": "Asia Water Forum 2018 (ADB HQ, Manila, 5 October 2018)",
+      "project_scope": "Helium Gas Based Hidden Leak Detection (HLD) in 4 BWSSB sub-divisions (NE-3, C-3, SE-1, E-1); 100-450 mm pipes; 1,598.26 km/cycle across 2 cycles",
+      "field_measurement_method": "Excavate leak pit, collect leakage in measuring jar for 1 minute, scale to L/hour, then project monthly volume assuming 6 supply hours/day and 15 supply days/month (alternate-day supply)."
+    },
+    "observations": [
+      "Clean 6-row, 9-column table with zero missing cells.",
+      "Mixes 4 physical leakage categories with 2 commercial/consumption-related categories.",
+      "Reported L/s values are rounded to 6 decimal places and L/5min values to 3 decimal places.",
+      "Source Slide 31 sums rectified counts to 3039 while Slide 25 and Slide 31 headers cite 3041 repairs."
+    ]
+  },
+  "formulas_validated": {
+    "leakage_rate_l_per_s": "reported_mean_L_per_hour / 3600",
+    "leakage_per_5_min_litres": "leakage_rate_L_per_s * 300",
+    "projected_monthly_loss_litres": "rectified_count * reported_mean_L_per_hour * 6 * 15"
+  },
+  "calculated_metrics": {
+    "all_categories_combined": {
+      "category_count": 6,
+      "total_rectified_cases": 3039,
+      "total_physically_measured_cases": 1157,
+      "reported_repartition_and_header_cases": 3041,
+      "rectified_vs_reported_3041_diff": 2,
+      "total_projected_monthly_loss_litres": 35806680,
+      "total_projected_monthly_loss_ml": 35.8067,
+      "reported_slide31_monthly_loss_ml": 35.81
+    },
+    "physical_leakage_subset": {
+      "category_count": 4,
+      "categories": [
+        "Contamination-related joint or borepoint",
+        "Disconnected household service borepoint",
+        "Other joints, tees, valves and household connections",
+        "End caps and major leaks"
+      ],
+      "rectified_cases": 2919,
+      "share_of_rectified_pct": 96.05,
+      "physically_measured_cases": 1047,
+      "share_of_measured_pct": 90.49,
+      "projected_monthly_loss_litres": 32755680,
+      "share_of_projected_monthly_loss_pct": 91.48,
+      "weighted_mean_by_measured_l_per_hour": 133.6313,
+      "weighted_mean_by_measured_l_per_s": 0.03712,
+      "weighted_mean_by_measured_l_per_5_min": 11.136,
+      "weighted_mean_by_rectified_l_per_hour": 124.6838,
+      "weighted_mean_by_rectified_l_per_s": 0.034634,
+      "weighted_mean_by_rectified_l_per_5_min": 10.39
+    },
+    "commercial_and_ambiguous_subset": {
+      "category_count": 2,
+      "categories": [
+        "Unmetered or unregistered connection",
+        "High use on average billing (20 mm)"
+      ],
+      "rectified_cases": 120,
+      "share_of_rectified_pct": 3.95,
+      "physically_measured_cases": 110,
+      "projected_monthly_loss_litres": 3051000,
+      "share_of_projected_monthly_loss_pct": 8.52
+    }
+  },
+  "discrepancy_3039_vs_3041": {
+    "rectified_sum_and_slide24_total": 3039,
+    "slide25_repartition_and_slide31_header_total": 3041,
+    "difference": 2,
+    "resolution_policy": "Preserved both counts without altering source data. Slide 31's projected monthly savings (35,806,680 litres) is mathematically derived from the 3039 category rows."
+  },
+  "validation_summary": {
+    "total_checks": 23,
+    "passed_checks": 21,
+    "flagged_checks": 2,
+    "discrepancy_count": 1,
+    "warning_count": 1,
+    "flagged_items": [
+      {
+        "check_id": "LEAK_DISCREPANCY_3039_3041",
+        "record_scope": "Total repairs: 3039 vs 3041 across SUEZ slides",
+        "severity": "DISCREPANCY",
+        "reported_value": "3041",
+        "calculated_value": "3039",
+        "discrepancy": "2",
+        "message": "Slide 24 (2329 + 710 = 3039) and the 6-row sum in Slide 31 (47+73+255+995+1584+85 = 3039) total 3039 rectified cases, and 35,806,680 L/month is computed from those 3039 rows. However, Slide 25 (1463+995+122+52+306+103 = 3041) and Slide 31's subtitle/footer labels ('attending 3041. of Leak Repairs', 'For 3041 no of Leaks') state 3041 (+2 cases). Preserved without silently modifying source counts."
+      },
+      {
+        "check_id": "LEAK_CATEGORY_SEPARATION",
+        "record_scope": "Physical leakage vs commercial/consumption categories",
+        "severity": "WARNING",
+        "reported_value": "All 6 categories combined (3039 cases, 35,806,680 L/mo)",
+        "calculated_value": "Physical=2919 cases (32,755,680 L/mo); Commercial/Ambiguous=120 cases (3,051,000 L/mo)",
+        "discrepancy": "120 non-physical/ambiguous cases separated",
+        "message": "2 of 6 categories ('Unmetered or unregistered connection' and 'High use on average billing (20 mm)') represent commercial/unbilled consumption rather than pure physical pipe leakage and are excluded from WNTR physical leak-rate calibration."
+      }
+    ]
+  },
+  "wntr_digital_twin_reference": {
+    "intended_recipient_module": "scenario (Neha's WNTR Digital Twin simulation)",
+    "provenance": "BWSSB Central/4-subdivision HLD project (SUEZ India, Asia Water Forum 2018); pipes 100-450 mm.",
+    "recommended_physical_leak_rate_bands": {
+      "small_borepoint_or_joint_leak": {
+        "range_l_per_s": [
+          0.024444,
+          0.025
+        ],
+        "range_l_per_hour": [
+          88.0,
+          90.0
+        ],
+        "range_l_per_5_min": [
+          7.333,
+          7.5
+        ],
+        "basis": "Disconnected household service borepoint (n=215) and contamination joint/borepoint (n=81)."
+      },
+      "typical_distribution_joint_tee_valve_hsc_leak": {
+        "mean_l_per_s": 0.038333,
+        "mean_l_per_hour": 138.0,
+        "mean_l_per_5_min": 11.5,
+        "basis": "Other joints, tees, valves and household connections (n=714 measured; 1,584 rectified)."
+      },
+      "major_leak_or_end_cap": {
+        "mean_l_per_s": 0.113889,
+        "mean_l_per_hour": 410.0,
+        "mean_l_per_5_min": 34.167,
+        "basis": "End caps and major leaks (n=37 measured; 85 rectified)."
+      },
+      "physical_weighted_mean_across_measured": {
+        "mean_l_per_s": 0.03712,
+        "mean_l_per_hour": 133.6313,
+        "mean_l_per_5_min": 11.136,
+        "basis": "Weighted across 1047 physically measured physical leaks."
+      }
+    },
+    "physical_category_priors": [
+      {
+        "category": "Contamination-related joint or borepoint",
+        "slide31_label": "Contamination Leaks (Joint/Borepoint leaks)",
+        "sample_size_measured": 81,
+        "rectified_count": 255,
+        "mean_l_per_hour": 90.0,
+        "mean_l_per_s": 0.025,
+        "mean_l_per_5_min": 7.5,
+        "wntr_role": "background_or_borepoint_leak"
+      },
+      {
+        "category": "Disconnected household service borepoint",
+        "slide31_label": "HSC Dummy Leakages ( Disconected Borepoints)",
+        "sample_size_measured": 215,
+        "rectified_count": 995,
+        "mean_l_per_hour": 88.0,
+        "mean_l_per_s": 0.024444,
+        "mean_l_per_5_min": 7.333,
+        "wntr_role": "background_or_borepoint_leak"
+      },
+      {
+        "category": "Other joints, tees, valves and household connections",
+        "slide31_label": "Other Leakages(Joint leak/T leak/Valve leak/HSC)",
+        "sample_size_measured": 714,
+        "rectified_count": 1584,
+        "mean_l_per_hour": 138.0,
+        "mean_l_per_s": 0.038333,
+        "mean_l_per_5_min": 11.5,
+        "wntr_role": "typical_distribution_joint_or_hsc_leak"
+      },
+      {
+        "category": "End caps and major leaks",
+        "slide31_label": "End Cap and Major Leakages",
+        "sample_size_measured": 37,
+        "rectified_count": 85,
+        "mean_l_per_hour": 410.0,
+        "mean_l_per_s": 0.113889,
+        "mean_l_per_5_min": 34.167,
+        "wntr_role": "major_leak_or_end_cap_scenario"
+      }
+    ],
+    "excluded_non_physical_categories": [
+      {
+        "category_paraphrased": "Unmetered or unregistered connection",
+        "loss_classification": "commercial_or_unbilled_consumption",
+        "reported_mean_l_per_hour": 100.0,
+        "classification_notes": "Illegal/unregistered connection without RR number/meter. Represents unbilled authorized/unauthorized consumption (apparent/commercial loss), not physical pipe leakage."
+      },
+      {
+        "category_paraphrased": "High use on average billing (20 mm)",
+        "loss_classification": "ambiguous_commercial_and_consumption",
+        "reported_mean_l_per_hour": 400.0,
+        "classification_notes": "Excess consumption above average billing across ~5 connections on a 20 mm supply. Conflates customer consumption, under-billing/metering errors, and potential private plumbing losses."
+      }
+    ],
+    "hard_constraints": {
+      "do_not_generate_fake_individual_observations": "Only category-level means (n=1,047 physical, n=110 commercial/ambiguous) are reported; do not fabricate individual field jar-test records.",
+      "do_not_use_as_detection_thresholds": "Field means (0.024-0.114 L/s) are scenario magnitude priors for WNTR simulation, NOT alarm thresholds for the detection engine; local DMA demand variability, sensor noise, and refill transients govern detector thresholds.",
+      "not_kengeri_specific": "Measurements come from BWSSB sub-divisions NE-3, C-3, SE-1, and E-1 (not Kengeri Satellite Town)."
+    }
+  }
+}
