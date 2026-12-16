@@ -209,14 +209,33 @@ export function buildDigitalTwinContext({
     })
   }
 
+  const headTableStats = {
+    healthyRowCount: 0,
+    candidateRowCount: 0,
+    duplicateKeyCount: 0,
+    invalidRowCount: 0,
+    healthyNodeIds: new Set(),
+    candidateIds: new Set(),
+  }
+
   const healthyNodeHeadsByStep = new Map()
   if (healthyNodeHeadsCsv) {
     for (const row of parseCsvTable(healthyNodeHeadsCsv)) {
       const step = Number(row.step)
       const head = Number(row.pressure_head_m)
-      if (!Number.isSafeInteger(step) || !row.node_id || !Number.isFinite(head)) continue
+      if (!Number.isSafeInteger(step) || step < 0 || !row.node_id || !Number.isFinite(head)) {
+        headTableStats.invalidRowCount++
+        continue
+      }
       if (!healthyNodeHeadsByStep.has(step)) healthyNodeHeadsByStep.set(step, new Map())
-      healthyNodeHeadsByStep.get(step).set(row.node_id, head)
+      const stepMap = healthyNodeHeadsByStep.get(step)
+      if (stepMap.has(row.node_id)) {
+        headTableStats.duplicateKeyCount++
+        continue
+      }
+      stepMap.set(row.node_id, head)
+      headTableStats.healthyRowCount++
+      headTableStats.healthyNodeIds.add(row.node_id)
     }
   }
 
@@ -225,13 +244,23 @@ export function buildDigitalTwinContext({
     for (const row of parseCsvTable(candidateNodeHeadsCsv)) {
       const step = Number(row.step)
       const head = Number(row.pressure_head_m)
-      if (!row.candidate_id || !Number.isSafeInteger(step) || !row.node_id || !Number.isFinite(head)) continue
+      if (!row.candidate_id || !Number.isSafeInteger(step) || step < 0 || !row.node_id || !Number.isFinite(head)) {
+        headTableStats.invalidRowCount++
+        continue
+      }
       if (!candidateNodeHeadsByCandidate.has(row.candidate_id)) {
         candidateNodeHeadsByCandidate.set(row.candidate_id, new Map())
       }
       const byStep = candidateNodeHeadsByCandidate.get(row.candidate_id)
       if (!byStep.has(step)) byStep.set(step, new Map())
-      byStep.get(step).set(row.node_id, head)
+      const stepMap = byStep.get(step)
+      if (stepMap.has(row.node_id)) {
+        headTableStats.duplicateKeyCount++
+        continue
+      }
+      stepMap.set(row.node_id, head)
+      headTableStats.candidateRowCount++
+      headTableStats.candidateIds.add(row.candidate_id)
     }
   }
 
@@ -283,6 +312,15 @@ export function buildDigitalTwinContext({
     signaturesByStep,
     healthyNodeHeadsByStep,
     candidateNodeHeadsByCandidate,
+    headTableStats: {
+      healthyRowCount: headTableStats.healthyRowCount,
+      candidateRowCount: headTableStats.candidateRowCount,
+      healthyNodeCount: headTableStats.healthyNodeIds.size,
+      candidateCount: headTableStats.candidateIds.size,
+      duplicateKeyCount: headTableStats.duplicateKeyCount,
+      invalidRowCount: headTableStats.invalidRowCount,
+      stepsCount: healthyNodeHeadsByStep.size,
+    },
     sensorCoverage,
     leakSensorSensitivity,
     demandAllocation,
@@ -750,7 +788,9 @@ export function matchPressureSignature({
 
 /**
  * Count distinct junctions dropping below serviceThresholdM (12.0 m) across
- * flagged intervals using healthy_node_heads.csv and candidate_node_heads.csv.
+ * valid flagged interval starts using healthy_node_heads.csv and
+ * candidate_node_heads.csv. Distinguishes 0 affected nodes from unknown/incomplete
+ * impact when head data is missing.
  */
 export function computeHydraulicImpact({
   healthyNodeHeadsByStep,
@@ -758,6 +798,7 @@ export function computeHydraulicImpact({
   candidateId,
   flaggedSteps,
   serviceThresholdM = 12.0,
+  terminalStep = null,
 }) {
   if (
     !candidateId ||
@@ -769,38 +810,197 @@ export function computeHydraulicImpact({
     return null
   }
   const candByStep = candidateNodeHeadsByCandidate.get(candidateId)
-  if (!candByStep) return null
+  if (!candByStep) {
+    return {
+      candidateId,
+      affectedNodeIds: [],
+      affectedNodeCount: null,
+      validServiceIntervals: 0,
+      totalFlaggedIntervals: 0,
+      pressureGapSteps: [],
+      pressureCoveragePct: 0,
+      minHealthyHeadM: null,
+      minCandidateHeadM: null,
+      maxPressureDeficitM: null,
+      serviceThresholdM,
+      impactAvailable: false,
+      impactStatus: 'unknown_unavailable',
+      impactExplanation: `Candidate ${candidateId} not found in candidate_node_heads table; hydraulic service impact unavailable.`,
+    }
+  }
+
+  const intervalSteps = [...new Set(flaggedSteps)]
+    .filter(st => Number.isSafeInteger(st) && st >= 0 && (terminalStep === null || st < terminalStep))
+    .sort((a, b) => a - b)
+
+  if (!intervalSteps.length) {
+    return {
+      candidateId,
+      affectedNodeIds: [],
+      affectedNodeCount: null,
+      validServiceIntervals: 0,
+      totalFlaggedIntervals: 0,
+      pressureGapSteps: [],
+      pressureCoveragePct: 0,
+      minHealthyHeadM: null,
+      minCandidateHeadM: null,
+      maxPressureDeficitM: null,
+      serviceThresholdM,
+      impactAvailable: false,
+      impactStatus: 'unknown_unavailable',
+      impactExplanation: 'No valid completed interval starts available for node-head impact evaluation.',
+    }
+  }
 
   const affectedNodes = new Set()
   let validServiceIntervals = 0
   const pressureGapSteps = []
+  let minHealthyHeadM = null
+  let minCandidateHeadM = null
+  let maxPressureDeficitM = null
 
-  for (const step of flaggedSteps) {
+  for (const step of intervalSteps) {
     const healthyHeads = healthyNodeHeadsByStep.get(step)
     const candHeads = candByStep.get(step)
-    if (!healthyHeads || !candHeads || healthyHeads.size === 0) {
+    if (!healthyHeads || !candHeads || healthyHeads.size === 0 || healthyHeads.size !== candHeads.size) {
       pressureGapSteps.push(step)
       continue
     }
+
     let stepComplete = true
+    const stepAffected = []
+    let stepMinHealthy = null
+    let stepMinCand = null
+    let stepMaxDeficit = null
+
     for (const [nodeId, healthyHead] of healthyHeads.entries()) {
       const candHead = candHeads.get(nodeId)
       if (!Number.isFinite(healthyHead) || !Number.isFinite(candHead)) {
         stepComplete = false
         break
       }
+      if (stepMinHealthy === null || healthyHead < stepMinHealthy) stepMinHealthy = healthyHead
+      if (stepMinCand === null || candHead < stepMinCand) stepMinCand = candHead
+      const deficit = healthyHead - candHead
+      if (stepMaxDeficit === null || deficit > stepMaxDeficit) stepMaxDeficit = deficit
       if (healthyHead >= serviceThresholdM && candHead < serviceThresholdM) {
-        affectedNodes.add(nodeId)
+        stepAffected.push(nodeId)
       }
     }
-    if (stepComplete) validServiceIntervals++
-    else pressureGapSteps.push(step)
+
+    if (!stepComplete) {
+      pressureGapSteps.push(step)
+      continue
+    }
+
+    validServiceIntervals++
+    for (const nodeId of stepAffected) affectedNodes.add(nodeId)
+    if (stepMinHealthy !== null && (minHealthyHeadM === null || stepMinHealthy < minHealthyHeadM)) {
+      minHealthyHeadM = stepMinHealthy
+    }
+    if (stepMinCand !== null && (minCandidateHeadM === null || stepMinCand < minCandidateHeadM)) {
+      minCandidateHeadM = stepMinCand
+    }
+    if (stepMaxDeficit !== null && (maxPressureDeficitM === null || stepMaxDeficit > maxPressureDeficitM)) {
+      maxPressureDeficitM = stepMaxDeficit
+    }
   }
 
+  const pressureCoveragePct = Number(((validServiceIntervals / intervalSteps.length) * 100).toFixed(1))
+
+  if (validServiceIntervals === 0) {
+    return {
+      candidateId,
+      affectedNodeIds: [],
+      affectedNodeCount: null,
+      validServiceIntervals: 0,
+      totalFlaggedIntervals: intervalSteps.length,
+      pressureGapSteps,
+      pressureCoveragePct: 0,
+      minHealthyHeadM: null,
+      minCandidateHeadM: null,
+      maxPressureDeficitM: null,
+      serviceThresholdM,
+      impactAvailable: false,
+      impactStatus: 'unknown_unavailable',
+      impactExplanation: `Missing or incomplete node-head records for all ${intervalSteps.length} flagged interval(s); affected junctions unknown.`,
+    }
+  }
+
+  const impactStatus =
+    pressureGapSteps.length > 0
+      ? 'incomplete_partial'
+      : affectedNodes.size > 0
+        ? 'nodes_affected'
+        : 'zero_impact'
+
+  const minCandRounded = minCandidateHeadM !== null ? Number(minCandidateHeadM.toFixed(4)) : null
+  const minHealthyRounded = minHealthyHeadM !== null ? Number(minHealthyHeadM.toFixed(4)) : null
+  const maxDeficitRounded = maxPressureDeficitM !== null ? Number(maxPressureDeficitM.toFixed(4)) : null
+
+  const impactExplanation =
+    affectedNodes.size === 0
+      ? pressureGapSteps.length > 0
+        ? `0 newly affected junctions observed across ${validServiceIntervals}/${intervalSteps.length} complete intervals (${pressureGapSteps.length} interval gap(s)); min modelled head ${minCandRounded?.toFixed(2) ?? '—'} m (threshold ${serviceThresholdM} m).`
+        : `0 junctions dropped below ${serviceThresholdM} m across ${validServiceIntervals}/${intervalSteps.length} complete intervals; all modelled junctions stayed >= ${minCandRounded?.toFixed(2) ?? '—'} m (max deficit ${maxDeficitRounded?.toFixed(3) ?? '—'} m).`
+      : `${affectedNodes.size} distinct junction(s) dropped below ${serviceThresholdM} m across ${validServiceIntervals}/${intervalSteps.length} interval(s); min head ${minCandRounded?.toFixed(2) ?? '—'} m.`
+
   return {
+    candidateId,
     affectedNodeIds: [...affectedNodes].sort(),
     affectedNodeCount: affectedNodes.size,
     validServiceIntervals,
+    totalFlaggedIntervals: intervalSteps.length,
     pressureGapSteps,
+    pressureCoveragePct,
+    minHealthyHeadM: minHealthyRounded,
+    minCandidateHeadM: minCandRounded,
+    maxPressureDeficitM: maxDeficitRounded,
+    serviceThresholdM,
+    impactAvailable: true,
+    impactStatus,
+    impactExplanation,
+  }
+}
+
+/**
+ * Evaluate impact bounds across plausible candidates when localisation is
+ * ambiguous or within-zone junctions are indistinguishable.
+ */
+export function computeAmbiguousImpactRange({
+  healthyNodeHeadsByStep,
+  candidateNodeHeadsByCandidate,
+  candidateIds,
+  flaggedSteps,
+  serviceThresholdM = 12.0,
+  terminalStep = null,
+}) {
+  const uniqueCids = [...new Set((candidateIds || []).filter(Boolean))]
+  if (!uniqueCids.length) return null
+  const results = uniqueCids
+    .map(cid =>
+      computeHydraulicImpact({
+        healthyNodeHeadsByStep,
+        candidateNodeHeadsByCandidate,
+        candidateId: cid,
+        flaggedSteps,
+        serviceThresholdM,
+        terminalStep,
+      })
+    )
+    .filter(r => r && r.impactAvailable)
+
+  if (!results.length) return null
+  const counts = results.map(r => r.affectedNodeCount)
+  const minHeads = results.map(r => r.minCandidateHeadM).filter(v => v !== null)
+  const maxDefs = results.map(r => r.maxPressureDeficitM).filter(v => v !== null)
+
+  return {
+    candidatesEvaluated: results.map(r => r.candidateId),
+    minAffectedNodes: Math.min(...counts),
+    maxAffectedNodes: Math.max(...counts),
+    minCandidateHeadM: minHeads.length ? Math.min(...minHeads) : null,
+    maxPressureDeficitM: maxDefs.length ? Math.max(...maxDefs) : null,
+    uncertain: true,
   }
 }

@@ -22,13 +22,28 @@ export default function Feature({
   const liveModel = incidents.length
     ? {
         description:
-          'Dynamic priority = 100 × (0.6 × normalised water loss + 0.4 × normalised network impact). Distinct incidents only.',
-        rows: incidents.map((incident, index) => [
-          `${index + 1}. Zone ${incident.zone}${incident.run ? ` (${incident.run})` : ''}${incident.status === 'recovered' ? ' · Recovered' : ''} · ${incident.lossLitres} L · ${
-            incident.affectedNodes != null ? `${incident.affectedNodes} nodes` : 'Impact unavailable'
-          }`,
-          `${incident.priority.toFixed(1)} pts`,
-        ]),
+          incidents.some(i => i.zeroImpactDrivenByVolume)
+            ? 'Priority = 100 × (0.60 × norm loss + 0.40 × norm impact). 0 affected junctions across cohort; ranked strictly by unexplained volume.'
+            : 'Priority = 100 × (0.60 × normalised loss + 0.40 × normalised service impact). Distinct incidents only; deferred if incomplete/ambiguous.',
+        rows: incidents.flatMap((incident, index) => {
+          const impactsLabel =
+            incident.affectedNodes != null
+              ? `${incident.affectedNodes} nodes`
+              : 'Impact unknown'
+          const deferredTag = incident.isDeferred ? ' · Deferred' : ''
+          const recTag = incident.status === 'recovered' ? ' · Recovered' : ''
+          const costTag = incident.financialImpactInr != null ? ` · ₹${incident.financialImpactInr.toFixed(2)}` : ''
+          return [
+            [
+              `${incident.rank ?? index + 1}. Zone ${incident.zone}${incident.run ? ` (${incident.run})` : ''}${recTag}${deferredTag} · ${incident.lossLitres} L${costTag} · ${impactsLabel}`,
+              `${incident.priority.toFixed(1)} pts`,
+            ],
+            [
+              `   Basis (${incident.dataCompleteness ?? 'complete'})`,
+              incident.priorityNote || incident.reason || 'Suspected leak inspection',
+            ],
+          ]
+        }),
         actions: [],
       }
     : {

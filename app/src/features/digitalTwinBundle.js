@@ -18,6 +18,8 @@ import exampleScenariosCsv from '../../../digital_twin/output/citywide-200ccc4e9
 import pressureSignaturesCsv from '../../../digital_twin/output/citywide-200ccc4e9834/pressure_signatures.csv?raw'
 import leakSensorSensitivityCsv from '../../../digital_twin/output/citywide-200ccc4e9834/leak_sensor_sensitivity.csv?raw'
 import demandAllocationCsv from '../../../digital_twin/output/citywide-200ccc4e9834/demand_allocation.csv?raw'
+import healthyNodeHeadsCsv from '../../../digital_twin/output/citywide-200ccc4e9834/healthy_node_heads.csv?raw'
+import candidateNodeHeadsCsv from '../../../digital_twin/output/citywide-200ccc4e9834/candidate_node_heads.csv?raw'
 
 import { buildDigitalTwinContext } from './digitalTwinAdapter.js'
 
@@ -45,6 +47,8 @@ try {
     pressureSignaturesCsv,
     leakSensorSensitivityCsv,
     demandAllocationCsv,
+    healthyNodeHeadsCsv,
+    candidateNodeHeadsCsv,
   })
 } catch (error) {
   digitalTwinError = error instanceof Error ? error.message : 'Failed to load Digital Twin bundle.'
