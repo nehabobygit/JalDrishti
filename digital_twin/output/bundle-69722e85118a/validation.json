@@ -1,0 +1,13 @@
+{
+  "validated_steps": 13,
+  "wntr_version": "1.5.0",
+  "epanet_version": "2.2",
+  "minimum_healthy_pressure_m": 38.996195124534665,
+  "max_pressure_difference_m": 4.035240954181063e-05,
+  "max_pipe_flow_difference_lps": 0.00012731173378832672,
+  "max_inlet_flow_difference_lps": 0.00035217476061077946,
+  "max_healthy_balance_error_lps": 1.1920928955078125e-07,
+  "pressure_tolerance_m": 0.05,
+  "flow_tolerance_lps": 0.02,
+  "mass_balance_tolerance_lps": 0.002
+}

@@ -1,0 +1,16 @@
+.venv/
+.runtime/
+.build-*/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.bin
+*.rpt
+*.hyd
+*.tmp
+private_scenarios.json
+evaluator/
+
+# Publish only the reviewed shareable bundle. Other generated bundles stay local.
+/output/*
+!/output/bundle-69722e85118a/

@@ -1,0 +1,228 @@
+[TITLE]
+
+[JUNCTIONS]
+;ID                      Elevation       Demand Pattern                 
+ A1                               818               0 demand_A1                  ;
+ A2                               815               0 demand_A2                  ;
+ A3                               814               0 demand_A3                  ;
+ A4                               809               0 demand_A4                  ;
+ B1                               816               0 demand_B1                  ;
+ B2                               812               0 demand_B2                  ;
+ B3                               801               0 demand_B3                  ;
+ B4                               801               0 demand_B4                  ;
+ C1                               816               0 demand_C1                  ;
+ C2                               807               0 demand_C2                  ;
+ C3                               805               0 demand_C3                  ;
+ C4                               799               0 demand_C4                  ;
+
+[RESERVOIRS]
+;ID                                   Head                  Pattern
+ R0                               857                            ;
+
+[TANKS]
+;ID                              Elevation           Init Level            Min Level            Max Level             Diameter           Min Volume Volume Curve         Overflow            
+
+[PIPES]
+;ID                   Node1                Node2                              Length             Diameter            Roughness           Minor Loss               Status
+ A-1                  R0                   A1                      111.19508023             150             130               0                 Open   ;
+ B-1                  R0                   B1                      119.21630416             150             130               0                 Open   ;
+ C-1                  R0                   C1                      155.67311233             150             130               0                 Open   ;
+ A-2                  A1                   A2                      166.79262035             125             130               0                 Open   ;
+ A-3                  A2                   A3                      260.10569549             110             130               0                 Open   ;
+ A-4                  A3                   A4                      173.40379699              90             130               0                 Open   ;
+ B-2                  B1                   B2                      195.08122499             125             130               0                 Open   ;
+ B-3                  B2                   B3                      184.24337916             110             130               0                 Open   ;
+ B-4                  B3                   B4                      148.78835314              90             130               0                 Open   ;
+ C-2                  C1                   C2                      175.88478645             125             130               0                 Open   ;
+ C-3                  C2                   C3                      216.75882628             110             130               0                 Open   ;
+ C-4                  C3                   C4                      157.56781237              90             130               0                 Open   ;
+
+[PUMPS]
+;ID                   Node1                Node2                Properties          
+
+[VALVES]
+;ID                   Node1                Node2                            Diameter Type              Setting           Minor Loss
+
+[TAGS]
+;type      name       tag       
+
+[DEMANDS]
+;ID        Demand     Pattern   
+A1         0.0        demand_A1 
+A1         0.15046296296296297 demand_A1  ;domestic
+A1         0.04055911932412638 demand_A1  ;non_domestic
+A2         0.0        demand_A2 
+A2         0.15046296296296297 demand_A2  ;domestic
+A3         0.0        demand_A3 
+A3         0.15046296296296297 demand_A3  ;domestic
+A3         0.04055911932412638 demand_A3  ;non_domestic
+A4         0.0        demand_A4 
+A4         0.15046296296296297 demand_A4  ;domestic
+B1         0.0        demand_B1 
+B1         0.15046296296296297 demand_B1  ;domestic
+B1         0.12167735797237916 demand_B1  ;non_domestic
+B2         0.0        demand_B2 
+B2         0.15046296296296297 demand_B2  ;domestic
+B2         0.08111823864825277 demand_B2  ;non_domestic
+B3         0.0        demand_B3 
+B3         0.15046296296296297 demand_B3  ;domestic
+B3         0.04055911932412638 demand_B3  ;non_domestic
+B4         0.0        demand_B4 
+B4         0.15046296296296297 demand_B4  ;domestic
+B4         0.04377877170956267 demand_B4  ;industrial
+C1         0.0        demand_C1 
+C1         0.15046296296296297 demand_C1  ;domestic
+C1         0.04055911932412638 demand_C1  ;non_domestic
+C2         0.0        demand_C2 
+C2         0.15046296296296297 demand_C2  ;domestic
+C2         0.04055911932412638 demand_C2  ;non_domestic
+C3         0.0        demand_C3 
+C3         0.15046296296296297 demand_C3  ;domestic
+C4         0.0        demand_C4 
+C4         0.15046296296296297 demand_C4  ;domestic
+C4         0.021889385854781333 demand_C4  ;industrial
+
+[STATUS]
+;ID        Setting   
+
+[PATTERNS]
+;ID        Multipliers
+
+demand_A1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_A1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_A1 1.000000
+
+demand_A2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_A2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_A2 1.000000
+
+demand_A3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_A3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_A3 1.000000
+
+demand_A4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_A4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_A4 1.000000
+
+demand_B1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_B1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_B1 1.000000
+
+demand_B2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_B2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_B2 1.000000
+
+demand_B3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_B3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_B3 1.000000
+
+demand_B4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_B4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_B4 1.000000
+
+demand_C1 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_C1 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_C1 1.000000
+
+demand_C2 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_C2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_C2 1.000000
+
+demand_C3 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_C3 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_C3 1.000000
+
+demand_C4 1.400000 1.320000 1.240000 1.160000 1.080000 1.000000
+demand_C4 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000
+demand_C4 1.000000
+
+[CURVES]
+;ID         X-Value      Y-Value     
+
+[CONTROLS]
+
+[RULES]
+
+[ENERGY]
+GLOBAL PRICE           0.0000
+
+[EMITTERS]
+;ID        Flow coefficient
+
+[QUALITY]
+
+[SOURCES]
+;Node      Type       Quality    Pattern   
+
+[REACTIONS]
+;Type           Pipe/Tank               Coefficient
+
+ ORDER BULK 1
+ ORDER TANK 1
+ ORDER WALL 1
+ GLOBAL BULK 0.0000    
+ GLOBAL WALL 0.0000    
+
+[MIXING]
+;Tank ID             Model Fraction
+
+[TIMES]
+DURATION             01:00:00
+HYDRAULIC TIMESTEP   00:05:00
+QUALITY TIMESTEP     00:06:00
+PATTERN TIMESTEP     00:05:00
+PATTERN START        00:00:00
+REPORT TIMESTEP      00:05:00
+REPORT START         00:00:00
+START CLOCKTIME      00:00:00 AM
+RULE TIMESTEP        00:06:00
+STATISTIC            NONE      
+
+[REPORT]
+
+[OPTIONS]
+UNITS                LPS                 
+HEADLOSS             H-W                 
+SPECIFIC GRAVITY     1
+VISCOSITY            1
+TRIALS               200
+ACCURACY             0.001
+CHECKFREQ            2
+MAXCHECK             10
+UNBALANCED           STOP                
+PATTERN              1                   
+DEMAND MULTIPLIER    1
+DEMAND MODEL         PDA
+MINIMUM PRESSURE     0.00
+REQUIRED PRESSURE    16.00
+PRESSURE EXPONENT    0.5
+EMITTER EXPONENT     0.5
+QUALITY              NONE                
+DIFFUSIVITY          1
+TOLERANCE            0.01
+
+[COORDINATES]
+;Node      X-Coord    Y-Coord   
+R0                 77.483500000         12.923500000
+A1                 77.483500000         12.924500000
+A2                 77.483500000         12.926000000
+A3                 77.485900000         12.926000000
+A4                 77.487500000         12.926000000
+B1                 77.484600000         12.923500000
+B2                 77.486400000         12.923500000
+B3                 77.488100000         12.923500000
+B4                 77.489300000         12.924150000
+C1                 77.483500000         12.922100000
+C2                 77.484900000         12.921300000
+C3                 77.486900000         12.921300000
+C4                 77.488100000         12.920500000
+
+[VERTICES]
+;Link      X-Coord    Y-Coord   
+
+[LABELS]
+
+[BACKDROP]
+UNITS    NONE
+
+[END]

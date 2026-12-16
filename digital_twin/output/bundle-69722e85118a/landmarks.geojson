@@ -1,0 +1,75 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.48672,
+          12.92848
+        ]
+      },
+      "properties": {
+        "name": "Kengeri Church",
+        "source": "OpenStreetMap via the existing map fixture"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4889,
+          12.92236
+        ]
+      },
+      "properties": {
+        "name": "National Public School",
+        "source": "OpenStreetMap via the existing map fixture"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.48723,
+          12.91593
+        ]
+      },
+      "properties": {
+        "name": "Kengeri Lake",
+        "source": "OpenStreetMap via the existing map fixture"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.48235,
+          12.91658
+        ]
+      },
+      "properties": {
+        "name": "Kengeri Railway Station",
+        "source": "OpenStreetMap via the existing map fixture"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.47287,
+          12.9234
+        ]
+      },
+      "properties": {
+        "name": "Kengeri Club",
+        "source": "OpenStreetMap via the existing map fixture"
+      }
+    }
+  ]
+}

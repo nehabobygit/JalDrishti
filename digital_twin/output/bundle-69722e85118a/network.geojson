@@ -1,0 +1,299 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            77.4835,
+            12.9235
+          ],
+          [
+            77.4835,
+            12.9245
+          ],
+          [
+            77.4835,
+            12.926
+          ],
+          [
+            77.4859,
+            12.926
+          ],
+          [
+            77.4875,
+            12.926
+          ]
+        ]
+      },
+      "properties": {
+        "zone": "A",
+        "pipe_ids": [
+          "A-1",
+          "A-2",
+          "A-3",
+          "A-4"
+        ],
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4835,
+          12.9245
+        ]
+      },
+      "properties": {
+        "zone": "A",
+        "node_id": "A1",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4835,
+          12.926
+        ]
+      },
+      "properties": {
+        "zone": "A",
+        "node_id": "A2",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4859,
+          12.926
+        ]
+      },
+      "properties": {
+        "zone": "A",
+        "node_id": "A3",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4875,
+          12.926
+        ]
+      },
+      "properties": {
+        "zone": "A",
+        "node_id": "A4",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            77.4835,
+            12.9235
+          ],
+          [
+            77.4846,
+            12.9235
+          ],
+          [
+            77.4864,
+            12.9235
+          ],
+          [
+            77.4881,
+            12.9235
+          ],
+          [
+            77.4893,
+            12.92415
+          ]
+        ]
+      },
+      "properties": {
+        "zone": "B",
+        "pipe_ids": [
+          "B-1",
+          "B-2",
+          "B-3",
+          "B-4"
+        ],
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4846,
+          12.9235
+        ]
+      },
+      "properties": {
+        "zone": "B",
+        "node_id": "B1",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4864,
+          12.9235
+        ]
+      },
+      "properties": {
+        "zone": "B",
+        "node_id": "B2",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4881,
+          12.9235
+        ]
+      },
+      "properties": {
+        "zone": "B",
+        "node_id": "B3",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4893,
+          12.92415
+        ]
+      },
+      "properties": {
+        "zone": "B",
+        "node_id": "B4",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            77.4835,
+            12.9235
+          ],
+          [
+            77.4835,
+            12.9221
+          ],
+          [
+            77.4849,
+            12.9213
+          ],
+          [
+            77.4869,
+            12.9213
+          ],
+          [
+            77.4881,
+            12.9205
+          ]
+        ]
+      },
+      "properties": {
+        "zone": "C",
+        "pipe_ids": [
+          "C-1",
+          "C-2",
+          "C-3",
+          "C-4"
+        ],
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4835,
+          12.9221
+        ]
+      },
+      "properties": {
+        "zone": "C",
+        "node_id": "C1",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4849,
+          12.9213
+        ]
+      },
+      "properties": {
+        "zone": "C",
+        "node_id": "C2",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4869,
+          12.9213
+        ]
+      },
+      "properties": {
+        "zone": "C",
+        "node_id": "C3",
+        "simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.4881,
+          12.9205
+        ]
+      },
+      "properties": {
+        "zone": "C",
+        "node_id": "C4",
+        "simulated": true
+      }
+    }
+  ]
+}
