@@ -60,3 +60,14 @@
 @media(max-width:970px){.pg-evidence{grid-template-columns:1fr 1fr}.pg-evidence>div:first-child{grid-column:1/-1}.pg-evidence>div:nth-child(2){border:0;padding:0}}
 @media(max-width:630px){.pg-evidence,.pg-handoff{grid-template-columns:1fr}.pg-evidence>div+div{border:0;border-top:1px solid #dce8f0;padding:14px 0 0}.pg-switch button{padding:8px;font-size:12px}.pg-pipes button{font-size:11px;gap:5px;padding:8px 4px}.pg-traces svg{max-width:120px}}
 @media print{.pg .pg-print-notes{display:block;white-space:pre-wrap}.pg textarea,.pg-handoff a,.pg-switch button[aria-pressed=false]{display:none}.pg-handoff input{display:inline-block}}
+.pg .pg-fold{grid-column:1/-1;background:white;border:1px solid #dce8f0;border-radius:14px;margin:0}
+.pg-fold>summary{padding:18px 22px}
+.pg-fold .pg-evidence{border:0;padding-top:4px}
+.pg-pipes+details,.pg-controls details{margin:14px 0 0}
+.pg-area details{margin:8px 0 0}
+.pg-area summary{color:#86e5df}
+.pg-area strong{color:white}
+.pg section.pg-area{padding-block:18px}
+.pg-area h2{margin:5px 0 0;font-size:28px}
+.pg .pg-warning{padding:10px 16px}
+@media print{.pg-area strong{color:#123}}
