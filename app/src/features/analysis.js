@@ -1,6 +1,6 @@
 import { compareToHistoricalLeakage, estimateFinancialImpactInr, referenceData } from './referenceData.js'
 
-const statuses = new Set(['Normal', 'Suspected leak', 'Review needed', 'Insufficient data'])
+const statuses = new Set(['Normal', 'Suspected leak', 'Review needed', 'Insufficient data', 'Insufficient evidence'])
 
 function isValidZone(zone) {
   return typeof zone === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,15}$/.test(zone)
@@ -39,7 +39,16 @@ export function normalizeAnalysis(result) {
     return [{
       run: typeof item.run === 'string' ? item.run : undefined,
       zone: item.zone,
+      status: typeof item.status === 'string' ? item.status : 'active',
+      internalState: typeof item.internalState === 'string' ? item.internalState : null,
+      firstAbnormalStep: typeof item.firstAbnormalStep === 'number' ? item.firstAbnormalStep : null,
+      firstDetectionStep: typeof item.firstDetectionStep === 'number' ? item.firstDetectionStep : null,
+      estimatedOnsetStep: typeof item.estimatedOnsetStep === 'number' ? item.estimatedOnsetStep : null,
+      lastAbnormalStep: typeof item.lastAbnormalStep === 'number' ? item.lastAbnormalStep : null,
+      recoveryStep: typeof item.recoveryStep === 'number' ? item.recoveryStep : null,
+      peakCusum: typeof item.peakCusum === 'number' ? item.peakCusum : null,
       lossLitres: itemLoss,
+      financialImpactInr: finiteOrNull(item.financialImpactInr),
       affectedNodes,
       priority,
       impactAvailable: Boolean(item.impactAvailable),
@@ -72,6 +81,9 @@ export function normalizeAnalysis(result) {
     priority: finiteOrNull(result.priority ?? result.priority_score),
     reason: typeof result.reason === 'string' ? result.reason : '',
     incidents,
+    preservedIncidents: Array.isArray(result.preservedIncidents) ? result.preservedIncidents : [],
+    temporalClassification: result.temporalClassification ?? null,
+    recoveryStatus: typeof result.recoveryStatus === 'string' ? result.recoveryStatus : 'none',
     calibration: result.calibration ?? null,
     baselineAdjustment: result.baselineAdjustment ?? null,
     cusum: result.cusum ?? null,

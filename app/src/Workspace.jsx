@@ -56,30 +56,59 @@ export default function Workspace({ featureId }) {
         return changed ? next : prev
       }
 
-      if (analysis?.status === 'Suspected leak' && analysis.zone && analysis.lossLitres != null) {
-        const key = `${activeRun}:${analysis.zone}`
+      const runIncidents =
+        Array.isArray(analysis?.incidents) && analysis.incidents.length > 0
+          ? analysis.incidents
+          : analysis?.status === 'Suspected leak' && analysis.zone && analysis.lossLitres != null
+            ? [
+                {
+                  run: activeRun,
+                  zone: analysis.zone,
+                  status: analysis.recoveryStatus === 'recovering' ? 'recovering' : 'active',
+                  lossLitres: analysis.lossLitres,
+                  affectedNodes: analysis.affectedNodes,
+                  reason: analysis.reason,
+                },
+              ]
+            : []
+
+      const activeKeysForRun = new Set()
+      for (const inc of runIncidents) {
+        if (!inc.zone || inc.lossLitres == null) continue
+        const incRun = inc.run ?? activeRun
+        const key = `${incRun}:${inc.zone}`
+        activeKeysForRun.add(key)
         const entry = {
-          run: activeRun,
-          zone: analysis.zone,
-          lossLitres: analysis.lossLitres,
-          affectedNodes: analysis.affectedNodes,
-          reason: analysis.reason,
+          run: incRun,
+          zone: inc.zone,
+          status: inc.status ?? 'active',
+          firstAbnormalStep: inc.firstAbnormalStep ?? null,
+          firstDetectionStep: inc.firstDetectionStep ?? null,
+          estimatedOnsetStep: inc.estimatedOnsetStep ?? null,
+          lastAbnormalStep: inc.lastAbnormalStep ?? null,
+          recoveryStep: inc.recoveryStep ?? null,
+          lossLitres: inc.lossLitres,
+          affectedNodes: inc.affectedNodes ?? analysis?.affectedNodes ?? null,
+          reason: inc.reason || analysis?.reason || '',
         }
         const existing = next.get(key)
         if (
           !existing ||
           existing.lossLitres !== entry.lossLitres ||
-          existing.affectedNodes !== entry.affectedNodes
+          existing.affectedNodes !== entry.affectedNodes ||
+          existing.status !== entry.status ||
+          existing.recoveryStep !== entry.recoveryStep ||
+          existing.lastAbnormalStep !== entry.lastAbnormalStep
         ) {
           next.set(key, entry)
           changed = true
         }
-      } else {
-        for (const key of [...next.keys()]) {
-          if (key.startsWith(activeRun + ':')) {
-            next.delete(key)
-            changed = true
-          }
+      }
+
+      for (const key of [...next.keys()]) {
+        if (key.startsWith(activeRun + ':') && !activeKeysForRun.has(key)) {
+          next.delete(key)
+          changed = true
         }
       }
       return changed ? next : prev
@@ -90,10 +119,12 @@ export default function Workspace({ featureId }) {
     telemetry.sample?.run,
     analysis?.run,
     analysis?.status,
+    analysis?.recoveryStatus,
     analysis?.zone,
     analysis?.lossLitres,
     analysis?.affectedNodes,
     analysis?.reason,
+    analysis?.incidents,
   ])
 
   const sessionIncidents = useMemo(

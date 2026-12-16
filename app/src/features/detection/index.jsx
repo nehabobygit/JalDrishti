@@ -48,11 +48,33 @@ export default function Feature({ analysis, ...props }) {
         : 'No statistical anomaly evidence'
     : 'Pending'
 
+  const recoveryLabel = (() => {
+    const rec = analysis?.recoveryStatus ?? stats?.recoveryStatus
+    if (!rec || rec === 'none') return 'None'
+    if (rec === 'active') return 'Active episode'
+    if (rec === 'recovering') return 'Returning toward baseline'
+    if (rec === 'recovered') {
+      return stats?.recoveryStep != null
+        ? `Incident recovered (step ${stats.recoveryStep})`
+        : 'Incident recovered (preserved in history)'
+    }
+    if (rec === 'recovered_pulse') return 'Transient pulse recovered (baseline reset)'
+    return rec
+  })()
+
   const liveModel = analysis
     ? {
         description: `${analysis.status} · ${analysis.reason}`,
         rows: [
           ['Status', analysis.status],
+          ['Classification reason', analysis.reason],
+          [
+            'Temporal state',
+            stats?.internalState
+              ? `${zonePrefix}${stats.internalState}`
+              : analysis.status,
+          ],
+          ['Recovery status', recoveryLabel],
           ['Observed flow', formatFlowVal(stats?.observedFlowLps ?? latest?.observedFlowLps)],
           ['Expected flow', formatFlowVal(stats?.expectedFlowLps ?? latest?.expectedFlowLps)],
           [
@@ -94,8 +116,14 @@ export default function Feature({ analysis, ...props }) {
           [
             'Persistence',
             persist?.windowSize
-              ? `${persist.localizedInWindow ?? persist.anomalousInWindow ?? 0} of ${persist.windowSize} steps (min ${persist.required})`
+              ? `${persist.consecutiveAbnormalCount ?? (persist.localizedInWindow ?? persist.anomalousInWindow ?? 0)} consecutive · ${Math.round((persist.sustainedExcessDurationSec ?? 0) / 60)} min (${persist.positiveResidualPersistence != null ? Math.round(persist.positiveResidualPersistence * 100) + '% pos' : `${persist.localizedInWindow ?? persist.anomalousInWindow ?? 0}/${persist.windowSize}`})`
               : 'Pending',
+          ],
+          [
+            'Rolling residual (mean / SD)',
+            stats?.rollingMeanResidualLps != null
+              ? `${stats.rollingMeanResidualLps >= 0 ? '+' : ''}${stats.rollingMeanResidualLps.toFixed(3)} / ${(stats.rollingResidualSdLps ?? 0).toFixed(3)} L/s`
+              : 'Unavailable',
           ],
           [
             'Historical leak ref.',
