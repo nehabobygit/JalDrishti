@@ -1,0 +1,635 @@
+{
+  "status": "warning",
+  "bundle": "citywide-200ccc4e9834",
+  "reference_sha256": "d5dc3c2061659754ba2e4cad6306a25dc64ce30b09e84102e27ecc958cadddb9",
+  "input_inp_sha256": "2758bcffd7005371bc1a819279348bddce24a63817caf5b1b23ce823e7f088d2",
+  "wntr": "1.5.0",
+  "epanet": "2.2",
+  "source_copy_sha256": {
+    "requirements": "8330a4f90b9fe06f80f08077dceed6676a241c970098508de6ac404cf72db7c6",
+    "consumption": "ef3b1aab63ca99d1b25449de592afd8a10ddd25831fbe20d5739fe68cbc1a197",
+    "system": "6e72136659fc08e4b8f406762b47505dcfb64d3eb47d8736d70709ce6a355b0d",
+    "case_study": "b2d56f8001970d14e4b106fe1735571167f7d0672f7a250e16b98c8c3925f594"
+  },
+  "statuses": {
+    "SOURCE_RECORD_AUDIT": {
+      "pass": 126
+    },
+    "UNIT_VALIDATION": {
+      "pass": 24
+    },
+    "BASELINE_ZONE_VALIDATION": {
+      "pass": 117
+    },
+    "INTERZONE_SENSITIVITY": {
+      "pass": 2,
+      "warning": 2
+    },
+    "PRESSURE_SIGNATURE_VALIDATION": {
+      "pass": 936
+    },
+    "SCENARIO_VALIDATION": {
+      "pass": 54
+    },
+    "IMPACT_VALIDATION": {
+      "pass": 342
+    },
+    "HYDRAULIC_PARAMETERS": {
+      "pass": 8,
+      "warning": 9
+    }
+  },
+  "additional_checks": {
+    "missing_readings": "pass",
+    "synthetic_stress": "pass",
+    "total_healthy_inlet_solver_comparison": "pass"
+  },
+  "reference_groups": {
+    "consumption": 39,
+    "requirements": 40,
+    "system": 17,
+    "case_study": 30
+  },
+  "source_evidence": {
+    "warning": 96,
+    "pass": 30
+  },
+  "source_discrepancies": [
+    {
+      "code": "source_link_unsupplied",
+      "message": "requirements has catalog attribution but no supplied per-row link",
+      "csv_lines": [
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80
+      ]
+    },
+    {
+      "code": "year_unspecified",
+      "message": "consumption has no dated reporting period for these rows",
+      "csv_lines": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40
+      ]
+    },
+    {
+      "code": "source_link_unsupplied",
+      "message": "consumption has catalog attribution but no supplied per-row link",
+      "csv_lines": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40
+      ]
+    },
+    {
+      "code": "year_unspecified",
+      "message": "system has no dated reporting period for these rows",
+      "csv_lines": [
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97
+      ]
+    },
+    {
+      "code": "source_link_unsupplied",
+      "message": "system has catalog attribution but no supplied per-row link",
+      "csv_lines": [
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97
+      ]
+    },
+    {
+      "code": "year_unspecified",
+      "message": "case_study has no dated reporting period for these rows",
+      "csv_lines": [
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127
+      ]
+    },
+    {
+      "code": "annual_basis_mismatch",
+      "message": "2021 supply: 1450 MLD implies 18.690 TMC per 365 days; source gives 26.7 TMC",
+      "csv_lines": [
+        52,
+        53
+      ]
+    },
+    {
+      "code": "annual_basis_mismatch",
+      "message": "2021 shortfall_reported: 650 MLD implies 8.378 TMC per 365 days; source gives 0.4 TMC",
+      "csv_lines": [
+        54,
+        55
+      ]
+    },
+    {
+      "code": "annual_basis_mismatch",
+      "message": "2031 shortfall_reported: 1450 MLD implies 18.690 TMC per 365 days; source gives 10.69 TMC",
+      "csv_lines": [
+        62,
+        63
+      ]
+    },
+    {
+      "code": "shortfall_mismatch",
+      "message": "2031: demand minus supply is 830 MLD, reported 1450 MLD, supplied derived value 830 MLD",
+      "csv_lines": [
+        58,
+        60,
+        62,
+        64
+      ]
+    },
+    {
+      "code": "annual_basis_mismatch",
+      "message": "2041 shortfall_reported: 1950 MLD implies 25.135 TMC per 365 days; source gives 17.14 TMC",
+      "csv_lines": [
+        70,
+        71
+      ]
+    },
+    {
+      "code": "shortfall_mismatch",
+      "message": "2041: demand minus supply is 1330 MLD, reported 1950 MLD, supplied derived value 1330 MLD",
+      "csv_lines": [
+        66,
+        68,
+        70,
+        72
+      ]
+    },
+    {
+      "code": "annual_basis_mismatch",
+      "message": "2051 shortfall_reported: 2650 MLD implies 34.158 TMC per 365 days; source gives 26.16 TMC",
+      "csv_lines": [
+        78,
+        79
+      ]
+    },
+    {
+      "code": "shortfall_mismatch",
+      "message": "2051: demand minus supply is 2030 MLD, reported 2650 MLD, supplied derived value 2030 MLD",
+      "csv_lines": [
+        74,
+        76,
+        78,
+        80
+      ]
+    },
+    {
+      "code": "category_total_mismatch",
+      "message": "water_accounted: categories sum to 55.27 %; reported total is 50.75 %",
+      "csv_lines": [
+        4,
+        10,
+        16,
+        22,
+        28,
+        33
+      ]
+    },
+    {
+      "code": "category_total_mismatch",
+      "message": "monetary_demand: categories sum to 8739 lakh; reported total is 8740 lakh",
+      "csv_lines": [
+        5,
+        11,
+        17,
+        23,
+        29,
+        34
+      ]
+    }
+  ],
+  "hydraulic_parameter_checks": [
+    {
+      "check": "network identities",
+      "status": "pass",
+      "evidence": "54 nodes, 65 links"
+    },
+    {
+      "check": "junction elevations",
+      "status": "pass",
+      "evidence": "INP equals terrain cache and spatial export"
+    },
+    {
+      "check": "CTR reservoir head",
+      "status": "warning",
+      "evidence": "973.000000 m above the model datum (highest zone elevation + 32 m)"
+    },
+    {
+      "check": "N reservoir head",
+      "status": "warning",
+      "evidence": "952.000000 m above the model datum (highest zone elevation + 32 m)"
+    },
+    {
+      "check": "NE reservoir head",
+      "status": "warning",
+      "evidence": "953.000000 m above the model datum (highest zone elevation + 32 m)"
+    },
+    {
+      "check": "E reservoir head",
+      "status": "warning",
+      "evidence": "932.000000 m above the model datum (highest zone elevation + 32 m)"
+    },
+    {
+      "check": "SE reservoir head",
+      "status": "warning",
+      "evidence": "932.000000 m above the model datum (highest zone elevation + 32 m)"
+    },
+    {
+      "check": "S reservoir head",
+      "status": "warning",
+      "evidence": "960.000000 m above the model datum (highest zone elevation + 32 m)"
+    },
+    {
+      "check": "SW reservoir head",
+      "status": "warning",
+      "evidence": "853.000000 m above the model datum (highest zone elevation + 32 m)"
+    },
+    {
+      "check": "W reservoir head",
+      "status": "warning",
+      "evidence": "899.000000 m above the model datum (highest zone elevation + 32 m)"
+    },
+    {
+      "check": "NW reservoir head",
+      "status": "warning",
+      "evidence": "961.000000 m above the model datum (highest zone elevation + 32 m)"
+    },
+    {
+      "check": "feed pipe dimensions and roughness",
+      "status": "pass",
+      "evidence": "9 \u00d7 160 mm, lengths 60.0\u201360.0 m, Hazen\u2013Williams C=130"
+    },
+    {
+      "check": "local pipe dimensions and roughness",
+      "status": "pass",
+      "evidence": "36 \u00d7 125 mm, lengths 1530.8\u20133632.4 m, Hazen\u2013Williams C=130"
+    },
+    {
+      "check": "local_loop pipe dimensions and roughness",
+      "status": "pass",
+      "evidence": "9 \u00d7 100 mm, lengths 2670.5\u20133878.2 m, Hazen\u2013Williams C=130"
+    },
+    {
+      "check": "interzone pipe dimensions and roughness",
+      "status": "pass",
+      "evidence": "11 \u00d7 35 mm, lengths 6725.9\u201314372.3 m, Hazen\u2013Williams C=130"
+    },
+    {
+      "check": "PDD settings",
+      "status": "pass",
+      "evidence": "PDD 0 m minimum, 16 m full demand, exponent 0.5"
+    },
+    {
+      "check": "per-junction demand and timestep patterns",
+      "status": "pass",
+      "evidence": "45 junctions, 3 categories, 13 pattern steps, maximum error 1.11022e-16 L/s"
+    }
+  ],
+  "reservoir_heads_m": {
+    "CTR": 973.0,
+    "N": 952.0,
+    "NE": 953.0,
+    "E": 932.0,
+    "SE": 932.0,
+    "S": 960.0,
+    "SW": 853.0,
+    "W": 899.0,
+    "NW": 961.0
+  },
+  "normal_allocation_per_zone_lps": {
+    "domestic": 0.9027777777777777,
+    "non_domestic": 0.2027955966206319,
+    "industrial": 0.032834078782172
+  },
+  "hydraulics": {
+    "balance": {
+      "wntr": {
+        "city_lps": 4.440892098500626e-16,
+        "zone_lps": 4.440892098500626e-16,
+        "node_lps": 4.440892098500626e-16
+      },
+      "epanet": {
+        "city_lps": 3.5762786865234375e-07,
+        "zone_lps": 1.6391277313232422e-07,
+        "node_lps": 1.9249273464083672e-07
+      }
+    },
+    "maximum_total_inlet_delta_lps": 0.0014187347224274838,
+    "inlet_comparison": "pass",
+    "peak": {
+      "m": 84.98328399360696,
+      "bar": 8.334013219759056,
+      "junction": "BLR-S-J4",
+      "step": 12,
+      "terrain_elevation_m": 875,
+      "hydraulic_grade_m": 959.983283993607
+    },
+    "velocity_m_s": {
+      "min": 0.0006215892642579538,
+      "max": 0.37786198270762505,
+      "below_0_3_m_s_link_steps": 793,
+      "link_steps": 845
+    }
+  },
+  "healthy_min_m": 31.964905999259145,
+  "healthy_max_engine_pressure_delta_m": 4.498648411299655e-05,
+  "healthy_max_engine_link_flow_delta_lps": 0.0009544022903655858,
+  "healthy_max_published_sensor_delta": 4.999890954593411e-07,
+  "signatures": {
+    "rows": 936,
+    "candidates": 72,
+    "pairs": 2556,
+    "below_city_3sigma": 71,
+    "below_zone_3sigma": 71,
+    "pairs_below_3sigma": 2492,
+    "above_three_sigma_plus_normal_refill_envelope": 1,
+    "max_pressure_delta_m": 4.981776555723627e-07,
+    "max_flow_delta_lps": 4.995360830539752e-07,
+    "max_leak_delta_lps": 4.985608380303486e-07
+  },
+  "impacts": {
+    "records": 342,
+    "zero_affected_rows": 342,
+    "max_published_numeric_error": 3.0025302609144548e-06,
+    "maximum_unexplained_feed_l": 344.99871678831437,
+    "maximum_physical_litres_30min": 345.01820536320025,
+    "missing_readings_check": {
+      "status": "pass",
+      "partial_flow_gap_steps": [
+        5,
+        6
+      ],
+      "partial_pressure_gap_steps": [
+        5
+      ],
+      "all_missing_volume": null
+    },
+    "maximum_orifice_delta_lps": 3.273061089950624e-05,
+    "outage_reading_gaps": 54
+  },
+  "scenarios": {
+    "minimum_pressure_m": 31.95901856800856,
+    "minimum_pressure_all_example_nodes_m": 31.95901856800856,
+    "max_pdd_delivery_error_lps": 2.1280072148854856e-10,
+    "max_balance_error_lps": 1.0859368959614812e-15
+  },
+  "synthetic_stress": {
+    "status": "pass",
+    "scenario": "synthetic_pressure_threshold_stress",
+    "simulated": true,
+    "junction": "BLR-E-J4",
+    "effective_opening_diameter_mm": 35,
+    "area_m2": 0.0009621127501618742,
+    "affected_nodes": [
+      "BLR-E-J4"
+    ],
+    "threshold_m": 12.0,
+    "crossings": [
+      {
+        "step": 4,
+        "elapsed_seconds": 1200,
+        "node": "BLR-E-J4",
+        "healthy_m": 31.981035652939568,
+        "stress_m": 9.654893663929329
+      },
+      {
+        "step": 5,
+        "elapsed_seconds": 1500,
+        "node": "BLR-E-J4",
+        "healthy_m": 31.983554920380584,
+        "stress_m": 9.670996738501344
+      },
+      {
+        "step": 6,
+        "elapsed_seconds": 1800,
+        "node": "BLR-E-J4",
+        "healthy_m": 31.983554920380584,
+        "stress_m": 9.670996738501344
+      },
+      {
+        "step": 7,
+        "elapsed_seconds": 2100,
+        "node": "BLR-E-J4",
+        "healthy_m": 31.983554920380584,
+        "stress_m": 9.670996738501344
+      },
+      {
+        "step": 8,
+        "elapsed_seconds": 2400,
+        "node": "BLR-E-J4",
+        "healthy_m": 31.983554920380584,
+        "stress_m": 9.670996738501344
+      },
+      {
+        "step": 9,
+        "elapsed_seconds": 2700,
+        "node": "BLR-E-J4",
+        "healthy_m": 31.983554920380584,
+        "stress_m": 9.670996738501344
+      }
+    ],
+    "pdd_delivery_error_lps": 2.083405670205707e-10,
+    "mass_balance": {
+      "city_lps": 1.3322676295501878e-15,
+      "zone_lps": 1.609823385706477e-15,
+      "node_lps": 1.609823385706477e-15
+    },
+    "peak_discharge_lps": 9.93967886783551,
+    "loss": {
+      "physical_litres_30min": 17888.938359665783,
+      "litres_per_minute": 596.2979453221927,
+      "litres_per_hour": 35777.876719331565,
+      "litres_per_day_if_sustained": 858669.0412639575,
+      "physical_cost_inr_30min": 500.8902740706419,
+      "cost_inr_per_minute": 16.6963424690214,
+      "cost_inr_per_hour": 1001.7805481412838,
+      "cost_inr_per_day_if_sustained": 24042.73315539081
+    },
+    "attempts": [
+      {
+        "effective_opening_diameter_mm": 20,
+        "status": "pass",
+        "minimum_pressure_m": 24.931917582384926,
+        "affected_nodes": []
+      },
+      {
+        "effective_opening_diameter_mm": 35,
+        "status": "pass",
+        "minimum_pressure_m": 9.654893663929329,
+        "affected_nodes": [
+          "BLR-E-J4"
+        ]
+      }
+    ]
+  }
+}
