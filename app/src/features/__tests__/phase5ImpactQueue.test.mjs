@@ -304,15 +304,24 @@ test('Phase 5 full contract: actual citywide healthy/candidate node-head CSVs (5
   assert.equal(normCtr.affectedNodes, 0)
   assert.equal(normCtr.validFlowIntervals, 8)
 
-  // Pending review step 7 accumulates 0 confirmed leak intervals; at detection step 9 (slice(0, 10)), strict causality covers steps 4..9 (6 intervals)
-  const step7Review = analyzeTelemetryRun({
+  // Pending pre-detection step 5 accumulates 0 confirmed leak intervals; V2 detects earlier at step 7 (slice(0, 8)) and at step 9 (slice(0, 10)) strict causality covers steps 4..9 (6 intervals)
+  const step5Pending = analyzeTelemetryRun({
+    history: ctrSudden.slice(0, 6),
+    reference: twin.healthyBaseline,
+    network: twin.network,
+    digitalTwin: twin,
+  })
+  assert.notEqual(step5Pending.status, 'Suspected leak')
+  assert.equal(step5Pending.lossLitres, null)
+
+  const step7Causal = analyzeTelemetryRun({
     history: ctrSudden.slice(0, 8),
     reference: twin.healthyBaseline,
     network: twin.network,
     digitalTwin: twin,
   })
-  assert.equal(step7Review.status, 'Review needed')
-  assert.equal(step7Review.lossLitres, null)
+  assert.equal(step7Causal.status, 'Suspected leak')
+  assert.equal(step7Causal.validFlowIntervals, 4) // steps 4,5,6,7 (timely within onset window)
 
   const step9Causal = analyzeTelemetryRun({
     history: ctrSudden.slice(0, 10),

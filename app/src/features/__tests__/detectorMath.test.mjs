@@ -252,3 +252,92 @@ test('end-to-end deterministic run checks: normal, common scaling, sustained dri
   const fullFuture = analyzeTelemetryRun({ history: futureCorrupted, reference: baseline })
   assert.deepEqual(fullFuture.stepDiagnostics[6].zoneStats.N, truncatedAt6.stepDiagnostics[6].zoneStats.N)
 })
+
+test('V2 fixes: heterogeneous-zone LOO SE, spike collapse guard, and non-sticky Normal recovery', () => {
+  // 1. Small-zone noise variability (W = 0.52 L/s) must NOT inflate large-zone (CTR = 2.04 L/s) uncertainty 2-3x
+  const hetExp = new Map([
+    ['CTR', 2.04], ['N', 1.25], ['NE', 1.15], ['E', 1.18], ['SE', 0.95],
+    ['S', 1.51], ['SW', 0.98], ['W', 0.52], ['NW', 1.18],
+  ])
+  const hetObs = new Map([
+    ['CTR', 2.04], ['N', 1.22], ['NE', 1.20], ['E', 1.12], ['SE', 1.00],
+    ['S', 1.48], ['SW', 0.93], ['W', 0.58], ['NW', 1.15], // normal ~0.05-0.06 L/s jitter across all zones
+  ])
+  const hetAdj = computeCausalAdjustedBaseline({
+    zoneObservedFlow: hetObs,
+    zoneExpectedFlow: hetExp,
+    sigmaFlowBaseLps: 0.06,
+  })
+  const ctrAdj = hetAdj.get('CTR')
+  assert.ok(ctrAdj.adjustmentSigmaLps < 0.08, `CTR adjustment SE should stay proportional (<0.08), got ${ctrAdj.adjustmentSigmaLps}`)
+
+  // 2. Two-step large demand spike followed by recovery collapse (+0.38, +0.38, +0.05) must stay Review needed -> Normal
+  const base = makeSyntheticCityBaseline(13, 1.4, 45.0)
+  const twoStepSpike = base.map(r => ({
+    run: 'fx-2step-spike-collapse',
+    step: r.step,
+    sensors: {
+      ...r.sensors,
+      ...(r.step === 4 || r.step === 5 ? { 'BLR-S-Q0': r.sensors['BLR-S-Q0'] + 0.38 } : {}),
+      ...(r.step === 6 ? { 'BLR-S-Q0': r.sensors['BLR-S-Q0'] + 0.055 } : {}),
+    },
+  }))
+  const spikeRes = analyzeTelemetryRun({ history: twoStepSpike, reference: base })
+  assert.equal(spikeRes.status, 'Normal')
+  assert.equal(spikeRes.preservedIncidents.length, 0)
+
+  // 3. Minor Gaussian jitter (< 2.8 sigma) and below-baseline recovery steps (Z = -1.2) return to Normal cleanly
+  const minorJitter = base.map(r => ({
+    run: 'fx-minor-jitter',
+    step: r.step,
+    sensors: {
+      ...r.sensors,
+      ...(r.step === 3 ? { 'BLR-NE-Q0': r.sensors['BLR-NE-Q0'] + 0.08 } : {}), // ~1.25 sigma jitter
+      ...(r.step === 8 ? { 'BLR-E-Q0': r.sensors['BLR-E-Q0'] + 0.25 } : {}), // isolated spike
+      ...(r.step === 9 ? { 'BLR-E-Q0': r.sensors['BLR-E-Q0'] - 0.08 } : {}), // below-baseline (-1.25 sigma) recovery step 1
+      ...(r.step === 10 ? { 'BLR-E-Q0': r.sensors['BLR-E-Q0'] - 0.06 } : {}), // below-baseline recovery step 2
+    },
+  }))
+  const jitterRes = analyzeTelemetryRun({ history: minorJitter, reference: base })
+  assert.equal(jitterRes.status, 'Normal')
+  assert.equal(jitterRes.preservedIncidents.length, 0)
+
+  // 4. Short 3-step sudden leak (+0.22 L/s) confirms on step 3 without waiting an extra step
+  const short3StepLeak = base.map(r => ({
+    run: 'fx-3step-leak',
+    step: r.step,
+    sensors: {
+      ...r.sensors,
+      ...(r.step >= 4 && r.step <= 6 ? { 'BLR-NW-Q0': r.sensors['BLR-NW-Q0'] + 0.22 } : {}),
+    },
+  }))
+  const atStep6 = analyzeTelemetryRun({ history: short3StepLeak.slice(0, 7), reference: base })
+  assert.equal(atStep6.status, 'Suspected leak')
+  assert.equal(atStep6.zone, 'NW')
+  assert.equal(atStep6.preservedIncidents[0].firstDetectionStep, 6)
+
+  // 5. Neha's baseline confirmation: prefer normalBaseline over refill-bearing healthyBaseline when digitalTwin provides both
+  const nbMock = makeSyntheticCityBaseline(13, 1.2, 45.0)
+  const hbMock = nbMock.map(r => ({
+    ...r,
+    sensors: Object.fromEntries(
+      Object.entries(r.sensors).map(([k, v]) => [k, r.step <= 4 && k.endsWith('-Q0') ? Number((v + 0.455).toFixed(4)) : v])
+    ),
+  }))
+  const earlyLeakOnNormal = nbMock.map(r => ({
+    run: 'fx-early-normal-baseline',
+    step: r.step,
+    sensors: {
+      ...r.sensors,
+      ...(r.step >= 1 && r.step <= 5 ? { 'BLR-CTR-Q0': r.sensors['BLR-CTR-Q0'] + 0.24 } : {}),
+    },
+  }))
+  const earlyRes = analyzeTelemetryRun({
+    history: earlyLeakOnNormal.slice(0, 5),
+    reference: hbMock,
+    digitalTwin: { manifest: { stats: { zones: 9 }, sample_seconds: 300 }, healthyBaseline: hbMock, normalBaseline: nbMock },
+  })
+  assert.equal(earlyRes.status, 'Suspected leak')
+  assert.equal(earlyRes.zone, 'CTR')
+  assert.equal(earlyRes.stepDiagnostics[0].expectedFlowLps, Number((1.2 * 9).toFixed(4)))
+})
