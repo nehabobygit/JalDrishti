@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Activity, Download, Radio, Waves, ChevronRight } from 'lucide-react'
 import { digitalTwin } from '../digitalTwinBundle'
 import { countActiveChannels, displayReading, isCitywideSample, parseReplay, toCSV, values } from './telemetry'
@@ -11,6 +11,17 @@ export const title = 'Sensor trends'
 export const Icon = Activity
 
 const colors = ['#00817f', '#086be1', '#8a50ce', '#b96409']
+
+function readableSensorName(station) {
+  if (!station) return ''
+  if (station.kind === 'flow' || station.id === 'Q0' || station.id.endsWith('-Q0') || station.legacyId === 'Q0') {
+    return 'Inlet Flow'
+  }
+  const suffix = (station.legacyId || station.id.split('-').at(-1) || '').toUpperCase()
+  const match = suffix.match(/^P(\d+)$/)
+  if (match) return `Pressure Sensor ${match[1]}`
+  return station.name || station.id
+}
 
 function Trend({ label, unit, series, stationList, history, reference }) {
   const stationIds = stationList.map(s => s.id)
@@ -69,7 +80,7 @@ function Trend({ label, unit, series, stationList, history, reference }) {
         <text x="250" y="76" textAnchor="end">{axis(last)}</text>
       </svg>}
     {history.length>0&&<div className="jd-chart-key">
-      {series.map(i=>stationList[i] ? <span key={i}><i style={{background:colors[i]}}/>{stationList[i].id}</span> : null)}
+      {series.map(i=>stationList[i] ? <span key={i} title={stationList[i].id}><i style={{background:colors[i]}}/>{readableSensorName(stationList[i])}</span> : null)}
       {history.some(row => series.some(i => Number.isFinite(referenceByStep.get(row.step)?.[i]))) && <span><i className="jd-reference-key"/>Healthy reference</span>}
     </div>}
   </div>
@@ -130,7 +141,17 @@ export default function Monitor({ telemetry: feed, network, select }) {
     () => [...new Set(allStations.map(s => s.zone).filter(Boolean))],
     [allStations]
   )
-  const [selectedZone, setSelectedZone] = useState(zoneIds[0] || 'CTR')
+  const scenarioTargetZone = digitalTwin?.scenarioMeta?.get(feed.source)?.targetZone
+  const [selectedZone, setSelectedZone] = useState(() =>
+    scenarioTargetZone && scenarioTargetZone !== 'citywide' && zoneIds.includes(scenarioTargetZone)
+      ? scenarioTargetZone
+      : (zoneIds[0] || 'CTR')
+  )
+  useEffect(() => {
+    if (scenarioTargetZone && scenarioTargetZone !== 'citywide' && zoneIds.includes(scenarioTargetZone)) {
+      setSelectedZone(scenarioTargetZone)
+    }
+  }, [feed.source, scenarioTargetZone, zoneIds])
   const activeZone = zoneIds.includes(selectedZone) ? selectedZone : (zoneIds[0] || '')
 
   const visibleStations = useMemo(() => {
@@ -176,9 +197,9 @@ export default function Monitor({ telemetry: feed, network, select }) {
     {!citywide && !visibleStations.some(s=>s.at)
       ? <KnobReadings {...{sample,reference,colors,live,source:feed.source}}/>
       : <div className="jd-readings">
-      {visibleStations.map((station, i) => <button key={station.id} disabled={!station.at} title={station.at ? 'Locate ' + station.name : 'No assigned location'} onClick={() => select(station)}>
+      {visibleStations.map((station, i) => <button key={station.id} disabled={!station.at} title={station.at ? `${station.id} · ${station.name} (click to locate)` : `${station.id} · No assigned location`} onClick={() => select(station)}>
         {flowSeries.includes(i) ? <Waves color={colors[i % colors.length]} /> : <Radio color={colors[i % colors.length]} />}
-        <strong>{station.id}</strong>{station.name}
+        <span>{readableSensorName(station)}</span>
         <b>{sample ? displayReading(stationValues[i], station.unit || i) : '—'}</b>
         {station.at && <ChevronRight />}
       </button>)}
@@ -189,6 +210,17 @@ export default function Monitor({ telemetry: feed, network, select }) {
       <span>{gaps ? gaps + ' missed' : history.length + (history.length === 1 ? ' sample' : ' samples')}</span>
     </div>}
     {live && <small>Public MQTT · Simulated data only</small>}
+    {citywide && visibleStations.length > 0 && (
+      <details className="jd-log">
+        <summary>Sensor IDs (Zone {activeZone})</summary>
+        {visibleStations.map(s => (
+          <div className="row" key={s.id}>
+            <span>{readableSensorName(s)}</span>
+            <strong>{s.id}</strong>
+          </div>
+        ))}
+      </details>
+    )}
     <LogTools feed={feed} />
   </div>
 }

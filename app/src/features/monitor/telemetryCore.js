@@ -6,8 +6,20 @@ export const staleMs = 12000
 const header = 'run,step,flow_lps,p1_m,p2_m,p3_m'
 
 export const EXAMPLE_LABELS = {
-  'city-normal': 'Citywide · Normal supply (DT)',
-  'city-refill': 'Citywide · Tank refill (DT)',
+  'city-normal': 'Citywide · Normal supply',
+  'city-refill': 'Citywide · Tank refill',
+}
+
+export const SCENARIO_DISPLAY_NAMES = {
+  normal: 'Normal supply',
+  healthy_refill: 'Tank refill',
+  refill: 'Tank refill',
+  consumption_spike: 'Consumption spike',
+  spike: 'Consumption spike',
+  gradual: 'Gradual leakage',
+  sudden: 'Sudden leakage',
+  pressure_outage: 'Pressure sensor outage',
+  offline: 'Pressure sensor outage',
 }
 
 export function formatExampleLabel(id, meta, zones) {
@@ -16,15 +28,8 @@ export function formatExampleLabel(id, meta, zones) {
     const zoneName = meta.targetZone && meta.targetZone !== 'citywide'
       ? `${meta.targetZone}${zones?.[meta.targetZone]?.name ? ' (' + zones[meta.targetZone].name + ')' : ''}`
       : 'Citywide'
-    const scenarioText = {
-      spike: 'Demand spike',
-      gradual: 'Gradual leak',
-      sudden: 'Sudden leak',
-      offline: 'P2 offline',
-      normal: 'Normal supply',
-      refill: 'Tank refill',
-    }[meta.scenario] || meta.scenario
-    return `${zoneName} · ${scenarioText} (DT)`
+    const scenarioText = SCENARIO_DISPLAY_NAMES[meta.scenario] || String(meta.scenario || '').replaceAll('_', ' ')
+    return `${zoneName} · ${scenarioText}`
   }
   return id
 }

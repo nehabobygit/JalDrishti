@@ -21,39 +21,29 @@ export default function Feature({
 
   const liveModel = incidents.length
     ? {
-        description:
-          incidents.some(i => i.zeroImpactDrivenByVolume)
-            ? 'Priority = 100 × (0.60 × norm loss + 0.40 × norm impact). 0 affected junctions across cohort; ranked strictly by unexplained volume.'
-            : 'Priority = 100 × (0.60 × normalised loss + 0.40 × normalised service impact). Distinct incidents only; deferred if incomplete/ambiguous.',
-        rows: incidents.flatMap((incident, index) => {
+        description: 'Active suspected leaks ranked by estimated water loss and service pressure impact.',
+        rows: incidents.map((incident, index) => {
+          const zName = digitalTwin?.zones?.[incident.zone]?.name
+          const zoneLabel = zName ? `Zone ${incident.zone} · ${zName}` : `Zone ${incident.zone}`
           const impactsLabel =
-            incident.affectedNodes != null
-              ? `${incident.affectedNodes} nodes`
-              : 'Impact unknown'
-          const deferredTag = incident.isDeferred ? ' · Deferred' : ''
-          const recTag = incident.status === 'recovered' ? ' · Recovered' : ''
+            incident.affectedNodes == null
+              ? 'Impact unknown'
+              : incident.affectedNodes === 0
+                ? '0 junctions below threshold'
+                : `${incident.affectedNodes} junction${incident.affectedNodes === 1 ? '' : 's'} below threshold`
           const costTag = incident.financialImpactInr != null ? ` · ₹${incident.financialImpactInr.toFixed(2)}` : ''
+          const statusTag = incident.status === 'recovered' ? ' (Recovered)' : ''
           return [
-            [
-              `${incident.rank ?? index + 1}. Zone ${incident.zone}${incident.run ? ` (${incident.run})` : ''}${recTag}${deferredTag} · ${incident.lossLitres} L${costTag} · ${impactsLabel}`,
-              `${incident.priority.toFixed(1)} pts`,
-            ],
-            [
-              `   Basis (${incident.dataCompleteness ?? 'complete'})`,
-              incident.priorityNote || incident.reason || 'Suspected leak inspection',
-            ],
+            `#${incident.rank ?? index + 1} ${zoneLabel}${statusTag} — ${incident.lossLitres} L${costTag} · ${impactsLabel}`,
+            `${incident.priority.toFixed(1)} pts`,
           ]
         }),
         actions: [],
       }
     : {
         description:
-          'No suspected leakage incidents in the active session. Replay or stream a suspected leak run to populate dynamic rankings.',
-        rows: [
-          ['Active incidents', '0'],
-          ['Scoring formula', '60% water loss + 40% impact'],
-          ['Zero / missing impact', 'Handled safely without invented nodes'],
-        ],
+          'No suspected leakage incidents in the active session. Replay or stream a suspected leak run to populate rankings.',
+        rows: [['Active incidents', '0']],
         actions: [],
       }
 
@@ -83,6 +73,18 @@ export default function Feature({
           )}
         </div>
       )}
+      <details>
+        <summary>How priority score is calculated</summary>
+        <p style={{ marginTop: 8 }}>
+          Priority = 100 × (0.60 × normalised water loss + 0.40 × normalised service impact). When only one incident is active or zero junctions fall below 12 m across all incidents, the water-loss term drives the score without inventing affected nodes.
+        </p>
+        {incidents.map((incident, index) => (
+          <div className="row" key={`basis-${incident.run || index}-${incident.zone}`}>
+            <span>#{incident.rank ?? index + 1} Zone {incident.zone}</span>
+            <strong>{incident.priorityNote || incident.reason || 'Suspected leak inspection'}</strong>
+          </div>
+        ))}
+      </details>
     </>
   )
 }

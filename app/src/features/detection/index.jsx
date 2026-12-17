@@ -1,6 +1,7 @@
 import React from 'react'
 import { ScanLine } from 'lucide-react'
 import Panel from '../../ui/Panel'
+import { digitalTwin } from '../digitalTwinBundle'
 
 export const title = 'Leak detection'
 export const Icon = ScanLine
@@ -24,14 +25,26 @@ export default function Feature({ analysis, ...props }) {
   const stats = analysis?.statisticalEvidence
   const adj = analysis?.baselineAdjustment
 
-  const zonePrefix = stats?.focusZone ? `Zone ${stats.focusZone} · ` : ''
+  const focusZone = analysis?.zone ?? stats?.focusZone ?? null
+  const zoneLabel = focusZone
+    ? `Zone ${focusZone}${digitalTwin?.zones?.[focusZone]?.name ? ` (${digitalTwin.zones[focusZone].name})` : ''}`
+    : 'None active'
+
   const flowThresholdVal = stats?.adaptiveFlowThresholdLps ?? cal?.flowThresholdLps
   const pressThresholdVal = stats?.adaptivePressureThresholdM ?? cal?.pressureThresholdM
   const sigmaFlowVal = stats?.robustSigmaFlowLps ?? cal?.robustSigmaFlowLps
   const sigmaPressVal = stats?.robustSigmaPressureM ?? cal?.robustSigmaPressureM
 
+  const observedFlow = stats?.observedFlowLps ?? latest?.observedFlowLps
+  const expectedFlow = stats?.expectedFlowLps ?? latest?.expectedFlowLps
+  const adjustedExpectedFlow = stats?.adjustedExpectedFlowLps ?? latest?.adjustedExpectedFlowLps
+  const showAdjustedFlow =
+    adjustedExpectedFlow != null &&
+    expectedFlow != null &&
+    Math.abs(adjustedExpectedFlow - expectedFlow) > 1e-4
+
   const cusumLabel = stats
-    ? `${zonePrefix}${stats.cusumValue.toFixed(2)} / ${stats.cusumH} (${
+    ? `${stats.cusumValue.toFixed(2)} / ${stats.cusumH} (${
         stats.cusumThresholdCrossing
           ? stats.cusumSustainedCrossing
             ? 'Sustained crossing'
@@ -40,117 +53,117 @@ export default function Feature({ analysis, ...props }) {
       })`
     : 'Unavailable'
 
-  const evidenceSummary = stats
-    ? stats.cusumAlarmZones?.length
-      ? `Alarm zone(s): ${stats.cusumAlarmZones.join(', ')} (first step ${stats.cusumFirstAlarmStep ?? '—'})`
-      : stats.calibrationMode === 'provisional_simulator_noise_assumptions'
-        ? 'No threshold crossing · Simulator priors active'
-        : 'No statistical anomaly evidence'
-    : 'Pending'
-
   const recoveryLabel = (() => {
     const rec = analysis?.recoveryStatus ?? stats?.recoveryStatus
     if (!rec || rec === 'none') return 'None'
     if (rec === 'active') return 'Active episode'
     if (rec === 'recovering') return 'Returning toward baseline'
-    if (rec === 'recovered') {
-      return stats?.recoveryStep != null
-        ? `Incident recovered (step ${stats.recoveryStep})`
-        : 'Incident recovered (preserved in history)'
-    }
+    if (rec === 'recovered') return 'Incident recovered (preserved in history)'
     if (rec === 'recovered_pulse') return 'Transient pulse recovered (baseline reset)'
     return rec
   })()
 
+  const persistenceLabel = persist?.windowSize
+    ? `${Math.round((persist.sustainedExcessDurationSec ?? 0) / 60)} min (${
+        persist.consecutiveAbnormalCount ?? (persist.localizedInWindow ?? persist.anomalousInWindow ?? 0)
+      } consecutive readings)`
+    : 'Pending'
+
   const liveModel = analysis
     ? {
-        description: `${analysis.status} · ${analysis.reason}`,
+        description: '',
         rows: [
-          ['Status', analysis.status],
+          ['Detection status', analysis.status],
+          ['Suspected zone', zoneLabel],
           ['Classification reason', analysis.reason],
+          ['Observed flow', formatFlowVal(observedFlow)],
+          ['Expected flow', formatFlowVal(expectedFlow)],
+          ...(showAdjustedFlow
+            ? [['Adjusted expected flow', formatFlowVal(adjustedExpectedFlow)]]
+            : []),
+          ['Flow residual', formatSigned(stats?.flowResidualLps ?? latest?.flowResidualLps, 'L/s')],
           [
-            'Temporal state',
-            stats?.internalState
-              ? `${zonePrefix}${stats.internalState}`
-              : analysis.status,
-          ],
-          ['Recovery status', recoveryLabel],
-          ['Observed flow', formatFlowVal(stats?.observedFlowLps ?? latest?.observedFlowLps)],
-          ['Expected flow', formatFlowVal(stats?.expectedFlowLps ?? latest?.expectedFlowLps)],
-          [
-            'Adjusted expected flow',
-            adj?.applied
-              ? `${formatFlowVal(stats?.adjustedExpectedFlowLps ?? latest?.adjustedExpectedFlowLps)} (×${adj.factor.toFixed(3)})`
-              : `${formatFlowVal(stats?.adjustedExpectedFlowLps ?? latest?.adjustedExpectedFlowLps)} (Unadjusted)`,
-          ],
-          [
-            `${zonePrefix}Flow residual`,
-            formatSigned(stats?.flowResidualLps ?? latest?.flowResidualLps, 'L/s'),
-          ],
-          [
-            'Max pressure deficit',
+            'Pressure deficit',
             latest?.maxDeficitM != null && latest?.rankedZones?.[0]
               ? `${latest.maxDeficitM.toFixed(2)} m (Zone ${latest.rankedZones[0].zone})`
               : 'Unavailable',
           ],
           [
-            'Standardized residual (Z)',
+            'Z-score',
             stats?.standardizedFlowResidual != null
               ? `${stats.standardizedFlowResidual >= 0 ? '+' : ''}${stats.standardizedFlowResidual.toFixed(2)} σ`
               : 'Unavailable',
           ],
-          ['Upper CUSUM (C)', cusumLabel],
-          ['Statistical evidence', evidenceSummary],
-          [
-            'Adaptive thresholds',
-            flowThresholdVal != null && pressThresholdVal != null
-              ? `Q ≥ ${flowThresholdVal.toFixed(3)} L/s · P ≥ ${pressThresholdVal.toFixed(2)} m`
-              : 'Prototype defaults',
-          ],
-          [
-            'Robust σ (flow / press)',
-            sigmaFlowVal != null
-              ? `${sigmaFlowVal.toFixed(3)} L/s / ${sigmaPressVal != null ? sigmaPressVal.toFixed(3) + ' m' : '—'} (${cal?.mode === 'calibrated_from_healthy_residuals' ? 'Empirical' : cal?.mode === 'provisional_simulator_noise_assumptions' ? 'Provisional' : 'Legacy'})`
-              : 'Unavailable (Legacy defaults)',
-          ],
-          [
-            'Persistence',
-            persist?.windowSize
-              ? `${persist.consecutiveAbnormalCount ?? (persist.localizedInWindow ?? persist.anomalousInWindow ?? 0)} consecutive · ${Math.round((persist.sustainedExcessDurationSec ?? 0) / 60)} min (${persist.positiveResidualPersistence != null ? Math.round(persist.positiveResidualPersistence * 100) + '% pos' : `${persist.localizedInWindow ?? persist.anomalousInWindow ?? 0}/${persist.windowSize}`})`
-              : 'Pending',
-          ],
-          [
-            'Rolling residual (mean / SD)',
-            stats?.rollingMeanResidualLps != null
-              ? `${stats.rollingMeanResidualLps >= 0 ? '+' : ''}${stats.rollingMeanResidualLps.toFixed(3)} / ${(stats.rollingResidualSdLps ?? 0).toFixed(3)} L/s`
-              : 'Unavailable',
-          ],
-          [
-            'Historical leak ref.',
-            comp
-              ? `${comp.band[0].toUpperCase() + comp.band.slice(1)} category avg (${comp.minPhysicalRateLps.toFixed(3)}–${comp.maxPhysicalRateLps.toFixed(3)} L/s)`
-              : 'Shown during active excess flow',
-          ],
-          [
-            'Missing channels',
-            analysis.missingChannels?.length ? analysis.missingChannels.join(', ') : 'None',
-          ],
+          ['CUSUM / threshold', cusumLabel],
+          ['Persistence duration', persistenceLabel],
+          ['Recovery status', recoveryLabel],
         ],
         actions: [],
       }
     : {
         description: 'Detector output unavailable until telemetry and healthy baseline are connected.',
-        rows: [['Status', 'Unavailable']],
+        rows: [['Detection status', 'Unavailable']],
         actions: [],
       }
+
+  const evidenceSummary = stats
+    ? stats.cusumAlarmZones?.length
+      ? `Alarm zone(s): ${stats.cusumAlarmZones.join(', ')}`
+      : stats.calibrationMode === 'provisional_simulator_noise_assumptions'
+        ? 'No threshold crossing · Simulator priors active'
+        : 'No statistical anomaly evidence'
+    : 'Pending'
+
+  const technicalRows = analysis
+    ? [
+        [
+          'Adaptive thresholds',
+          flowThresholdVal != null && pressThresholdVal != null
+            ? `Q ≥ ${flowThresholdVal.toFixed(3)} L/s · P ≥ ${pressThresholdVal.toFixed(2)} m`
+            : 'Prototype defaults',
+        ],
+        [
+          'Robust SD (flow / press)',
+          sigmaFlowVal != null
+            ? `${sigmaFlowVal.toFixed(3)} L/s / ${sigmaPressVal != null ? sigmaPressVal.toFixed(3) + ' m' : '—'} (${cal?.mode === 'calibrated_from_healthy_residuals' ? 'Empirical' : cal?.mode === 'provisional_simulator_noise_assumptions' ? 'Provisional' : 'Legacy'})`
+            : 'Unavailable (Legacy defaults)',
+        ],
+        [
+          'Rolling residual (mean / SD)',
+          stats?.rollingMeanResidualLps != null
+            ? `${stats.rollingMeanResidualLps >= 0 ? '+' : ''}${stats.rollingMeanResidualLps.toFixed(3)} / ${(stats.rollingResidualSdLps ?? 0).toFixed(3)} L/s${persist?.positiveResidualPersistence != null ? ` (${Math.round(persist.positiveResidualPersistence * 100)}% pos)` : ''}`
+            : 'Unavailable',
+        ],
+        [
+          'Historical leak ref.',
+          comp
+            ? `${comp.band[0].toUpperCase() + comp.band.slice(1)} category avg (${comp.minPhysicalRateLps.toFixed(3)}–${comp.maxPhysicalRateLps.toFixed(3)} L/s)`
+            : 'Shown during active excess flow',
+        ],
+        ['Missing channels', analysis.missingChannels?.length ? analysis.missingChannels.join(', ') : 'None'],
+        ['Statistical evidence', evidenceSummary],
+        ['Temporal state', stats?.internalState || analysis.status],
+        ...(adj?.applied ? [['Demand scale factor', `×${adj.factor.toFixed(3)}`]] : []),
+        ...(stats?.cusumFirstAlarmStep != null ? [['First alarm step', `Step ${stats.cusumFirstAlarmStep}`]] : []),
+        ...(stats?.recoveryStep != null ? [['Recovery step', `Step ${stats.recoveryStep}`]] : []),
+      ]
+    : []
 
   return (
     <>
       <Panel {...props} id="detection" model={liveModel} />
-      {comp && (
-        <p style={{ marginTop: 8 }}>
-          <strong>{comp.label}:</strong> {comp.note}
-        </p>
+      {analysis && (
+        <details>
+          <summary>Technical details</summary>
+          {technicalRows.map(([key, value]) => (
+            <div className="row" key={key}><span>{key}</span><strong>{value}</strong></div>
+          ))}
+          {comp && (
+            <p style={{ marginTop: 8 }}>
+              <strong>{comp.label}:</strong> {comp.note}
+            </p>
+          )}
+        </details>
       )}
     </>
   )
