@@ -10,6 +10,7 @@ import { analyzeTelemetryRun, computeIncidentPriorityQueue } from './features/an
 import { digitalTwin, digitalTwinLoadError } from './features/digitalTwinBundle'
 import Brand from './ui/Brand'
 import { features } from './featureRegistry'
+import { syncLeakIncidents, syncSensorSample } from './services/backendApi'
 
 export default function Workspace({ featureId }) {
   const api = useRef()
@@ -157,6 +158,30 @@ export default function Workspace({ featureId }) {
     () => computeIncidentPriorityQueue([...incidentMap.values()]),
     [incidentMap]
   )
+
+  const syncStepSeconds = telemetry.fourChannel ? 2 : (digitalTwin?.manifest?.sample_seconds ?? 300)
+  useEffect(() => {
+    if (!telemetry.sample) return
+    void syncSensorSample({
+      sample: telemetry.sample,
+      live: telemetry.live,
+      source: telemetry.source,
+      sensors: activeNetwork?.sensors,
+      stepSeconds: syncStepSeconds,
+    })
+  }, [telemetry.sample, telemetry.live, telemetry.source, activeNetwork?.sensors, syncStepSeconds])
+
+  useEffect(() => {
+    if (!analysis) return
+    void syncLeakIncidents({
+      analysis,
+      sessionIncidents,
+      live: telemetry.live,
+      source: telemetry.source,
+      step: telemetry.sample?.step ?? 0,
+      stepSeconds: syncStepSeconds,
+    })
+  }, [analysis, sessionIncidents, telemetry.live, telemetry.source, telemetry.sample?.step, syncStepSeconds])
 
   const current = useMemo(
     () => sampleReadingsMap(telemetry.sample, activeNetwork?.sensors),

@@ -1,10 +1,17 @@
-import React from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { ListOrdered } from 'lucide-react'
 import Panel from '../../ui/Panel'
 import { digitalTwin } from '../digitalTwinBundle'
+import {
+  fetchIncidentHistory,
+  isBackendEnabled,
+  updateIncidentRepairStatus,
+} from '../../services/backendApi'
 
 export const title = 'Inspection queue'
 export const Icon = ListOrdered
+
+const REPAIR_STATUS_OPTIONS = ['Pending', 'Under Inspection', 'Resolved']
 
 export default function Feature({
   analysis,
@@ -18,6 +25,54 @@ export default function Feature({
     ? sessionIncidents
     : analysis?.incidents || []
   const sensors = network?.sensors ?? digitalTwin?.network?.sensors ?? []
+
+  const backendEnabled = isBackendEnabled()
+  const [historyRows, setHistoryRows] = useState([])
+  const [historyStatus, setHistoryStatus] = useState('idle')
+  const [historyError, setHistoryError] = useState('')
+  const [updatingId, setUpdatingId] = useState(null)
+
+  const loadHistory = useCallback(async () => {
+    if (!backendEnabled) return
+    setHistoryStatus('loading')
+    const res = await fetchIncidentHistory()
+    if (res.ok && Array.isArray(res.data?.queue)) {
+      setHistoryRows(res.data.queue)
+      setHistoryStatus('ready')
+      setHistoryError('')
+    } else if (res.offline) {
+      setHistoryStatus('offline')
+      setHistoryError('Backend offline — active session queue continues locally.')
+    } else {
+      setHistoryStatus('error')
+      setHistoryError(res.error || 'Could not load saved incident history.')
+    }
+  }, [backendEnabled])
+
+  useEffect(() => {
+    if (!backendEnabled) return
+    void loadHistory()
+  }, [backendEnabled, loadHistory, incidents.length, analysis?.lossLitres])
+
+  async function handleRepairChange(incidentId, nextStatus) {
+    setUpdatingId(incidentId)
+    const res = await updateIncidentRepairStatus(incidentId, nextStatus)
+    setUpdatingId(null)
+    if (res.ok && res.data?.incident) {
+      setHistoryRows(prev =>
+        prev.map(row =>
+          row.incident_id === incidentId
+            ? { ...row, repair_status: res.data.incident.repair_status }
+            : row
+        )
+      )
+      setHistoryError('')
+    } else if (res.offline) {
+      setHistoryError('Backend offline — could not save repair status change.')
+    } else if (res.error) {
+      setHistoryError(res.error)
+    }
+  }
 
   const liveModel = incidents.length
     ? {
@@ -72,6 +127,47 @@ export default function Feature({
             <button onClick={onClearIncidents}>Clear queue</button>
           )}
         </div>
+      )}
+      {backendEnabled && (
+        <details>
+          <summary>Incident History (Saved in SQLite · {historyRows.length})</summary>
+          <p style={{ marginTop: 8 }}>
+            Persisted historical incidents stored in local SQLite (separate from active session replay).
+          </p>
+          {historyError && <p role="status">{historyError}</p>}
+          {historyStatus !== 'offline' && (
+            <button type="button" onClick={loadHistory} style={{ marginBottom: 8 }}>
+              Refresh history
+            </button>
+          )}
+          {historyRows.length === 0 ? (
+            <p>No saved incidents recorded yet.</p>
+          ) : (
+            historyRows.map(row => {
+              const sourceTag = row.source === 'live_esp32' ? 'Live ESP32' : 'Simulation'
+              return (
+                <div className="row" key={row.incident_id} style={{ alignItems: 'center', gap: 8 }}>
+                  <span>
+                    Zone {row.zone_id} · {sourceTag}
+                    {row.estimated_loss != null ? ` · ${row.estimated_loss} L` : ''}
+                    {row.estimated_cost != null ? ` · ₹${Number(row.estimated_cost).toFixed(2)}` : ''}
+                    {` · ${Number(row.priority_score ?? 0).toFixed(1)} pts`}
+                  </span>
+                  <select
+                    aria-label={`Repair status for Zone ${row.zone_id} incident ${row.incident_id}`}
+                    value={row.repair_status || 'Pending'}
+                    disabled={updatingId === row.incident_id}
+                    onChange={e => handleRepairChange(row.incident_id, e.target.value)}
+                  >
+                    {REPAIR_STATUS_OPTIONS.map(opt => (
+                      <option key={opt} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                </div>
+              )
+            })
+          )}
+        </details>
       )}
       <details>
         <summary>How priority score is calculated</summary>
