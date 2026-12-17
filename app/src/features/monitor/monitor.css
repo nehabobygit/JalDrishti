@@ -54,3 +54,40 @@
 @media(min-width:801px) and (max-width:900px) {
   .workspace .town small {display:none}
 }
+.jd-channel{padding:8px 0;border-bottom:1px solid #e5edf5}
+.jd-channel>div{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+.jd-channel b{font-size:14px;color:#0c304c;letter-spacing:0;white-space:nowrap}
+.jd-channel strong{font-size:12px;color:#254761}
+.jd-channel .jd-track{position:relative;height:6px;background:#e4edf4;border-radius:4px;margin:8px 2px}
+.jd-track span{background:var(--signal);height:100%;border-radius:4px;position:relative}
+.jd-track span:after{content:'';position:absolute;right:-3px;top:-1px;width:8px;height:8px;border-radius:50%;background:var(--signal)}
+.jd-track i{position:absolute;top:-3px;width:2px;height:12px;background:#16344f;box-shadow:0 0 0 1px white}
+.jd-channel-meta{font-size:11px;color:#4d667e}
+.jd-knobs details{margin-top:10px}
+.jd-knobs summary{cursor:pointer;color:#075eaa;font-weight:600}
+.jd-knobs p{font-size:12px;margin:7px 0}
+.jd-pipe-mode{background:#edf5fa;display:flex;gap:18px;padding:20px 20px 110px 94px}
+.jd-pipe-mode aside.float{position:static;flex:none;order:-1;max-height:100%;min-width:0}
+.jd-pipeline{flex:1;min-width:0;overflow:auto;display:flex}
+.jd-pipe-card{margin:auto;width:min(100%,780px);padding:clamp(12px,2vw,26px);background:white;border:1px solid #dbe7ef;border-radius:16px}
+.jd-pipe-title,.jd-pipe-result{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.jd-pipe-title span{color:#087574;font-size:12px}
+.jd-pipe-card svg{width:100%;display:block;margin-top:16px}
+.jd-pipe-card p{margin:8px 0}
+.jd-pipe-result{padding:8px 12px;border-radius:10px;background:#ecf6ff;font-size:13px}
+.jd-pipe-result[data-alert=true]{color:#a3261c;background:#fff1eb}
+.jd-pipe-result button{padding:7px 10px}
+.jd-current{animation:jd-flow linear infinite}
+@keyframes jd-flow{to{stroke-dashoffset:-36}}
+@media(prefers-reduced-motion:reduce){.jd-current{animation:none}}
+@media(max-width:800px){
+  .jd-pipe-mode{padding:10px 10px 92px;gap:10px}
+  .jd-pipe-mode aside.float{width:245px}
+}
+@media(max-width:660px){
+  .jd-pipe-mode{display:block;overflow:auto;padding-bottom:110px}
+  .jd-pipe-mode .jd-pipeline{display:block;overflow:visible}
+  .jd-pipe-mode aside.float{margin-top:12px;width:100%;max-height:none}
+  .jd-pipe-mode .replay.float{position:fixed;bottom:14px;z-index:4}
+  .jd-pipe-mode .restore{position:static;margin-top:10px}
+}

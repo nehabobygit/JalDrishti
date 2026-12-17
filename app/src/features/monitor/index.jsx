@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { Activity, Download, Radio, Waves, ChevronRight } from 'lucide-react'
 import { digitalTwin } from '../digitalTwinBundle'
 import { countActiveChannels, displayReading, isCitywideSample, parseReplay, toCSV, values } from './telemetry'
+import KnobReadings from './KnobReadings'
 import './monitor.css'
 
 const defaultStations = digitalTwin?.network?.sensors ?? []
@@ -134,7 +135,7 @@ export default function Monitor({ telemetry: feed, network, select }) {
 
   const visibleStations = useMemo(() => {
     if (!citywide) {
-      if (allStations.length <= 4) return allStations
+      if (allStations.length === 4 && allStations.every((s,i)=>s.id===['Q0','P1','P2','P3'][i])) return allStations
       return [
         { id: 'Q0', name: 'Inlet', unit: 'L/s' },
         { id: 'P1', name: 'Pressure P1', unit: 'm' },
@@ -159,8 +160,6 @@ export default function Monitor({ telemetry: feed, network, select }) {
       <span>{live ? 'ESP32 (simulated) · ' + status : feed.source === 'espDemo' ? 'ESP32 demo · Local replay' : feed.source === 'custom' ? 'Imported log' : 'Digital Twin'}{!live && feed.playing ? ' · Playing' : ''}</span>
       <span>{sample ? `Step ${sample.step} (${channelCounts.active}/${channelCounts.total})` : ''}</span>
     </div>
-    {!citywide && sample && allStations.length > 4 && <p>P1, P2 and P3 represent test zones A, B and C. No city location is assigned.</p>}
-    {feed.fourChannel && !feed.hasCustomReference && <p>Demo reference · 10 L/s inlet and 30 m at each pressure sensor. One sample every 2 seconds.</p>}
     {citywide && zoneIds.length > 1 && (
       <label className="jd-zone-select">
         Monitor zone
@@ -174,14 +173,16 @@ export default function Monitor({ telemetry: feed, network, select }) {
       </label>
     )}
     {live && !sample && <p>{lastSeen ? 'Last sample at ' + new Date(lastSeen).toLocaleTimeString() + '. Charts show history.' : 'Run the JalDrishti sketch in Velxio or select a replay below.'}</p>}
-    <div className="jd-readings">
+    {!citywide && !visibleStations.some(s=>s.at)
+      ? <KnobReadings {...{sample,reference,colors,live,source:feed.source}}/>
+      : <div className="jd-readings">
       {visibleStations.map((station, i) => <button key={station.id} disabled={!station.at} title={station.at ? 'Locate ' + station.name : 'No assigned location'} onClick={() => select(station)}>
         {flowSeries.includes(i) ? <Waves color={colors[i % colors.length]} /> : <Radio color={colors[i % colors.length]} />}
         <strong>{station.id}</strong>{station.name}
         <b>{sample ? displayReading(stationValues[i], station.unit || i) : '—'}</b>
         {station.at && <ChevronRight />}
       </button>)}
-    </div>
+    </div>}
     <Trend label="Inlet flow" unit="L/s" series={flowSeries} stationList={visibleStations} history={history} reference={reference}/>
     <Trend label="Pressure head" unit="m" series={pressureSeries} stationList={visibleStations} history={history} reference={reference}/>
     {last && <div className="jd-range"><span>Steps {first.step}–{last.step}</span>

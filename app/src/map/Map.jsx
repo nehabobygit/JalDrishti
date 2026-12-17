@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import ml from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { Plus, Minus, LocateFixed, Layers, Compass, Box, Radio, Waves } from 'lucide-react'
@@ -6,6 +7,7 @@ import { digitalTwin } from '../features/digitalTwinBundle'
 import GoogleScene from './GoogleScene'
 import { configured } from './googleLoader'
 import { describe, activity, animate, pathPoint } from './network'
+import { espNetwork, pressureColor, inletMotion } from './espNetwork'
 import './scene.css'
 import { style, groups } from './style'
 import { classicCamera, applyClassic } from './classic'
@@ -29,13 +31,15 @@ class SceneGuard extends React.Component {
   render() { return this.state.failed ? null : this.props.children }
 }
 
-export default function Map({ api, select, wide, readings, analysis, network, embedded = false }) {
+export default function Map({ api, select, wide, readings, analysis, network, inletFlow, liveCircuit = false, startClassic = false, embedded = false }) {
   const local = useRef()
-  const [view, switchView] = useState(configured ? 'Standard' : 'Local')
+  // Open the workspace immediately, even when Google Maps fails to authenticate.
+  const [view, switchView] = useState(startClassic ? 'Classic' : embedded && configured ? 'Standard' : 'Local')
   const [notice, inform] = useState('')
   const [loaded, markLoaded] = useState(false)
-  const active = network ?? digitalTwin?.network
   const classic = view === 'Classic'
+  const circuit = classic && liveCircuit
+  const active = circuit ? espNetwork : network ?? digitalTwin?.network
   const googleView = !classic && view !== 'Local' && !!active
   function change(next) {
     const offline = next === 'Local' || next === 'Classic'
@@ -55,8 +59,11 @@ export default function Map({ api, select, wide, readings, analysis, network, em
   const host = useRef(), [menu, setMenu] = useState(false), [status, setStatus] = useState('Loading Bengaluru network...')
   const [visible, set] = useState(Object.fromEntries(Object.keys(groups).map(k => [k, k !== 'Inspection zones' && k !== 'Terrain'])))
   const [bearing, rotate] = useState(0)
-  const camera = () => {
-    if (classic) return classicCamera(host.current, wide, embedded)
+  const camera = (useClassic = classic) => {
+    if (useClassic && circuit) {
+      const testCamera = classicCamera(host.current, wide, embedded)
+      return { ...testCamera, zoom: testCamera.zoom - .65, bearing: 0 }
+    }
     const lonSpan = Math.max(0.03, cityBounds[2] - cityBounds[0])
     const w = embedded
       ? Math.max(260, host.current?.clientWidth || 600)
@@ -65,8 +72,8 @@ export default function Map({ api, select, wide, readings, analysis, network, em
     return {
       center: defaultCenter,
       zoom: Math.max(9.6, Math.min(13.5, Number(fittedZoom.toFixed(2)))),
-      pitch: embedded ? 28 : 34,
-      bearing: -6,
+      pitch: useClassic ? 48 : embedded ? 28 : 34,
+      bearing: useClassic ? -12 : -6,
       padding: { left: wide && innerWidth > 800 ? 310 : 0, right: 0, top: 10, bottom: 55 },
     }
   }
@@ -77,7 +84,7 @@ export default function Map({ api, select, wide, readings, analysis, network, em
         container: host.current,
         cooperativeGestures: embedded,
         style: style(),
-        ...camera(),
+        ...camera(false),
         maxBounds: maxMapBounds,
         maxZoom: 19,
         attributionControl: false,
@@ -114,7 +121,8 @@ export default function Map({ api, select, wide, readings, analysis, network, em
     const map = local.current
     if (!classic || !map) return
     const previous = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }
-    map.easeTo({ ...camera(), duration: 750 })
+    if (circuit) map.jumpTo(camera())
+    else map.easeTo({ ...camera(), duration: 750 })
     let restore
     const paint = () => { restore = applyClassic(map) }
     if (map.getLayer('border')) paint()
@@ -125,7 +133,7 @@ export default function Map({ api, select, wide, readings, analysis, network, em
       restore?.()
       map.jumpTo(previous)
     }
-  }, [classic])
+  }, [classic, circuit])
   useEffect(() => {
     const map = local.current
     if (!map || !active?.geojson) return
@@ -133,7 +141,7 @@ export default function Map({ api, select, wide, readings, analysis, network, em
     if (map.getLayer('border')) update()
     else map.once('load', update)
     return () => map.off('load', update)
-  }, [network])
+  }, [active])
   useEffect(() => {
     const map = local.current
     if (!map) return
@@ -165,17 +173,47 @@ export default function Map({ api, select, wide, readings, analysis, network, em
     groups[k].forEach(id => map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'))
     set({ ...visible, [k]: v })
   }
+  const rate = useRef(null)
+  useEffect(() => { rate.current = inletFlow }, [inletFlow])
+  const flowing = circuit && visible['Simulated pipes'] && Number.isFinite(inletFlow) && inletFlow > 0
+  useEffect(() => {
+    const map = local.current
+    if (!map || !flowing || status) return
+    const advance = inletMotion()
+    const markers = []
+    const stop = animate(time => {
+      advance(time, rate.current).forEach((point, i) => {
+        if (!markers[i]) {
+          const el = document.createElement('span')
+          el.className = 'jd-flow-dot'
+          el.setAttribute('aria-hidden', 'true')
+          markers[i] = new ml.Marker({element: el}).setLngLat(point).addTo(map)
+        } else markers[i].setLngLat(point)
+      })
+    })
+    return () => {
+      stop?.()
+      markers.forEach(marker => marker.remove())
+    }
+  }, [flowing, status])
   useEffect(() => {
     const map = local.current
     if (!map || googleView || !active || status || !map.getLayer('zones')) return
+    const previousColor = circuit && map.getPaintProperty('pipe','line-color')
+    if (circuit) {
+      const colors = active.geojson.features.flatMap(({properties:p}) =>
+        [p.pressureId, pressureColor(readings?.[p.pressureId])])
+      map.setPaintProperty('pipe','line-color',['match',['get','pressureId'],...colors,'#8697a6'])
+    }
     const pulsing = visible['Inspection zones'] && analysis?.status === 'Suspected leak' && analysis.zone
+    const flowFor = properties => !circuit && activity(properties, active.sensors, readings)
     const paths = active.geojson.features.filter(f => f.geometry.type === 'LineString' &&
-      visible['Simulated pipes'] && activity(f.properties, active.sensors, readings))
+      visible['Simulated pipes'] && flowFor(f.properties))
     const dots = paths.map(f => {
       const el = document.createElement('span')
       el.className = 'jd-flow-dot'
       const coords = f.geometry.coordinates
-      const flow = activity(f.properties, active.sensors, readings)
+      const flow = flowFor(f.properties)
       const marker = new ml.Marker({ element: el }).setLngLat(pathPoint(coords, .5)).addTo(map)
       return { marker, coords, flow }
     })
@@ -188,6 +226,7 @@ export default function Map({ api, select, wide, readings, analysis, network, em
     })
     return () => {
       if (stop) stop()
+      if (circuit && local.current === map) map.setPaintProperty('pipe','line-color',previousColor)
       dots.forEach(({ marker }) => marker.remove())
       if (pulsing && map.getLayer('zones')) map.setPaintProperty('zones', 'line-opacity', .32)
     }
@@ -211,7 +250,7 @@ export default function Map({ api, select, wide, readings, analysis, network, em
         {(notice || (googleView && !loaded)) && <button className="jd-message" onClick={() => change('Local')}>
           {notice || 'Connecting to Google Maps… Return to local map'}</button>}
       </div>
-      {local.current && <Pins readings={readings} map={local.current} show={visible.Monitoring} select={s => { select(s); if (embedded) local.current.easeTo({center:s.at, duration:650}) }} sensors={network?.sensors ?? defaultSensors} />}
+      {local.current && <Pins readings={readings} map={local.current} show={visible.Monitoring} select={s => { select(s); if (embedded) local.current.easeTo({center:s.at, duration:650}) }} sensors={active?.sensors ?? defaultSensors} />}
       {!googleView && status && <button className="status float" onClick={() => location.reload()}>{status}</button>}
       <section className="tools">
         {tools.map(([t, I, action]) => (
@@ -240,11 +279,12 @@ export default function Map({ api, select, wide, readings, analysis, network, em
 }
 
 function Pins({ map, show, select, readings, sensors }) {
-  const refs = useRef([])
-  const sensorPoints = sensors ?? []
+  const sensorPoints = sensors ?? defaultSensors
+  // MapLibre owns marker containers. React owns only the contents of each pin.
+  const containers = useMemo(() => [...sensorPoints, ...defaultLabels].map(() =>
+    document.createElement('div')), [sensorPoints])
   useEffect(() => {
-    const markers = refs.current.slice(0, sensorPoints.length + defaultLabels.length)
-      .filter(Boolean)
+    const markers = containers
       .map((element, i) => new ml.Marker({ element, anchor: 'bottom' })
         .setLngLat(sensorPoints[i]?.at || defaultLabels[i - sensorPoints.length].slice(1))
         .addTo(map))
@@ -252,7 +292,7 @@ function Pins({ map, show, select, readings, sensors }) {
       map.getContainer().classList.toggle('jd-compact', sensorPoints.length > 8 && map.getZoom() < 13.2)
       const points = sensorPoints.map(s => map.project(s.at))
       defaultLabels.forEach(([, x, y], i) => {
-        const el = refs.current[i + sensorPoints.length]
+        const el = containers[i + sensorPoints.length]
         if (!el) return
         const p = map.project([x, y])
         el.style.visibility = show && points.some(q => Math.abs(q.x - p.x) < 118 && Math.abs(q.y - p.y - 15) < 42)
@@ -263,12 +303,12 @@ function Pins({ map, show, select, readings, sensors }) {
     declutter()
     map.on('move', declutter)
     return () => { map.off('move', declutter); markers.forEach(m => m.remove()) }
-  }, [show, sensorPoints])
+  }, [show, sensorPoints, containers, map])
   return [...sensorPoints, ...defaultLabels].map((s, i) => {
     const isFlow = s.id ? (s.kind === 'flow' || s.id === 'Q0' || s.id.endsWith('-Q0')) : false
     const shortId = s.id && s.id.startsWith('BLR-') ? s.id.slice(4) : s.id
-    return (
-      <div key={s.id || s[0] || i} ref={e => refs.current[i] = e}>
+    return createPortal(
+      <>
         {s.id ? (
           <button
             hidden={!show}
@@ -287,7 +327,7 @@ function Pins({ map, show, select, readings, sensors }) {
         ) : (
           <span className="place">{s[0]}</span>
         )}
-      </div>
+      </>, containers[i], s.id || s[0] || String(i)
     )
   })
 }

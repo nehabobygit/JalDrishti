@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Radio, Waves, MapPin, ChevronLeft, PanelLeft, Play, Pause, RotateCcw, X, Info, Database, Menu, ArrowLeft, Activity } from 'lucide-react'
+import Pipeline from './features/monitor/Pipeline'
 import NetworkMap from './map/Map'
 import { espTiming } from './features/monitor/esp32Demo'
 import { useTelemetry } from './features/monitor/useTelemetry'
@@ -196,6 +197,10 @@ export default function Workspace({ featureId }) {
     setIncidentMap(new Map())
   }
 
+  const [showPipeMap, setPipeMap] = useState(false)
+  const espLive = telemetry.live && telemetry.fourChannel && !customNetwork
+  const pipeline = active.id === 'monitor' && telemetry.fourChannel &&
+    (telemetry.source === 'espDemo' || (telemetry.live && !(espLive && showPipeMap)))
   const panelNotice = (() => {
     if (digitalTwinLoadError && !telemetry.live) {
       return `Digital Twin unavailable: ${digitalTwinLoadError}`
@@ -235,8 +240,10 @@ export default function Workspace({ featureId }) {
         <button title="About this demo" onClick={() => show(!help)}><Info /></button>
         <a className="workspace-back" href="#home" aria-label="Back to home"><ArrowLeft /><span>Home</span></a>
       </header>
-      <article>
-        <NetworkMap readings={current} analysis={analysis} network={activeNetwork} api={api} select={select} wide={wide} />
+      <article className={pipeline ? 'jd-pipe-mode' : ''}>
+        {pipeline ? <Pipeline feed={telemetry} analysis={analysis} inspect={()=>openFeature('detection')}/> :
+        <NetworkMap liveCircuit={telemetry.fourChannel && !customNetwork} inletFlow={telemetry.sample?.flow_lps}
+          startClassic={espLive && showPipeMap && active.id === 'monitor'} readings={current} analysis={analysis} network={activeNetwork} api={api} select={select} wide={wide} />}
         <nav aria-label="Workspace tools" className={nav ? 'expanded' : ''}>
           {features.map(({ title, Icon, id }) => (
             <button key={id} title={title} aria-label={title} className={active.id === id ? 'active' : ''} onClick={() => openFeature(id)}>
@@ -247,6 +254,9 @@ export default function Workspace({ featureId }) {
         {wide ? (
           <aside className="float" key={active.id}>
             <div className="heading"><h2>{title}</h2><button title="Collapse panel" onClick={() => expand(false)}><ChevronLeft /></button></div>
+            {espLive && active.id === 'monitor' && <button className="view-trends" aria-pressed={showPipeMap} onClick={()=>{pick(null);setPipeMap(v=>!v)}}>
+              {showPipeMap?'Show test pipeline':'Show Classic pipe map'}
+            </button>}
             {panelNotice && <small className="fixture-note">{panelNotice}</small>}
             <Feature
               select={select}
@@ -262,18 +272,18 @@ export default function Workspace({ featureId }) {
         ) : (
           <button className="restore float" title="Open panel" onClick={() => expand(true)}><PanelLeft /></button>
         )}
-        <div className="legend float"><i />Simulated pipe <u />Junction <Radio />Pressure <Waves />Inlet</div>
-        {point && <section className="popup float">
+        {!pipeline && <div className="legend float"><i />Simulated pipe <u />Junction <Radio />Pressure <Waves />Inlet</div>}
+        {!pipeline && point && <section className="popup float">
           <button aria-label="Close selection" onClick={() => pick(null)}><X /></button>
           <strong>{point.id} {point.name}</strong>
           <p>{point.at[1].toFixed(5)}° N · {point.at[0].toFixed(5)}° E</p>
           {point.id ? (current?.[point.id] ?? 'No current reading') + ' · ' + telemetry.status : 'Map selection'}
         </section>}
         {help && <section className="about float"><strong>JalDrishti — Bengaluru Water Distribution Monitoring</strong>
-          <p>Drag to pan, scroll to zoom, or right-drag to rotate and tilt. Select a sensor or any location.</p>
-          Representative 9-zone modelled hydraulic network anchored to Bengaluru OpenStreetMap boundary/corridors (with detailed z14 offline tiles over Kengeri/SW). Pipes are modelled links, not verified underground BWSSB routes; BWSSB and SUEZ metrics are historical Bengaluru reference statistics.
+          {pipeline ? <p>This four-channel schematic shows the reported ESP32 readings. Use a Digital Twin source for mapped Bengaluru pipes.</p> : <><p>Drag to pan, scroll to zoom, or right-drag to rotate and tilt. Select a sensor or any location.</p>
+          Representative 9-zone modelled hydraulic network anchored to Bengaluru OpenStreetMap boundary/corridors (with detailed z14 offline tiles over Kengeri/SW). Pipes are modelled links, not verified underground BWSSB routes; BWSSB and SUEZ metrics are historical Bengaluru reference statistics.</>}
         </section>}
-          {analysis && analysis.status !== 'Normal' && <section className={'alert float alert-' + analysis.status.toLowerCase().replaceAll(' ', '-')}>
+          {!pipeline && analysis && analysis.status !== 'Normal' && <section className={'alert float alert-' + analysis.status.toLowerCase().replaceAll(' ', '-')}>
             <strong>{analysis.status === 'Suspected leak' ? 'Suspected leak' : analysis.status}</strong>
             <p>{locLabel} · {analysis.reason}</p>
             {analysis.lossLitres != null && (

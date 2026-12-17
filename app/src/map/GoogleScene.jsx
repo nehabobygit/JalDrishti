@@ -24,9 +24,9 @@ export default function GoogleScene({ view, embedded, network, readings, analysi
   useEffect(() => {
     let disposed = false, map, controller
     const failed = error => { if (!disposed) latest.current.fail(error) }
-    const timeout = setTimeout(failed, 24000)
+    const timeout = setTimeout(() => failed(new Error('The map timed out.')), 24000)
     const previous = window.gm_authFailure
-    window.gm_authFailure = failed
+    window.gm_authFailure = () => failed(new Error('Authentication failed'))
     loadMaps().then(lib => {
       if (disposed) return
       const base = local.current
