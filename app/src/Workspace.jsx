@@ -292,9 +292,6 @@ export default function Workspace({ featureId }) {
                 {analysis.financialImpactInr != null ? ' · ₹' + analysis.financialImpactInr.toFixed(2) : ''}
               </span>
             )}
-            {analysis.status === 'Suspected leak' && analysis.candidateNode && !customNetwork && !telemetry.hasCustomReference &&
-              [...scenarioOptions, ...blindScenarioOptions].some(([id]) => id === telemetry.source) &&
-              <a className="pg-brief-link" href={'#pipeline-gps/' + telemetry.source + '/' + telemetry.position}>Pipeline GPS ↗</a>}
             <button onClick={() => openFeature(analysis.zone ? 'location' : 'detection')}>{analysis.zone ? 'View localisation' : 'View details'}</button>
           </section>}
         <Replay feed={telemetry} channelCounts={channelCounts} stepMinutes={stepMinutes} openMonitor={() => openFeature('monitor')} />
