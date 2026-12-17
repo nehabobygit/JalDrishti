@@ -9,7 +9,7 @@ import './landing.css'
 
 const links = [
   ['home', 'Home'], ['problem', 'Problem'], ['solution', 'Solution'],
-  ['features', 'Features'], ['map-view', '3D Map'], ['field-tools', 'Pipeline GPS'], ['how-it-works', 'How it works'], ['impact', 'Impact']
+  ['features', 'Features'], ['map-view', '3D Map'], ['how-it-works', 'How it works'], ['impact', 'Impact']
 ]
 
 function Navigation() {
@@ -83,30 +83,6 @@ export default function Landing() {
         <Solution />
         <Capabilities />
         <MapPreview />
-        <section id="field-tools">
-          <div className="jd-width">
-            <div><small>FIELD OPERATIONS</small><h2>Pipeline GPS</h2>
-                <p>Which pipes share the suspected junction? Test the sensor evidence, compare survey routes and prepare a brief for the repair crew.</p>
-                <a className="jd-btn primary" href="#pipeline-gps">Open Pipeline GPS <ArrowUpRight/></a>
-              </div>
-              <div className="field-example">
-                <div><strong>Kengeri · Training case</strong><span>BLR-SW-J2</span></div>
-                <svg viewBox="0 0 460 180" role="img" aria-label="Two branches sharing a survey corridor">
-                  <defs><pattern id="field-grid" width="23" height="23" patternUnits="userSpaceOnUse"><path d="M23 0H0V23" fill="none" stroke="#25465c"/></pattern></defs>
-                  <rect width="460" height="180" fill="url(#field-grid)"/>
-                  <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M0 32H124L182 90H318" stroke="#6bb3ff" strokeWidth="6"/>
-                    <path d="M0 147H125L182 90" stroke="#81b7c8" strokeWidth="6"/>
-                    <path d="M182 90H318" stroke="#5de5ce" strokeWidth="10"/>
-                    <circle cx="318" cy="90" r="66" strokeDasharray="5 5" fill="#56e7d422" stroke="#57e2c9"/>
-                    <circle cx="318" cy="90" r="10" fill="#ff9258" stroke="white" strokeWidth="4"/>
-                  </g>
-                  <g fill="white" fontSize="13" fontWeight="600"><text x="24" y="22">BLR-P032</text><text x="24" y="168">BLR-P035</text><text x="195" y="74">Shared route</text></g>
-                </svg>
-                <div><span>Two candidate pipes</span><span>Illustrative layout</span></div>
-              </div>
-          </div>
-        </section>
         <HowItWorks />
         <Impact />
       </main>

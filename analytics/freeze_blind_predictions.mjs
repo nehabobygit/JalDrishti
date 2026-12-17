@@ -114,6 +114,8 @@ export function runFreezeCli(argv = process.argv.slice(2)) {
   let blindRel = DEFAULT_BLIND_REL
   let bundleRel = DEFAULT_BUNDLE_REL
   let outRel = DEFAULT_OUT_REL
+  let baselineMode = 'normal'
+  let detectorVersion = 'v2'
   let force = false
 
   for (let i = 0; i < argv.length; i++) {
@@ -121,7 +123,13 @@ export function runFreezeCli(argv = process.argv.slice(2)) {
     if (a === '--blind' && argv[i + 1]) blindRel = argv[++i]
     else if (a === '--bundle' && argv[i + 1]) bundleRel = argv[++i]
     else if (a === '--out' && argv[i + 1]) outRel = argv[++i]
+    else if (a === '--baseline' && argv[i + 1]) baselineMode = argv[++i]
+    else if (a === '--version' && argv[i + 1]) detectorVersion = argv[++i]
     else if (a === '--force') force = true
+  }
+
+  if (baselineMode !== 'normal' && baselineMode !== 'healthy') {
+    throw new Error(`Unsupported --baseline ${baselineMode}; expected 'normal' or 'healthy'`)
   }
 
   const outDir = path.resolve(REPO_ROOT, outRel)
@@ -133,12 +141,20 @@ export function runFreezeCli(argv = process.argv.slice(2)) {
   }
 
   const twin = loadPublicCitywideTwin(bundleRel)
+  const referenceBaseline =
+    baselineMode === 'normal' && Array.isArray(twin.normalBaseline) && twin.normalBaseline.length
+      ? twin.normalBaseline
+      : twin.healthyBaseline
+  const baselineFile =
+    baselineMode === 'normal' && Array.isArray(twin.normalBaseline) && twin.normalBaseline.length
+      ? 'normal_baseline.json'
+      : 'healthy_baseline.json'
   const blindBytes = fs.readFileSync(path.join(REPO_ROOT, blindRel))
   const rawBlindObs = JSON.parse(blindBytes.toString('utf8'))
   const dims = validateBlindObservations(rawBlindObs, Object.keys(twin.manifest.sensors))
 
   const combined = generateCausalBlindPredictions(rawBlindObs, {
-    reference: twin.healthyBaseline,
+    reference: referenceBaseline,
     network: twin.network,
     digitalTwin: twin,
     detectorConfig: DEFAULT_DETECTOR_CONFIG,
@@ -146,7 +162,7 @@ export function runFreezeCli(argv = process.argv.slice(2)) {
   })
 
   const flowOnly = generateCausalBlindPredictions(rawBlindObs, {
-    reference: twin.healthyBaseline,
+    reference: referenceBaseline,
     network: twin.network,
     digitalTwin: twin,
     detectorConfig: DEFAULT_DETECTOR_CONFIG,
@@ -180,12 +196,14 @@ export function runFreezeCli(argv = process.argv.slice(2)) {
   const blindDatasetId = path.basename(path.dirname(blindRel))
   const manifest = {
     schema_version: FREEZE_PREDICTION_SCHEMA_VERSION,
+    detector_version: detectorVersion,
     evaluation_timestamp_utc: new Date().toISOString(),
     git_commit_hash: getGitCommit(),
     bundle_id: twin.bundle,
     blind_dataset_id: blindDatasetId,
     blind_observations_path: blindRel.replaceAll('\\', '/'),
     hydraulic_bundle_path: bundleRel.replaceAll('\\', '/'),
+    baseline_reference_file: baselineFile,
     sampling_interval_seconds: twin.manifest.sample_seconds,
     terminal_step: Math.max(...twin.manifest.steps),
     completed_intervals_per_run: dims.snapshotsPerRun - 1,
@@ -194,6 +212,7 @@ export function runFreezeCli(argv = process.argv.slice(2)) {
     input_hashes: {
       blind_runs_json: sha256Buffer(blindBytes),
       healthy_baseline_json: sha256Rel(`${bundleRel}/healthy_baseline.json`),
+      normal_baseline_json: sha256Rel(`${bundleRel}/normal_baseline.json`),
       pressure_signatures_csv: sha256Rel(`${bundleRel}/pressure_signatures.csv`),
       healthy_node_heads_csv: sha256Rel(`${bundleRel}/healthy_node_heads.csv`),
       candidate_node_heads_csv: sha256Rel(`${bundleRel}/candidate_node_heads.csv`),

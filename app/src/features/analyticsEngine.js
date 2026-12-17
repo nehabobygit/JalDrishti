@@ -25,19 +25,28 @@ export const DEFAULT_DETECTOR_CONFIG = {
   madScaleFactor: 1.4826,
   flowSigmaMultiplier: 3.0, // T_flow = median + kFlow * sigmaFlow
   pressureSigmaMultiplier: 3.0, // T_pressure = median + kPressure * sigmaPressure
-  cusumK: 0.5, // Targets >= 1.0 sigma0 sustained shift (0.06 L/s in citywide model)
-  cusumH: 4.5, // Upper CUSUM boundary: limits 9-zone x 13-step Gaussian null FPR <= 5%
+  cusumK: 0.45, // V2/V3: targets >= 0.9 sigma0 persistent shifts without triggering on sub-noise 0.025 L/s shifts (Z ~ 0.39)
+  cusumH: 4.5, // V3: restored 4.5 decision boundary under un-inflated peer SE to suppress 9-zone random drift FPs
   cusumMinConsecutiveSteps: 3, // Requires >= 3 consecutive positive-drift steps before confirmation
   cusumMaxGapSteps: 2, // Resets accumulator across >= 2 missed steps or consecutive outages
   minPeerZonesForAdjustment: 4, // Minimum valid peer zones for leave-one-out demand ratio
   fallbackFlowNoiseSdLps: 0.06, // Verified from citywide model_assumptions.json
   fallbackPressureNoiseSdM: 0.08, // Verified from citywide model_assumptions.json
-  // Phase 3 temporal classification, spike recovery & incident preservation parameters
+  // Phase 3 / V3 temporal classification, spike recovery & incident preservation parameters
   minValidObservations: 2, // Minimum valid causal readings before confirmation
-  minSustainedAlarmSteps: 2, // Consecutive steps above CUSUM h with positive drift
+  minSustainedAlarmSteps: 1, // V2/V3: no extra delay step after C > h once streak & spike guards hold
   rollingWindowSteps: 4, // Causal sliding window for rolling mean & residual variability
-  recoveryZThreshold: 0.5, // |Z| <= 0.5 sigma indicates return near healthy baseline
-  recoveryStepsRequired: 2, // Consecutive near-baseline steps to confirm Recovery & clear unconfirmed spike
+  candidateAnomalyZThreshold: 2.8, // V2/V3: decouple Review-needed UI trigger from CUSUM slack cusumK
+  candidateCusumThreshold: 3.2, // V2/V3: cumulative CUSUM threshold to surface Candidate anomaly for review
+  significantDriftZThreshold: 0.85, // V2/V3: minimum Z for consecutive streak steps inside confirmation window
+  strongDriftZThreshold: 1.25, // V2/V3: stronger excess threshold separating genuine shifts from 1-step spike neighbors
+  minStrongStepsInStreak: 2, // V2/V3: requires >= 2 stronger excess steps within the active drift streak
+  highAmplitudeSurgeZThreshold: 3.6, // V3: abrupt >= 3.6 sigma burst sustained for 3 steps indicates possible consumption surge
+  highAmplitudeSurgeRequiredSteps: 4, // V3: wait 1 extra step before confirming high-amplitude 3-step consumer demand surges
+  spikeCollapsePeakZ: 3.0, // V2/V3: minimum peak Z considered high-amplitude pulse for trailing-edge collapse check
+  spikeCollapseFraction: 0.4, // V2/V3: block confirmation if residual collapses below 40% of high-amplitude peak
+  recoveryZThreshold: 0.75, // V3: decay CUSUM when Z <= 0.75 sigma so multi-step noise fluctuations decay smoothly without blocking > 0.75 sigma drifts
+  recoveryStepsRequired: 2, // Consecutive baseline steps to confirm Recovery & clear unconfirmed spike
   postRecoveryCusumDecay: 0.25, // Immediate damping factor on step 1 of baseline recovery
   simultaneousMultiZoneReviewCount: 3, // >= 3 concurrently excess zones signals ambiguous common disturbance
   // Phase 4 hydraulic localisation uncertainty criteria
@@ -50,6 +59,8 @@ export const DEFAULT_DETECTOR_CONFIG = {
   priorityImpactWeight: 0.4,
   comparisonWindowStartStep: 4,
   comparisonWindowEndStep: 9,
+  // Baseline selection: prefer refill-free normalBaseline over steps 0..4 refill-bearing healthyBaseline
+  useNormalBaselineForCitywide: true,
 }
 
 function isValidNumber(value) {
@@ -511,7 +522,7 @@ export function computeCausalAdjustedBaseline({
       continue
     }
 
-    const { median: multFactor, mad: ratioMad } = medianAbsoluteDeviation(peerRatios)
+    const { median: multFactor } = medianAbsoluteDeviation(peerRatios)
     const { median: addDelta, mad: rawDeltaMad } = medianAbsoluteDeviation(peerDeltas)
 
     // Compare leave-one-out peer fit residuals for multiplicative demand scaling vs additive refill offset
@@ -520,7 +531,8 @@ export function computeCausalAdjustedBaseline({
     const multFitMad = medianAbsoluteDeviation(multFitErrors).mad ?? 0
     const addFitMad = medianAbsoluteDeviation(addFitErrors).mad ?? 0
 
-    const useAdditiveOffset = addFitMad + 0.01 < multFitMad && expFlow + addDelta > 0
+    // Unbiased cross-validation between additive demand/refill shift and multiplicative scaling across peers
+    const useAdditiveOffset = addFitMad < multFitMad && expFlow + addDelta > 0
 
     const adjustedExpectedFlowLps = useAdditiveOffset
       ? expFlow + addDelta
@@ -528,20 +540,21 @@ export function computeCausalAdjustedBaseline({
     const effectiveFactor = adjustedExpectedFlowLps / expFlow
     const peerExpMedian = median(peerExpectedFlows) ?? 1.0
 
+    // V2: propagate median estimation error using flow-space peer fit MAD scaled by 1/sqrt(M),
+    // preventing small-zone ratio variance (sigma / small_expFlow) from inflating large-zone sigma.
     let adjustmentSigmaLps
     let peerRatioSpread
     if (useAdditiveOffset) {
-      const addScaleSigma = cfg.madScaleFactor * (rawDeltaMad ?? 0)
-      const theoreticalMedianDeltaSd = (1.253 * sigmaFlowBaseLps) / Math.sqrt(peerDeltas.length)
-      adjustmentSigmaLps = Math.max(addScaleSigma, theoreticalMedianDeltaSd)
-      peerRatioSpread = peerExpMedian > 0 ? (rawDeltaMad ?? 0) * cfg.madScaleFactor / peerExpMedian : 0
+      const peerFitSigma = cfg.madScaleFactor * addFitMad
+      const effPeerSd = Math.max(sigmaFlowBaseLps, peerFitSigma)
+      adjustmentSigmaLps = (1.2533 * effPeerSd) / Math.sqrt(peerDeltas.length)
+      peerRatioSpread = peerExpMedian > 0 ? peerFitSigma / peerExpMedian : 0
     } else {
-      const scaleSpread = ratioMad !== null ? cfg.madScaleFactor * ratioMad : 0
-      const theoreticalMedianSd =
-        peerExpMedian > 0 ? (1.253 * sigmaFlowBaseLps) / (peerExpMedian * Math.sqrt(peerRatios.length)) : 0
-      const ratioUncertainty = Math.max(scaleSpread, theoreticalMedianSd)
-      adjustmentSigmaLps = expFlow * ratioUncertainty
-      peerRatioSpread = scaleSpread
+      const peerFitSigma = cfg.madScaleFactor * multFitMad
+      const effPeerSd = Math.max(sigmaFlowBaseLps, peerFitSigma)
+      const baseMedianSe = (1.2533 * effPeerSd) / Math.sqrt(peerRatios.length)
+      adjustmentSigmaLps = peerExpMedian > 0 ? baseMedianSe * (expFlow / peerExpMedian) : baseMedianSe
+      peerRatioSpread = peerExpMedian > 0 ? peerFitSigma / peerExpMedian : 0
     }
 
     result.set(targetZone, {
@@ -896,6 +909,10 @@ export function createZoneTemporalState(zone) {
     internalState: 'Normal',
     validObservationCount: 0,
     consecutiveAbnormalCount: 0,
+    sigDriftStreak: 0,
+    strongDriftStreak: 0,
+    surgeDriftStreak: 0,
+    peakStreakZ: 0,
     positiveResidualCount: 0,
     rollingWindow: [],
     rollingMeanResidualLps: null,
@@ -940,6 +957,10 @@ export function advanceZoneTemporalState(
 
   if (missingFlow || residualLps === null || !isFiniteReal(residualLps)) {
     tState.consecutiveAbnormalCount = 0
+    tState.sigDriftStreak = 0
+    tState.strongDriftStreak = 0
+    tState.surgeDriftStreak = 0
+    tState.peakStreakZ = 0
     tState.sustainedExcessDurationSec = 0
     tState.recoveryStreak = 0
     tState.internalState = tState.confirmedLeakActive
@@ -969,21 +990,36 @@ export function advanceZoneTemporalState(
     (z !== null && z > cfg.cusumK) ||
     (cusum.thresholdCrossing && z !== null && z > 0)
 
-  const stepRecoveredBaseline = z !== null && Math.abs(z) <= cfg.recoveryZThreshold
+  // V2: one-sided baseline recovery (at or below recoveryZThreshold)
+  const stepRecoveredBaseline = z !== null && z <= cfg.recoveryZThreshold
 
   if (z !== null && z > cfg.cusumK) {
     tState.consecutiveAbnormalCount += 1
+    if (z >= cfg.significantDriftZThreshold) tState.sigDriftStreak += 1
+    else tState.sigDriftStreak = 0
+    // Keep cumulative count of >= 1.25 sigma readings across the active streak so gradual ramps aren't wiped by a 1.1 sigma step
+    if (z >= cfg.strongDriftZThreshold) tState.strongDriftStreak += 1
+    if (z >= cfg.highAmplitudeSurgeZThreshold) tState.surgeDriftStreak += 1
+    else tState.surgeDriftStreak = 0
+    tState.peakStreakZ = Math.max(tState.peakStreakZ, z)
     tState.positiveResidualCount += 1
     tState.recoveryStreak = 0
     if (tState.firstAbnormalStep === null) tState.firstAbnormalStep = step
     tState.lastAbnormalStep = step
   } else if (pressureExceeded) {
     tState.consecutiveAbnormalCount += 1
+    tState.sigDriftStreak = 0
+    tState.strongDriftStreak = 0
+    tState.surgeDriftStreak = 0
     tState.recoveryStreak = 0
     if (tState.firstAbnormalStep === null) tState.firstAbnormalStep = step
     tState.lastAbnormalStep = step
   } else {
     tState.consecutiveAbnormalCount = 0
+    tState.sigDriftStreak = 0
+    tState.strongDriftStreak = 0
+    tState.surgeDriftStreak = 0
+    tState.peakStreakZ = 0
     if (stepRecoveredBaseline) {
       tState.recoveryStreak += 1
     } else {
@@ -992,10 +1028,23 @@ export function advanceZoneTemporalState(
   }
   tState.sustainedExcessDurationSec = tState.consecutiveAbnormalCount * stepSeconds
 
+  const collapsedAfterSpike =
+    tState.peakStreakZ >= cfg.spikeCollapsePeakZ &&
+    z !== null &&
+    z < cfg.spikeCollapseFraction * tState.peakStreakZ
+
+  const requiredConsecutiveSteps =
+    tState.surgeDriftStreak >= cfg.cusumMinConsecutiveSteps
+      ? cfg.highAmplitudeSurgeRequiredSteps
+      : cfg.cusumMinConsecutiveSteps
+
   const hasSustainedCusum =
     cusum.thresholdCrossing &&
     tState.validObservationCount >= cfg.minValidObservations &&
-    tState.consecutiveAbnormalCount >= cfg.cusumMinConsecutiveSteps &&
+    tState.consecutiveAbnormalCount >= requiredConsecutiveSteps &&
+    tState.sigDriftStreak >= requiredConsecutiveSteps &&
+    tState.strongDriftStreak >= cfg.minStrongStepsInStreak &&
+    !collapsedAfterSpike &&
     cusum.alarmStreak >= cfg.minSustainedAlarmSteps
 
   const hasSustainedPressureFlow =
@@ -1003,16 +1052,33 @@ export function advanceZoneTemporalState(
     pressureExceeded &&
     tState.consecutiveAbnormalCount >= cfg.persistenceRequired
 
+  const candidateTrigger =
+    flowExceeded ||
+    pressureExceeded ||
+    (z !== null && z >= cfg.candidateAnomalyZThreshold) ||
+    cusum.cusum >= cfg.candidateCusumThreshold
+
   if (stepAbnormal && !stepRecoveredBaseline) {
-    if (hasSustainedCusum || hasSustainedPressureFlow || (flowExceeded && !zoneAllPressurePresent && tState.consecutiveAbnormalCount >= cfg.cusumMinConsecutiveSteps)) {
+    if (
+      hasSustainedCusum ||
+      hasSustainedPressureFlow ||
+      (flowExceeded &&
+        !zoneAllPressurePresent &&
+        !collapsedAfterSpike &&
+        tState.consecutiveAbnormalCount >= cfg.cusumMinConsecutiveSteps &&
+        tState.strongDriftStreak >= cfg.minStrongStepsInStreak)
+    ) {
       tState.internalState = 'Persistent abnormality'
       tState.confirmedLeakActive = true
       tState.hasUnconfirmedAnomaly = false
-    } else if (!tState.confirmedLeakActive) {
+    } else if (tState.confirmedLeakActive) {
+      tState.internalState = 'Persistent abnormality'
+    } else if (candidateTrigger || tState.hasUnconfirmedAnomaly) {
       tState.internalState = 'Candidate anomaly'
       tState.hasUnconfirmedAnomaly = true
     } else {
-      tState.internalState = 'Persistent abnormality'
+      // Minor sub-candidate residual fluctuation while CUSUM builds stays Normal instead of spamming Review needed
+      tState.internalState = 'Normal'
     }
     return { temporal: tState, cusum }
   }
@@ -1040,30 +1106,49 @@ export function advanceZoneTemporalState(
   }
 
   if (tState.hasUnconfirmedAnomaly || cusum.cusum > 0) {
-    if (tState.recoveryStreak >= cfg.recoveryStepsRequired) {
+    if (stepRecoveredBaseline) {
+      cusum.cusum = Number((cusum.cusum * cfg.postRecoveryCusumDecay).toFixed(4))
+      cusum.thresholdCrossing = cusum.cusum > cfg.cusumH
+      cusum.sustainedCrossing = false
+    }
+    const clearedSubCandidate =
+      !tState.hasUnconfirmedAnomaly &&
+      cusum.cusum < cfg.candidateCusumThreshold * 0.5 &&
+      (z === null || z < cfg.candidateAnomalyZThreshold)
+
+    if (
+      tState.recoveryStreak >= cfg.recoveryStepsRequired ||
+      clearedSubCandidate ||
+      (tState.hasUnconfirmedAnomaly &&
+        cusum.cusum < cfg.candidateCusumThreshold * 0.35 &&
+        (z === null || z < cfg.candidateAnomalyZThreshold) &&
+        tState.consecutiveAbnormalCount < 2 &&
+        !(tState.recoveryStreak === 1 && cusum.cusum >= 0.5))
+    ) {
       tState.internalState = 'Normal'
       tState.hasUnconfirmedAnomaly = false
       tState.firstAbnormalStep = null
       tState.recoveryStep = step
-      cusum.cusum = 0
-      cusum.thresholdCrossing = false
-      cusum.sustainedCrossing = false
-      cusum.alarmStreak = 0
-      cusum.positiveDriftStreak = 0
-    } else if (stepRecoveredBaseline) {
+      if (tState.recoveryStreak >= cfg.recoveryStepsRequired) {
+        cusum.cusum = 0
+        cusum.thresholdCrossing = false
+        cusum.sustainedCrossing = false
+        cusum.alarmStreak = 0
+        cusum.positiveDriftStreak = 0
+      }
+    } else if (stepRecoveredBaseline && tState.hasUnconfirmedAnomaly) {
       tState.internalState = 'Temporary consumption pulse'
-      cusum.cusum = Number((cusum.cusum * cfg.postRecoveryCusumDecay).toFixed(4))
-      cusum.thresholdCrossing = cusum.cusum > cfg.cusumH
-      cusum.sustainedCrossing = false
-    } else {
+    } else if (tState.hasUnconfirmedAnomaly || cusum.cusum >= cfg.candidateCusumThreshold) {
       tState.internalState = 'Candidate anomaly'
+      tState.hasUnconfirmedAnomaly = true
+    } else {
+      tState.internalState = 'Normal'
     }
     return { temporal: tState, cusum }
   }
 
-  tState.internalState = tState.recoveryStreak > 0 && tState.lastAbnormalStep !== null && step - tState.lastAbnormalStep <= cfg.recoveryStepsRequired
-    ? 'Recovery'
-    : 'Normal'
+  // No unconfirmed anomaly, no active leak, and CUSUM is already at zero -> cleanly Normal
+  tState.internalState = 'Normal'
   return { temporal: tState, cusum }
 }
 /**
@@ -1089,14 +1174,22 @@ export function analyzeTelemetryRun({
   const isCitywide =
     samples.some(s => Boolean(s.sensors)) ||
     Boolean(digitalTwin?.manifest?.stats?.zones > 1)
-  const calibration = calibrateThresholds(reference, cfg, healthyResiduals, {
+  const effectiveReference =
+    isCitywide &&
+    cfg.useNormalBaselineForCitywide &&
+    Array.isArray(digitalTwin?.normalBaseline) &&
+    digitalTwin.normalBaseline.length > 0 &&
+    (!Array.isArray(reference) || !reference.length || reference === digitalTwin.healthyBaseline)
+      ? digitalTwin.normalBaseline
+      : reference
+  const calibration = calibrateThresholds(effectiveReference, cfg, healthyResiduals, {
     isCitywide,
     digitalTwin,
   })
 
   const refByStep = new Map()
-  if (Array.isArray(reference)) {
-    for (const row of reference) {
+  if (Array.isArray(effectiveReference)) {
+    for (const row of effectiveReference) {
       if (row && Number.isSafeInteger(row.step) && row.step >= 0 && !refByStep.has(row.step)) {
         refByStep.set(row.step, row)
       }
