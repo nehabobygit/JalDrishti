@@ -1,13 +1,16 @@
 # JalDrishti | Intelligent Water Leak Detection and Network Monitoring
 
-**Bernoulli’s Crew** · Code4Climate · Problem Statement **03** · Water Security & Conservation
+**Team-9: Bernoulli’s Crew** · Code4Climate · Problem Statement **03** · Water Security & Conservation
+
+## Project overview and description
+
+JalDrishti is a browser-based prototype for monitoring a simulated water distribution network across nine Bengaluru zones. It helps operators decide which zones to inspect first.
 
 A sudden rise in water use could mean a leak or a tank filling up. JalDrishti checks how long the change lasts, identifies a likely inspection zone and estimates how much water may be lost.
 
 **[Open JalDrishti on Vercel](https://jaldrishti-gray.vercel.app)**
 
-<!-- Replace the line below with ![JalDrishti dashboard](docs/images/dashboard.png) -->
-> **Dashboard preview** — Add the final dashboard screenshot here.
+<!-- Dashboard preview ![JalDrishti dashboard](docs/images/dashboard.png) -->
 
 <details>
 <summary><strong>Problem Statement 03 · Read the full challenge</strong></summary>
@@ -20,63 +23,76 @@ Develop an intelligent solution that detects anomalous flow, pressure, or acoust
 
 </details>
 
-## Try the dashboard
+## Key functionalities
 
-Select **North / Yelahanka → Sudden Leakage**, press **Play** and advance to **40 min**. Open **Sensor Trends** for North, then **Leak Detection → Localisation → Service Impact → Inspection Queue**. Compare the alert with a **Consumption Spike** in the same zone.
-
-| Scenario | What to watch |
+| Feature | What the operator can do |
 |---|---|
-| Normal supply / tank refill | Expected use and scheduled extra demand |
-| Consumption spike | A short rise that returns towards normal |
-| Sudden / gradual leak | An abrupt jump or a slow increase in unexplained flow |
-| Pressure sensor outage | A missing reading and its effect on available evidence |
+| Network monitoring | View nine zones on a map and inspect flow and pressure trends. |
+| Scenario replay | Compare normal supply, tank refills, demand spikes, leaks and sensor outages. |
+| Leak detection | Check whether unexpected flow persists across multiple readings. |
+| Leak localisation | Review likely inspection areas using the available sensor evidence. |
+| Repair prioritisation | Compare estimated water loss, indicative cost and service impact. |
+| Incident history | Track inspection status across sessions when the optional backend is enabled. |
 
-![Representative Bengaluru network showing a suspected leak in North / Yelahanka](docs/images/network-map.webp)
+## Project workflow
 
-*The nine-zone map shows simulated links. Actual underground routes have not been verified.*
+1. **Prepare the Bengaluru data.** Clean published BWSSB statistics in `analytics/preprocessing.py`. Use consumption and supply figures as background for the model. Published non-revenue water figures include several types of loss, so they cannot identify individual leaks.
+2. **Simulate the network.** Model reservoirs, junctions and pipes with WNTR and EPANET. Generate scenarios with known demand changes, leak events and sensor outages.
+3. **Load the readings.** The dashboard replays five-minute samples from `example_runs.json`. A separate Velxio simulation demonstrates how ESP32 readings can reach the browser through MQTT over WebSockets.
+4. **Calculate unexpected flow.** In `app/src/features/analyticsEngine.js`, subtract adjusted expected demand from observed inflow. Scale the difference using an estimate of normal variability.
+5. **Check for persistence.** Accumulate deviations over time and check whether flow recovers. A short spike that subsides provides weaker evidence of leakage than a sustained excess.
+6. **Rank possible locations.** Compare the available readings with simulated hydraulic signatures. Use the closest matches to narrow the inspection area when sensor coverage is incomplete.
+7. **Estimate consequences.** Accumulate excess volume over valid intervals and count low-pressure junctions. Combine loss and service impact to rank the inspection queue.
+8. **Review and record incidents.** Inspect the evidence behind each candidate and update its status. The optional SQLite backend saves this history.
+9. **Evaluate offline.** Freeze predictions before comparing them with simulated event labels. Report missed leaks, false alarms and runs without a decision separately.
 
-## How it works
+### Architecture and team contributions
 
-![JalDrishti architecture showing both input paths, browser analytics, optional storage and offline evaluation](docs/images/architecture.png)
+<!-- ![JalDrishti architecture showing both input paths, browser analytics, optional storage and offline evaluation](docs/images/architecture.png) -->
 
-1. **Digital twin · Neha** — Python, WNTR and EPANET simulate 9 reservoirs, 45 demand junctions and 65 pipes. The dashboard replays `example_runs.json` with 9 flow meters and 27 pressure sensors sampled every five minutes.
-2. **IoT and dashboard · Freida** — A separate four-channel ESP32 simulation in Velxio sends readings over MQTT. React receives them through WebSockets. Vite builds the app, with Google Maps and a local MapLibre fallback.
-3. **Analytics · Anshika** — JavaScript compares readings with expected demand, checks for persistent excess flow and ranks possible locations using hydraulic signatures. Operators see estimated loss and inspection priority.
-4. **Optional local storage** — Node.js and Express expose seven REST endpoints. SQLite stores readings, incidents and repair status, so an operator can reopen an incident after a refresh.
+1. **Digital twin · Neha** - Python, WNTR and EPANET simulate 9 reservoirs, 45 demand junctions and 65 pipes. The dashboard replays `example_runs.json` with 9 flow meters and 27 pressure sensors sampled every five minutes.
+2. **IoT and dashboard · Freida** - A separate four-channel ESP32 simulation in Velxio sends readings over MQTT. React receives them through WebSockets. Vite builds the app, with Google Maps and a local MapLibre fallback.
+3. **Analytics · Anshika** - JavaScript compares readings with expected demand, checks for persistent excess flow and ranks possible locations using hydraulic signatures. Operators see estimated loss and inspection priority.
+4. **Optional local storage** - Node.js and Express expose seven REST endpoints. SQLite stores readings, incidents and repair status, so an operator can reopen an incident after a refresh.
 
-<details>
-<summary><strong>Velxio ESP32 circuit and data flow</strong></summary>
+<!-- Velxio diagrams
+![ESP32 signal path](docs/images/velxio.png)
+![Circuit](docs/images/velxio-circuit.png)
+-->
 
-![Velxio four-channel signal path through ESP32, MQTT or serial, and validation](docs/images/velxio.png)
-
-*Signal path only. The circuit screenshot goes below.*
-<!-- ![Velxio ESP32 circuit](docs/images/velxio-circuit.png) -->
-
-</details>
-
-## What triggers an alert?
+### Detection and prioritisation calculations
 
 - **Residual** = observed flow − adjusted expected flow. A positive value means more water entered the zone than expected.
 - **MAD** (median absolute deviation) helps estimate normal variability. **Z-score** = residual ÷ estimated standard deviation.
 - **CUSUM** accumulates repeated deviations. The basic rule is `C = max(0, previous C + Z − k)`, where `k` allows for normal variation. Persistence and recovery checks help distinguish leaks from brief spikes.
-- **Estimated loss** = sum of positive flow residuals × seconds per valid interval. At the historical ₹28/kL reference, 176.4 L corresponds to **₹4.94** in indicative cost.
+- **Estimated loss** = sum of positive flow residuals × seconds per valid interval. For example, a constant excess of 0.588 L/s over one five-minute interval gives 0.588 × 300 = 176.4 L. At the historical ₹28/kL reference, 176.4 L corresponds to **₹4.94** in indicative cost.
 - **Inspection score** = `100 × (0.6 × normalized loss + 0.4 × normalized impact)`. Impact considers junctions below 12 m of pressure head. This score ranks inspections.
 
-## Run locally
+## Setup and installation instructions
+
+### 1. Install prerequisites
+
+Install Git and open PowerShell.
 
 Use **Node.js 24** and npm. The bundled replay works without Python, a device or the backend.
+
+### 2. Clone the repository and install frontend dependencies
 
 ```powershell
 git clone https://github.com/nehabobygit/JalDrishti.git
 cd JalDrishti/app
 npm ci
+```
+
+### 3. Start the dashboard
+
+```powershell
 npm run dev
 ```
 
-Open the local URL printed by Vite.
+Open the local URL printed by Vite. Confirm that the dashboard loads and you can select a zone. Keep this terminal running.
 
-<details>
-<summary><strong>Enable SQLite incident history · optional</strong></summary>
+### 4. Enable SQLite incident history (optional)
 
 In a second PowerShell terminal, from the repository root, run
 
@@ -95,7 +111,29 @@ npm run dev
 
 Open **Inspection Queue → Incident History**. Change an incident to **Under Inspection** and refresh to verify persistence. See [backend setup](backend/README.md).
 
-</details>
+## Usage instructions
+
+Open the [hosted dashboard](https://jaldrishti-gray.vercel.app) or your local Vite URL. Use the bundled replay for this walkthrough.
+
+1. Select **North / Yelahanka** and choose **Sudden Leakage**.
+2. Press **Play** and advance to **40 min** of simulated time.
+3. Open **Sensor Trends** for North. Compare the flow change with the pressure readings over the same intervals.
+4. In **Leak Detection**, check whether the excess flow persists. Open **Localisation** to see which area the system suggests inspecting.
+5. In **Service Impact**, check how many junctions fall below the pressure threshold. Review the estimated loss and priority in **Inspection Queue**.
+6. Switch to **Consumption Spike** and repeat the replay for the same zone and duration. Compare how quickly flow returns to the expected range and whether the alert changes.
+
+### Other scenarios to explore
+
+| Scenario | What to watch |
+|---|---|
+| Normal supply / tank refill | Expected use and scheduled extra demand |
+| Consumption spike | A short rise that returns towards normal |
+| Sudden / gradual leak | An abrupt jump or a slow increase in unexplained flow |
+| Pressure sensor outage | A missing reading and its effect on available evidence |
+
+<!-- ![Representative Bengaluru network showing a suspected leak in North / Yelahanka](docs/images/network-map.webp) -->
+
+*The nine-zone map shows simulated links. Actual underground routes have not been verified.*
 
 ## Evidence and limitations
 
