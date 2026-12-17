@@ -173,3 +173,55 @@ test('GPS separates missing readings from stable findings and caps projected sav
   assert.match(html,/Sensor sensitivity/)
   assert.match(html,/Download inspection record/)
 })
+
+test('ESP32 pin display distinguishes zero, unavailable and maximum readings', async () => {
+  const {default:Knobs}=await load('features/monitor/KnobReadings.jsx')
+  const {espReference}=await load('features/monitor/esp32Demo.js')
+  const render=sample=>renderToStaticMarkup(React.createElement(Knobs,{
+    live:true,sample,reference:espReference,colors:['red','blue','green','purple']
+  }))
+  const row=decodeLive('{"run":"board","step":95,"flow_lps":10,"head_m":[0,null,40]}')
+  const html=render(row)
+  assert.match(html,/10.00 L\/s.*GPIO 34.*50%/)
+  assert.match(html,/0.00 m.*GPIO 35.*0%/)
+  assert.match(html,/Offline.*GPIO 32/)
+  assert.match(html,/40.00 m.*GPIO 33.*100%/)
+  assert.match(html,/Ref 30.00 m/)
+  assert.doesNotMatch(render(null),/NaN|0.00 m|Offline<\/b>/)
+  assert.equal(decodeLive(JSON.stringify({...row,head_m:[0,1,40.01]})),null)
+  assert.equal(decodeLive(JSON.stringify({...row,flow_lps:-1})),null)
+})
+
+test('test pipe responds to each live channel and stops on zero or lost flow',async()=>{
+  const {default:Pipeline}=await load('features/monitor/Pipeline.jsx')
+  const render=(flow,heads=[30,30,30],analysis=null)=>renderToStaticMarkup(React.createElement(Pipeline,{
+    feed:{live:true,sample:flow===undefined?null:decodeLive(JSON.stringify({run:'test',step:1,flow_lps:flow,head_m:heads}))},analysis
+  }))
+  assert.match(render(10),/animation-duration:0.8s/)
+  assert.match(render(20),/animation-duration:0.4s/)
+  assert.doesNotMatch(render(0),/jd-current/)
+  assert.doesNotMatch(render(undefined),/jd-current/)
+  assert.match(render(10,[0,1.25,40]),/pressure heads 0.00 m, 1.25 m, 40.00 m/)
+  assert.match(render(15,[29,20,28],{status:'Suspected leak',zone:'B'}),/Suspected leak.*B/)
+})
+
+test('Classic advances continuously with live Q0 and stops on zero or signal loss', async () => {
+  const { inletMotion } = await load('map/espNetwork.js')
+  const move = inletMotion()
+  const sample = (step, flow_lps, head_m = [30,30,30]) =>
+    decodeLive(JSON.stringify({run:'board', step, flow_lps, head_m}))?.flow_lps
+  const start = move(0, sample(0,5))
+  const slow = move(.2, sample(1,5))
+  const fast = move(.4, sample(2,20))
+  const pressure = move(.6, sample(3,20,[10,25,20]))
+  assert.equal(start.length,12)
+  for (const i of [0,4,8]) {
+    const delta = (a,b) => Math.hypot(a[i][0]-b[i][0],a[i][1]-b[i][1])
+    assert.ok(delta(start,slow)>0)
+    assert.ok(Math.abs(delta(slow,fast)/delta(start,slow)-4)<1e-7)
+    assert.ok(Math.abs(delta(fast,pressure)/delta(slow,fast)-1)<1e-7)
+  }
+  assert.deepEqual(move(.8,sample(4,0)),[])
+  assert.deepEqual(move(1,undefined),[])
+  assert.equal(move(1.2,sample(5,10)).length,12)
+})
