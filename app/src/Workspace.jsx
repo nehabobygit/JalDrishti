@@ -4,7 +4,7 @@ import Pipeline from './features/monitor/Pipeline'
 import NetworkMap from './map/Map'
 import { espTiming } from './features/monitor/esp32Demo'
 import { useTelemetry } from './features/monitor/useTelemetry'
-import { countActiveChannels, isCitywideSample, sampleReadingsMap, scenarioOptions, blindScenarioOptions } from './features/monitor/telemetry'
+import { countActiveChannels, isCitywideSample, sampleReadingsMap, scenarioOptions, SCENARIO_DISPLAY_NAMES } from './features/monitor/telemetry'
 import { normalizeAnalysis } from './features/analysis'
 import { analyzeTelemetryRun, computeIncidentPriorityQueue } from './features/analyticsEngine'
 import { digitalTwin, digitalTwinLoadError } from './features/digitalTwinBundle'
@@ -205,20 +205,14 @@ export default function Workspace({ featureId }) {
     if (digitalTwinLoadError && !telemetry.live) {
       return `Digital Twin unavailable: ${digitalTwinLoadError}`
     }
-    if (active.id === 'network') {
-      return digitalTwin ? `Digital Twin bundle ${digitalTwin.bundle} · Representative Bengaluru network` : null
-    }
-    if (active.id === 'monitor') return null
-    if (active.id === 'evaluation') {
-      return 'Blind-run evaluation · Import independent truth.csv / predictions to calculate metrics'
-    }
+    if (active.id === 'network' || active.id === 'monitor') return null
     if (telemetry.source === 'espDemo') return 'ESP32 demo · Local replay · A, B and C correspond to P1, P2 and P3'
     if (telemetry.source === 'custom') return 'Imported sensor log · Local replay'
     if (telemetry.live && telemetry.sample) return 'Live ESP32 · Simulated readings'
     if (telemetry.live && !telemetry.sample) {
-      return 'Waiting for simulated ESP32 telemetry · Switch to Digital Twin replay to inspect runs'
+      return 'Waiting for simulated ESP32 telemetry · Switch to Citywide or Zone replay to inspect runs'
     }
-    return `WNTR citywide twin (${digitalTwin?.bundle ?? 'unavailable'}) + BWSSB reference · Bengaluru modelled 9-zone study`
+    return null
   })()
 
   const zoneTitle = analysis?.zone
@@ -302,24 +296,83 @@ export default function Workspace({ featureId }) {
 
 function Replay({ feed, channelCounts, stepMinutes, openMonitor }) {
   const { live, source, choose, status, sample, position, end, seek, playing, play, speed, setSpeed } = feed
+
+  const zoneOrder = digitalTwin?.network?.zones?.length
+    ? digitalTwin.network.zones.map(z => (typeof z === 'string' ? z : z.id))
+    : ['CTR', 'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+
+  const groupedByZone = useMemo(() => {
+    const groups = new Map()
+    for (const [id] of scenarioOptions) {
+      const meta = digitalTwin?.scenarioMeta?.get(id)
+      const zKey = meta?.targetZone || 'citywide'
+      const scenKey = meta?.scenario || id
+      const scenLabel = SCENARIO_DISPLAY_NAMES[scenKey] || String(scenKey).replaceAll('_', ' ')
+      if (!groups.has(zKey)) groups.set(zKey, [])
+      groups.get(zKey).push({ id, scenKey, label: scenLabel })
+    }
+    return groups
+  }, [])
+
+  const activeMode = (() => {
+    if (source === 'live' || source === 'espDemo' || source === 'custom') return source
+    const metaZone = digitalTwin?.scenarioMeta?.get(source)?.targetZone
+    if (metaZone) return metaZone
+    if (groupedByZone.has('citywide')) return 'citywide'
+    return 'unavailable'
+  })()
+
+  const activeZoneScenarios = groupedByZone.get(activeMode) ?? []
+  const currentScenKey =
+    activeZoneScenarios.find(s => s.id === source)?.scenKey || activeZoneScenarios[0]?.scenKey || ''
+
+  function handleZoneChange(nextZone) {
+    if (nextZone === 'live' || nextZone === 'espDemo' || nextZone === 'custom') {
+      choose(nextZone)
+      return
+    }
+    const candidates = groupedByZone.get(nextZone) ?? []
+    if (!candidates.length) return
+    const match = candidates.find(c => c.scenKey === currentScenKey) || candidates[0]
+    choose(match.id)
+  }
+
   return (
     <section className={'replay float' + (live ? ' is-live' : '')} aria-label="Sensor source and playback">
       {live ? <Radio/> : <Database/>}
-      <select aria-label="Sensor source" value={source} onChange={e => choose(e.target.value)}>
-        <option value="live">Live ESP32 (simulated)</option>
-          <option value="espDemo">ESP32 demo · Normal to leak (local)</option>
-        {scenarioOptions.length > 0 && (
-          <optgroup label={`Digital Twin · Example runs (${scenarioOptions.length})`}>
-            {scenarioOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      <select aria-label="Zone or telemetry mode" value={activeMode} onChange={e => handleZoneChange(e.target.value)}>
+        <optgroup label="ESP32 telemetry">
+          <option value="live">ESP32 · Live (MQTT)</option>
+          <option value="espDemo">ESP32 · Local demo</option>
+        </optgroup>
+        {groupedByZone.has('citywide') && (
+          <optgroup label="Citywide Digital Twin">
+            <option value="citywide">Citywide (All 9 zones)</option>
           </optgroup>
         )}
-        {blindScenarioOptions.length > 0 && (
-          <optgroup label={`Digital Twin · Blind runs (${blindScenarioOptions.length})`}>
-            {blindScenarioOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </optgroup>
-        )}
+        <optgroup label="Modelled Bengaluru zones">
+          {zoneOrder.filter(z => groupedByZone.has(z)).map(z => (
+            <option key={z} value={z}>
+              {z}{digitalTwin?.zones?.[z]?.name ? ` · ${digitalTwin.zones[z].name}` : ''}
+            </option>
+          ))}
+        </optgroup>
         {!scenarioOptions.length && <option value="unavailable">Digital Twin unavailable</option>}
-        {feed.hasImport && <option value="custom">Imported log</option>}
+        {feed.hasImport && <option value="custom">Imported CSV / serial log</option>}
+      </select>
+      <select
+        aria-label="Scenario"
+        value={activeZoneScenarios.length ? source : activeMode}
+        disabled={activeMode === 'live' || activeMode === 'espDemo' || activeMode === 'custom' || !activeZoneScenarios.length}
+        onChange={e => choose(e.target.value)}
+      >
+        {activeZoneScenarios.length ? (
+          activeZoneScenarios.map(opt => <option key={opt.id} value={opt.id}>{opt.label}</option>)
+        ) : (
+          <option value={activeMode}>
+            {activeMode === 'live' ? 'Live stream' : activeMode === 'espDemo' ? 'Normal to leak' : activeMode === 'custom' ? 'Imported log' : 'Unavailable'}
+          </option>
+        )}
       </select>
       {live ? <>
         <strong className={sample ? 'receiving' : 'waiting'}>{status}</strong>

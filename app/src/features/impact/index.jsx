@@ -11,74 +11,60 @@ export default function Feature({ analysis, ...props }) {
   const intervals = analysis?.validFlowIntervals || analysis?.persistence?.suspectedIntervalCount || 0
   const missingIntervals = (analysis?.missingFlowIntervals ?? 0) + (analysis?.missingIntervalCount ?? 0)
   const stepSec = analysis?.stepSeconds ?? 300
+  const thresholdM = analysis?.serviceThresholdM ?? 12
 
   const affectedDisplay = (() => {
     if (analysis?.impactRange && analysis.impactRange.minAffectedNodes != null) {
       const r = analysis.impactRange
+      if (r.minAffectedNodes === 0 && r.maxAffectedNodes === 0) {
+        return `No junctions below ${thresholdM} m threshold`
+      }
       const rangeText =
         r.minAffectedNodes === r.maxAffectedNodes
-          ? `${r.minAffectedNodes} below ${analysis.serviceThresholdM} m`
-          : `${r.minAffectedNodes}–${r.maxAffectedNodes} below ${analysis.serviceThresholdM} m`
-      return `${rangeText} (uncertain range across ${r.candidatesEvaluated.length} candidates)`
+          ? `${r.minAffectedNodes} below ${thresholdM} m`
+          : `${r.minAffectedNodes}–${r.maxAffectedNodes} below ${thresholdM} m`
+      return `${rangeText} (across ${r.candidatesEvaluated.length} candidates)`
     }
     if (analysis?.affectedNodes == null) {
-      return analysis?.impactStatus === 'unknown_unavailable'
-        ? analysis?.impactSource === 'unavailable_incomplete_node_heads'
-          ? 'Unknown (incomplete candidate node heads)'
-          : 'Unavailable'
+      return analysis?.impactSource === 'unavailable_incomplete_node_heads'
+        ? 'Unavailable (incomplete node heads)'
         : 'Unavailable'
+    }
+    if (analysis.affectedNodes === 0) {
+      return `No junctions below ${thresholdM} m threshold`
     }
     if (analysis.impactSource === 'wntr_node_heads') {
       const ids = analysis.affectedNodeIds?.length ? ` (${analysis.affectedNodeIds.join(', ')})` : ''
-      const gapNote = analysis.pressureGapSteps?.length ? ` · ${analysis.pressureGapSteps.length} pressure gap(s)` : ''
-      return `${analysis.affectedNodes} below ${analysis.serviceThresholdM} m${ids}${gapNote}`
+      return `${analysis.affectedNodes} below ${thresholdM} m${ids}`
     }
     return `${analysis.affectedNodes} (Zone ${analysis.zone} nodes)`
   })()
 
-  const headSummary = (() => {
-    if (analysis?.maxPressureDeficitM == null && analysis?.minCandidateHeadM == null) {
-      return 'Unavailable'
-    }
-    const minStr = analysis.minCandidateHeadM != null ? `min ${analysis.minCandidateHeadM.toFixed(2)} m` : ''
-    const defStr = analysis.maxPressureDeficitM != null ? `max deficit ${analysis.maxPressureDeficitM.toFixed(3)} m` : ''
-    return [minStr, defStr].filter(Boolean).join(' · ')
-  })()
+  const lossSummary = analysis?.lossLitres != null
+    ? `${analysis.lossLitres} L`
+    : '0 L (no suspected leak)'
 
-  const lossSummary =
-    analysis?.lossLitres != null
-      ? `${analysis.lossLitres} L (${intervals} interval${intervals === 1 ? '' : 's'} × ${stepSec} s${
-          analysis.dataCoveragePct != null ? `, ${analysis.dataCoveragePct}% cov` : ''
-        })`
-      : '0 L (no suspected leak)'
+  const minHeadDisplay = analysis?.minCandidateHeadM != null
+    ? `${analysis.minCandidateHeadM.toFixed(2)} m`
+    : 'Unavailable'
 
   const liveModel = analysis
     ? {
         description:
           analysis.lossLitres != null
-            ? analysis.impactExplanation ||
-              `Estimated unexplained feeder water loss across ${intervals} valid interval(s) (${stepSec} s/step).`
+            ? 'Estimated unexplained water volume and downstream pressure impact for the active suspected leak.'
             : 'No suspected leak water loss accumulated for the active run.',
         rows: [
           ['Estimated unexplained loss', lossSummary],
           [
-            'Indicative cost equiv.',
+            'Indicative financial cost',
             analysis.financialImpactInr != null
               ? `₹${analysis.financialImpactInr.toFixed(2)} INR`
               : 'Unavailable',
           ],
-          ['Reference tariff', bwssb.avgCostPerKlInr != null ? `${bwssb.avgCostPerKlInr} INR/kL (BWSSB avg)` : 'Unavailable'],
           ['Affected junctions', affectedDisplay],
-          ['Service threshold', `${analysis.serviceThresholdM ?? 12} m (${analysis.impactAvailable ? (analysis.pressureCoveragePct != null ? `${analysis.pressureCoveragePct}% head cov` : 'Active') : 'Unknown / unavailable'})`],
-          ['Min head / max deficit', headSummary],
-          ['Missing intervals', `${missingIntervals}${analysis.flowGapSteps?.length ? ` (steps ${analysis.flowGapSteps.join(', ')})` : ''}`],
-          ['Impact availability', analysis.impactStatus?.replaceAll('_', ' ') ?? 'unavailable'],
-          [
-            'City-wide BWSSB NRW',
-            bwssb.nrwPct != null
-              ? `${bwssb.nrwPct.toFixed(2)}% (${bwssb.totalWaterReceiptsMl?.toLocaleString()} ML)`
-              : 'Unavailable',
-          ],
+          ['Minimum pressure head', minHeadDisplay],
+          ['Service pressure threshold', `${thresholdM} m`],
         ],
         actions: [],
       }
@@ -88,17 +74,28 @@ export default function Feature({ analysis, ...props }) {
         actions: [],
       }
 
+  const nrwDetail = bwssb.nrwPct != null && bwssb.unaccountedGapMl != null
+    ? `${bwssb.nrwPct.toFixed(2)}% NRW (${bwssb.unaccountedGapMl.toLocaleString()} ML unaccounted of ${bwssb.totalWaterReceiptsMl?.toLocaleString() ?? '—'} ML total receipts)`
+    : 'Unavailable'
+
   return (
     <>
       <Panel {...props} id="impact" model={liveModel} />
-      <p style={{ marginTop: 8 }}>
-        {analysis?.financialLabel
-          ? `${analysis.financialLabel} (${bwssb.avgCostPerKlInr ?? '—'} INR/kL; indicative estimate only, not guaranteed billing savings).`
-          : 'Indicative financial estimate based on historical BWSSB average water cost (not actual marginal pumping cost or guaranteed revenue savings).'}
-        {' '}
-        {analysis?.lossEstimatorNote ? `${analysis.lossEstimatorNote} ` : ''}
-        {bwssb.nrwDisclaimer}
-      </p>
+      {analysis && (
+        <details>
+          <summary>Technical details &amp; historical context</summary>
+          <div className="row"><span>Integration intervals</span><strong>{intervals} × {stepSec} s ({analysis.dataCoveragePct != null ? `${analysis.dataCoveragePct}% cov` : '—'})</strong></div>
+          <div className="row"><span>Missing intervals</span><strong>{missingIntervals}</strong></div>
+          <div className="row"><span>Max pressure deficit</span><strong>{analysis.maxPressureDeficitM != null ? `${analysis.maxPressureDeficitM.toFixed(3)} m` : 'Unavailable'}</strong></div>
+          <div className="row"><span>Reference tariff</span><strong>{bwssb.avgCostPerKlInr != null ? `${bwssb.avgCostPerKlInr} INR/kL (BWSSB avg)` : 'Unavailable'}</strong></div>
+          <div className="row"><span>City-wide BWSSB NRW</span><strong>{nrwDetail}</strong></div>
+          <p style={{ marginTop: 8 }}>
+            Water loss integrates positive feeder excess (max(0, observed − expected) × {stepSec} s) across valid leak intervals. Cost equivalent = (Litres / 1,000) × {bwssb.avgCostPerKlInr ?? '—'} INR/kL (indicative reference only).{' '}
+            {analysis?.lossEstimatorNote ? `${analysis.lossEstimatorNote} ` : ''}
+            {bwssb.nrwDisclaimer}
+          </p>
+        </details>
+      )}
     </>
   )
 }

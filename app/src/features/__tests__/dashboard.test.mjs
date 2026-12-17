@@ -35,13 +35,12 @@ function panel(id, history, analysis = analyze(history), source = history.at(-1)
   return html
 }
 
-test('all eight operator panels render from the actual citywide bundle', () => {
-  assert.equal(features.length,8)
+test('all active operator panels render from the actual citywide bundle', () => {
+  assert.equal(features.length,6)
   for (const f of features) {
     for (const rows of [normal,offline]) assert.ok(panel(f.id, rows.slice(0,6)).length > 50, f.id)
   }
   assert.match(panel('network',normal), /BLR-CTR-Q0/)
-  assert.match(panel('evaluation',normal), /independent ground truth/i)
 })
 
 test('every example and blind run reaches the analytical engine and resets cleanly', () => {
