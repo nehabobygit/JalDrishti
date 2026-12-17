@@ -1,151 +1,295 @@
 # JalDrishti | Intelligent Water Leak Detection and Network Monitoring
 
-**Team-9: Bernoulli’s Crew** · Code4Climate · Problem Statement **03** · Water Security & Conservation
+**Team Bernoulli’s Crew | Code4Climate | Problem Statement 03**
 
-## Project overview and description
+**Theme:** Water Security & Conservation
 
-JalDrishti is a browser-based prototype for monitoring a simulated water distribution network across nine Bengaluru zones. It helps operators decide which zones to inspect first.
+[Live Dashboard](https://jaldrishti-gray.vercel.app)
 
-A sudden rise in water use could mean a leak or a tank filling up. JalDrishti checks how long the change lasts, identifies a likely inspection zone and estimates how much water may be lost.
+## 1. Project Overview
 
-**[Open JalDrishti on Vercel](https://jaldrishti-gray.vercel.app)**
+What if a water distribution network could identify potential leakages before they become visible?
 
-<!-- Dashboard preview ![JalDrishti dashboard](docs/images/dashboard.png) -->
+JalDrishti is an intelligent water network monitoring system that combines hydraulic digital twin modelling, IoT-based telemetry, statistical anomaly detection and geographical visualisation to detect potential water leakages, identify probable leak locations and prioritise maintenance interventions.
 
-<details>
-<summary><strong>Problem Statement 03 · Read the full challenge</strong></summary>
+The prototype models nine Bengaluru water supply zones using real-world infrastructure references and hydraulically simulated sensor observations.
 
-**Intelligent Water Leak Detection and Network Monitoring**
+<!-- ![Dashboard](docs/images/dashboard.png) -->
 
-Significant volumes of treated water are lost as non-revenue water across ageing underground distribution networks, where sparse sensor coverage and fluctuating demand make slow background leaks difficult to distinguish from legitimate usage shifts. Left undetected, persistent pressure drops and subsurface seepage waste scarce water, escalate pumping energy costs, and heighten contamination risks when pipe pressure falls.
+## 2. Problem Statement
 
-Develop an intelligent solution that detects anomalous flow, pressure, or acoustic patterns across a water distribution network, localizes probable leak zones despite incomplete sensor coverage, and prioritizes repair interventions based on estimated water loss and network impact. Your approach may combine hydraulic simulation, mass-balance analytics, time-series anomaly detection, or spatial network modeling to distinguish true leaks from normal demand spikes and support proactive, low-loss water management.
+Ageing underground water distribution networks experience significant water losses due to undetected leakages, limited sensor coverage and fluctuating consumption patterns.
 
-</details>
+The challenge is to distinguish actual leakages from legitimate demand variations, localise probable leakage zones and prioritise repairs based on estimated water loss and network impact.
 
-## Key functionalities
+## 3. Key Functionalities
 
-| Feature | What the operator can do |
+| Feature | Description |
 |---|---|
-| Network monitoring | View nine zones on a map and inspect flow and pressure trends. |
-| Scenario replay | Compare normal supply, tank refills, demand spikes, leaks and sensor outages. |
-| Leak detection | Check whether unexpected flow persists across multiple readings. |
-| Leak localisation | Review likely inspection areas using the available sensor evidence. |
-| Repair prioritisation | Compare estimated water loss, indicative cost and service impact. |
-| Incident history | Track inspection status across sessions when the optional backend is enabled. |
+| Digital Twin | Simulates hydraulic behaviour across Bengaluru supply zones. |
+| IoT Monitoring | Receives simulated ESP32 sensor readings through MQTT. |
+| Leak Detection | Identifies persistent deviations in flow and pressure. |
+| Leak Localisation | Ranks probable leakage locations using hydraulic signatures. |
+| Water Loss Estimation | Estimates potential water loss and associated financial impact. |
+| Service Impact | Identifies junctions experiencing insufficient pressure. |
+| Repair Prioritisation | Ranks incidents according to water loss and network impact. |
+| Historical Storage | Maintains sensor readings, incidents and inspection statuses. |
 
-## Project workflow
+## 4. System Architecture
 
-1. **Prepare the Bengaluru data.** Clean published BWSSB statistics in `analytics/preprocessing.py`. Use consumption and supply figures as background for the model. Published non-revenue water figures include several types of loss, so they cannot identify individual leaks.
-2. **Simulate the network.** Model reservoirs, junctions and pipes with WNTR and EPANET. Generate scenarios with known demand changes, leak events and sensor outages.
-3. **Load the readings.** The dashboard replays five-minute samples from `example_runs.json`. A separate Velxio simulation demonstrates how ESP32 readings can reach the browser through MQTT over WebSockets.
-4. **Calculate unexpected flow.** In `app/src/features/analyticsEngine.js`, subtract adjusted expected demand from observed inflow. Scale the difference using an estimate of normal variability.
-5. **Check for persistence.** Accumulate deviations over time and check whether flow recovers. A short spike that subsides provides weaker evidence of leakage than a sustained excess.
-6. **Rank possible locations.** Compare the available readings with simulated hydraulic signatures. Use the closest matches to narrow the inspection area when sensor coverage is incomplete.
-7. **Estimate consequences.** Accumulate excess volume over valid intervals and count low-pressure junctions. Combine loss and service impact to rank the inspection queue.
-8. **Review and record incidents.** Inspect the evidence behind each candidate and update its status. The optional SQLite backend saves this history.
-9. **Evaluate offline.** Freeze predictions before comparing them with simulated event labels. Report missed leaks, false alarms and runs without a decision separately.
+<!-- ![System Architecture](docs/images/architecture.png) -->
 
-### Architecture and team contributions
-
-<!-- ![JalDrishti architecture showing both input paths, browser analytics, optional storage and offline evaluation](docs/images/architecture.png) -->
-
-1. **Digital twin · Neha** - Python, WNTR and EPANET simulate 9 reservoirs, 45 demand junctions and 65 pipes. The dashboard replays `example_runs.json` with 9 flow meters and 27 pressure sensors sampled every five minutes.
-2. **IoT and dashboard · Freida** - A separate four-channel ESP32 simulation in Velxio sends readings over MQTT. React receives them through WebSockets. Vite builds the app, with Google Maps and a local MapLibre fallback.
-3. **Analytics · Anshika** - JavaScript compares readings with expected demand, checks for persistent excess flow and ranks possible locations using hydraulic signatures. Operators see estimated loss and inspection priority.
-4. **Optional local storage** - Node.js and Express expose seven REST endpoints. SQLite stores readings, incidents and repair status, so an operator can reopen an incident after a refresh.
-
-<!-- Velxio diagrams
-![ESP32 signal path](docs/images/velxio.png)
-![Circuit](docs/images/velxio-circuit.png)
--->
-
-### Detection and prioritisation calculations
-
-- **Residual** = observed flow − adjusted expected flow. A positive value means more water entered the zone than expected.
-- **MAD** (median absolute deviation) helps estimate normal variability. **Z-score** = residual ÷ estimated standard deviation.
-- **CUSUM** accumulates repeated deviations. The basic rule is `C = max(0, previous C + Z − k)`, where `k` allows for normal variation. Persistence and recovery checks help distinguish leaks from brief spikes.
-- **Estimated loss** = sum of positive flow residuals × seconds per valid interval. For example, a constant excess of 0.588 L/s over one five-minute interval gives 0.588 × 300 = 176.4 L. At the historical ₹28/kL reference, 176.4 L corresponds to **₹4.94** in indicative cost.
-- **Inspection score** = `100 × (0.6 × normalized loss + 0.4 × normalized impact)`. Impact considers junctions below 12 m of pressure head. This score ranks inspections.
-
-## Setup and installation instructions
-
-### 1. Install prerequisites
-
-Install Git and open PowerShell.
-
-Use **Node.js 24** and npm. The bundled replay works without Python, a device or the backend.
-
-### 2. Clone the repository and install frontend dependencies
-
-```powershell
-git clone https://github.com/nehabobygit/JalDrishti.git
-cd JalDrishti/app
-npm ci
+```mermaid
+flowchart TD
+    A[Bengaluru Water Datasets] --> B[Data Preprocessing]
+    B --> C[Hydraulic Digital Twin]
+    C --> D[Simulated Sensor Readings]
+    E[ESP32 IoT Simulation] --> F[MQTT Broker]
+    D --> G[Analytics Engine]
+    F --> G
+    G --> H[Leak Detection and Localisation]
+    H --> I[Water Loss and Service Impact]
+    I --> J[Inspection Prioritisation]
+    J --> K[Interactive Dashboard]
+    K <--> L[Express REST API]
+    L <--> M[(SQLite Database)]
 ```
 
-### 3. Start the dashboard
+## 5. Datasets and Data Sources
 
-```powershell
+JalDrishti combines publicly available Bengaluru water supply datasets with hydraulic simulations.
+
+| Dataset | Application |
+|---|---|
+| BWSSB Consumption Categories | Understanding water consumption patterns. |
+| BWSSB Population and Water Supply Requirements | Estimating demand and supply requirements. |
+| BWSSB Water Supply System Key Figures | Infrastructure and network modelling references. |
+| SUEZ Bengaluru Leakage Study | Reference values for leakage magnitudes. |
+| WNTR and EPANET Simulation | Generating flow, pressure and labelled leakage scenarios. |
+| SQLite Historical Records | Preserving incoming readings and detected incidents for future analysis. |
+
+### Data Sources
+
+- [BWSSB – OpenCity](https://data.opencity.in/dataset/bwssb-data)
+- [SUEZ India – Bengaluru Leakage Study](https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf)
+- [WNTR](https://usepa.github.io/WNTR/)
+- [EPANET](https://www.epa.gov/water-research/epanet)
+
+## 6. Project Procedure and Workflow
+
+### Step 1 — Data Collection and Preprocessing
+
+Bengaluru water supply datasets are collected, cleaned and standardised. Relevant consumption, population and infrastructure parameters are extracted and converted into structured CSV and JSON formats.
+
+### Step 2 — Hydraulic Digital Twin
+
+A representative water distribution network is developed using Python, WNTR and EPANET to simulate water flow, pressure variations and leakage conditions.
+
+| Network Parameter | Configuration |
+|---|---:|
+| Supply Zones | 9 |
+| Reservoirs | 9 |
+| Demand Junctions | 45 |
+| Pipelines | 65 |
+| Flow Sensors | 9 |
+| Pressure Sensors | 27 |
+| Total Virtual Sensors | 36 |
+| Simulation Scenarios | 38 |
+| Sampling Interval | 5 minutes |
+
+The network represents Shivajinagar, Yelahanka, Thanisandra, Whitefield, Bellandur–Sarjapur Road, JP Nagar, Kengeri, Nagarbhavi and Dasarahalli.
+
+<!-- ![Network Map](docs/images/network-map.webp) -->
+
+### Step 3 — IoT Integration
+
+A four-channel ESP32 simulation is developed using Velxio. Sensor readings are transmitted through the EMQX MQTT broker and received by the dashboard using MQTT over WebSockets.
+
+This demonstrates how connected monitoring devices can be integrated into the system.
+
+<!-- ![IoT Circuit](docs/images/velxio-circuit.png) -->
+
+### Step 4 — Intelligent Leakage Detection
+
+The analytics engine compares observed sensor readings against expected hydraulic behaviour.
+
+| Technique | Purpose |
+|---|---|
+| Mass Balance | Identifies unexplained water flow. |
+| Adaptive Baseline | Accounts for changing consumption patterns. |
+| Median Absolute Deviation (MAD) | Estimates normal sensor variability. |
+| Z-Score | Measures the magnitude of deviations. |
+| CUSUM | Detects accumulated and persistent anomalies. |
+| Persistence and Recovery Analysis | Distinguishes sustained leakage from temporary demand spikes. |
+
+The fundamental flow residual is calculated as:
+
+**Flow Residual = Observed Flow − Adjusted Expected Flow**
+
+Persistent unexplained deviations are investigated as potential leakage events.
+
+### Step 5 — Leakage Localisation
+
+Observed flow and pressure deviations are compared with simulated hydraulic signatures to identify and rank probable leakage locations, including areas with incomplete sensor coverage.
+
+### Step 6 — Water Loss and Repair Prioritisation
+
+Potential water loss is estimated by accumulating positive flow residuals over valid time intervals.
+
+**Estimated Water Loss = Σ (Positive Flow Residual × Time Interval)**
+
+Repair priority is calculated using:
+
+**Priority Score = 100 × (0.6 × Normalised Water Loss + 0.4 × Normalised Service Impact)**
+
+This helps operators prioritise incidents with greater potential water loss and service disruption.
+
+### Step 7 — Database and Historical Storage
+
+A Node.js and Express.js backend connected to SQLite provides persistent storage through REST APIs.
+
+The database maintains:
+
+- Timestamped sensor readings
+- Sensor identifiers, units and data sources
+- Detected leakage incidents
+- Estimated water loss and financial impact
+- Inspection priorities and repair statuses
+
+Records are stored in a consistent structure, supporting the gradual development of a historical dataset for future analysis and model refinement.
+
+## 7. Technology Stack
+
+| Component | Technologies |
+|---|---|
+| Frontend | React.js, JavaScript, Vite |
+| Backend | Node.js, Express.js |
+| Database | SQLite |
+| Data Processing | Python, Pandas, NumPy |
+| Hydraulic Simulation | WNTR, EPANET |
+| IoT Simulation | ESP32, Velxio |
+| Communication | MQTT, EMQX, WebSockets |
+| Geographical Visualisation | Google Maps, MapLibre |
+| Deployment | Vercel |
+
+## 8. Setup and Installation
+
+### Prerequisites
+
+- Git
+- Node.js 24
+- npm
+- Python for hydraulic simulation and offline analytics
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/nehabobygit/JalDrishti.git
+cd JalDrishti
+```
+
+### Start the Frontend
+
+```bash
+cd app
+npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Confirm that the dashboard loads and you can select a zone. Keep this terminal running.
+Open the local URL displayed in the terminal.
 
-### 4. Enable SQLite incident history (optional)
+The bundled simulation can run independently without physical IoT devices or a backend connection.
 
-In a second PowerShell terminal, from the repository root, run
+### Start the Backend
 
-```powershell
+Open a second terminal from the repository root.
+
+```bash
 cd backend
 npm ci
 npm start
 ```
 
-Check [API health](http://127.0.0.1:5000/api/health). Stop the frontend with Ctrl+C, then restart it from the `app` folder.
+Verify backend connectivity:
+
+[http://127.0.0.1:5000/api/health](http://127.0.0.1:5000/api/health)
+
+### Connect Frontend and Backend
+
+Restart the frontend from the `app` directory using PowerShell.
 
 ```powershell
 $env:VITE_BACKEND_URL="http://127.0.0.1:5000"
 npm run dev
 ```
 
-Open **Inspection Queue → Incident History**. Change an incident to **Under Inspection** and refresh to verify persistence. See [backend setup](backend/README.md).
+The dashboard can now store and retrieve historical records using SQLite.
 
-## Usage instructions
+## 9. Usage Instructions
 
-Open the [hosted dashboard](https://jaldrishti-gray.vercel.app) or your local Vite URL. Use the bundled replay for this walkthrough.
+1. Open the [JalDrishti Dashboard](https://jaldrishti-gray.vercel.app).
+2. Select a geographical supply zone.
+3. Choose a simulation scenario.
+4. Press **Play** to begin monitoring.
+5. Observe flow and pressure variations under **Sensor Trends**.
+6. Review detected anomalies under **Leak Detection**.
+7. Identify probable leakage locations under **Localisation**.
+8. Examine estimated water loss under **Service Impact**.
+9. Review and update maintenance priorities through **Inspection Queue**.
 
-1. Select **North / Yelahanka** and choose **Sudden Leakage**.
-2. Press **Play** and advance to **40 min** of simulated time.
-3. Open **Sensor Trends** for North. Compare the flow change with the pressure readings over the same intervals.
-4. In **Leak Detection**, check whether the excess flow persists. Open **Localisation** to see which area the system suggests inspecting.
-5. In **Service Impact**, check how many junctions fall below the pressure threshold. Review the estimated loss and priority in **Inspection Queue**.
-6. Switch to **Consumption Spike** and repeat the replay for the same zone and duration. Compare how quickly flow returns to the expected range and whether the alert changes.
+### Available Simulation Scenarios
 
-### Other scenarios to explore
-
-| Scenario | What to watch |
+| Scenario | Behaviour |
 |---|---|
-| Normal supply / tank refill | Expected use and scheduled extra demand |
-| Consumption spike | A short rise that returns towards normal |
-| Sudden / gradual leak | An abrupt jump or a slow increase in unexplained flow |
-| Pressure sensor outage | A missing reading and its effect on available evidence |
+| Normal Supply | Regular network operation |
+| Tank Refill | Scheduled additional consumption |
+| Consumption Spike | Temporary increase in demand |
+| Gradual Leakage | Progressively increasing water loss |
+| Sudden Leakage | Abrupt leakage event |
+| Pressure Sensor Outage | Incomplete sensor availability |
 
-<!-- ![Representative Bengaluru network showing a suspected leak in North / Yelahanka](docs/images/network-map.webp) -->
+### Recommended Demonstration
 
-*The nine-zone map shows simulated links. Actual underground routes have not been verified.*
+Select **North / Yelahanka → Sudden Leakage → Play → 40 minutes**.
 
-## Evidence and limitations
+Observe the sensor trends, leakage evidence, probable location, estimated water loss and inspection priority. Repeat with a Consumption Spike to compare the network behaviour.
 
-On 13 simulated runs, the final detector caught **2 of 9 leaks**, raised **0 false alarms across 4 controls** and reached a decision in **12 of 13 runs**. Accuracy was **46.15%** and recall was **22.22%**. This was a retrospective evaluation on previously reviewed scenarios. Decision coverage rose from 15.38% to 92.31%, while recall stayed unchanged.
+## 10. Data Availability and Limitations
 
-Short, low-flow leaks can be obscured by sensor noise. Locations are inspection candidates, and excess flow can include unexpected demand. Detection runs while the browser is open. The Vercel frontend requires a separately hosted API for shared storage.
+The primary limitation of JalDrishti is the limited availability of continuous, standardised and labelled real-world water distribution sensor data.
 
-## Data and references
+Reliable leakage detection depends on sufficient historical observations covering normal consumption, seasonal variations, pressure fluctuations and verified leakage events.
 
-| Source | What it contributes |
+To address this challenge, JalDrishti incorporates two complementary approaches:
+
+- **Hydraulic Digital Twin:** Generates controlled, repeatable and physically informed scenarios to support development and testing under limited data availability.
+- **Persistent Data Collection:** Stores incoming sensor readings and incident records in a structured SQLite database, enabling the gradual creation of a consistent historical dataset.
+
+As more observations and verified field outcomes become available, this dataset can support improved baseline estimation, threshold calibration and future model validation.
+
+The current prototype uses simulated hydraulic and IoT observations supported by published Bengaluru water infrastructure references. Field validation remains an important next step.
+
+## 11. Future Scope
+
+- Integration with physical flow and pressure sensors.
+- Continuous collection of real-world municipal telemetry.
+- Machine learning-based anomaly detection using verified historical data.
+- Integration of acoustic leakage detection.
+- Automated maintenance notifications.
+- Expansion to larger water distribution networks.
+
+## 12. Team Contributions
+
+**Team Bernoulli’s Crew**
+
+| Team Member | Contribution |
 |---|---|
-| [BWSSB via OpenCity](https://data.opencity.in/dataset/bwssb-data) | Published consumption, population, supply and infrastructure statistics for Bengaluru. Non-revenue water includes commercial losses as well as physical leaks. |
-| [SUEZ India · Asia Water Forum 2018](https://events.development.asia/sites/default/files/materials/2018/10/201810-cases-study-india-non-revenue-water.pdf) | Published field leakage averages used as magnitude references. |
-| [WNTR](https://usepa.github.io/WNTR/) and [EPANET](https://www.epa.gov/water-research/epanet) | Our simulated network, hydraulic readings, leak events and evaluation labels. Velxio inputs are also simulated. No live BWSSB feed is used. |
-| [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [OpenFreeMap](https://openfreemap.org/) · [OpenMapTiles](https://openmaptiles.org/) | Geographic map context. |
+| Anshika Sharon Sonwani | Data collection, preprocessing, statistical analytics, leakage detection, localisation, water loss estimation, repair prioritisation, backend development, REST APIs and database integration. |
+| Neha | Hydraulic digital twin, network modelling, WNTR and EPANET simulations, sensor placement and scenario generation. |
+| Freida | Frontend development, interactive dashboard, geographical visualisation, ESP32 simulation, MQTT integration and deployment. |
+
+---
+
+**JalDrishti — Every Drop Accounted For.**
+
+Developed for Code4Climate under the theme of Water Security & Conservation.
