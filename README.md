@@ -7,7 +7,7 @@
 [Live Dashboard](https://jaldrishti-gray.vercel.app)
 
 ## 1. Project Overview
-
+![JalDrishti Dashboard](docs/images/main-dashboard.jpeg)
 What if a water distribution network could identify potential leakages before they become visible?
 
 JalDrishti is an intelligent water network monitoring system that combines hydraulic digital twin modelling, IoT-based telemetry, statistical anomaly detection and geographical visualisation to detect potential water leakages, identify probable leak locations and prioritise maintenance interventions.
@@ -82,7 +82,7 @@ JalDrishti combines publicly available Bengaluru water supply datasets with hydr
 Bengaluru water supply datasets are collected, cleaned and standardised. Relevant consumption, population and infrastructure parameters are extracted and converted into structured CSV and JSON formats.
 
 ### Step 2 -Hydraulic Digital Twin
-
+![Bengaluru Water Distribution Network](docs/images/map.jpeg)
 A representative water distribution network is developed using Python, WNTR and EPANET to simulate water flow, pressure variations and leakage conditions.
 
 | Network Parameter | Configuration |
@@ -99,7 +99,7 @@ A representative water distribution network is developed using Python, WNTR and 
 
 The network represents Shivajinagar, Yelahanka, Thanisandra, Whitefield, Bellandur–Sarjapur Road, JP Nagar, Kengeri, Nagarbhavi and Dasarahalli.
 
-<!-- ![Network Map](docs/images/network-map.webp) -->
+![Hydraulic Digital Twin Simulation](docs/images/simulation.jpeg)
 
 ### Step 3 -IoT Integration
 
@@ -107,7 +107,7 @@ A four-channel ESP32 simulation is developed using Velxio. Sensor readings are t
 
 This demonstrates how connected monitoring devices can be integrated into the system.
 
-<!-- ![IoT Circuit](docs/images/velxio-circuit.png) -->
+![Velxio ESP32 IoT Simulation](docs/images/velxio.jpeg)
 
 ### Step 4 -Intelligent Leakage Detection
 
