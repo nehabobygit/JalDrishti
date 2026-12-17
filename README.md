@@ -1,6 +1,6 @@
 # JalDrishti | Intelligent Water Leak Detection and Network Monitoring
 
-**Team Bernoulli’s Crew | Code4Climate | Problem Statement 03**
+**Team-9: Bernoulli’s Crew | Code4Climate | Problem Statement 03**
 
 **Theme:** Water Security & Conservation
 
@@ -77,11 +77,11 @@ JalDrishti combines publicly available Bengaluru water supply datasets with hydr
 
 ## 6. Project Procedure and Workflow
 
-### Step 1 — Data Collection and Preprocessing
+### Step 1 -Data Collection and Preprocessing
 
 Bengaluru water supply datasets are collected, cleaned and standardised. Relevant consumption, population and infrastructure parameters are extracted and converted into structured CSV and JSON formats.
 
-### Step 2 — Hydraulic Digital Twin
+### Step 2 -Hydraulic Digital Twin
 
 A representative water distribution network is developed using Python, WNTR and EPANET to simulate water flow, pressure variations and leakage conditions.
 
@@ -101,7 +101,7 @@ The network represents Shivajinagar, Yelahanka, Thanisandra, Whitefield, Belland
 
 <!-- ![Network Map](docs/images/network-map.webp) -->
 
-### Step 3 — IoT Integration
+### Step 3 -IoT Integration
 
 A four-channel ESP32 simulation is developed using Velxio. Sensor readings are transmitted through the EMQX MQTT broker and received by the dashboard using MQTT over WebSockets.
 
@@ -109,7 +109,7 @@ This demonstrates how connected monitoring devices can be integrated into the sy
 
 <!-- ![IoT Circuit](docs/images/velxio-circuit.png) -->
 
-### Step 4 — Intelligent Leakage Detection
+### Step 4 -Intelligent Leakage Detection
 
 The analytics engine compares observed sensor readings against expected hydraulic behaviour.
 
@@ -128,11 +128,11 @@ The fundamental flow residual is calculated as:
 
 Persistent unexplained deviations are investigated as potential leakage events.
 
-### Step 5 — Leakage Localisation
+### Step 5 -Leakage Localisation
 
 Observed flow and pressure deviations are compared with simulated hydraulic signatures to identify and rank probable leakage locations, including areas with incomplete sensor coverage.
 
-### Step 6 — Water Loss and Repair Prioritisation
+### Step 6 -Water Loss and Repair Prioritisation
 
 Potential water loss is estimated by accumulating positive flow residuals over valid time intervals.
 
@@ -144,7 +144,7 @@ Repair priority is calculated using:
 
 This helps operators prioritise incidents with greater potential water loss and service disruption.
 
-### Step 7 — Database and Historical Storage
+### Step 7 -Database and Historical Storage
 
 A Node.js and Express.js backend connected to SQLite provides persistent storage through REST APIs.
 
@@ -290,6 +290,6 @@ The current prototype uses simulated hydraulic and IoT observations supported by
 
 ---
 
-**JalDrishti — Every Drop Accounted For.**
+**JalDrishti -Every Drop Accounted For.**
 
 Developed for Code4Climate under the theme of Water Security & Conservation.
