@@ -1,0 +1,3 @@
+# Preserve the EPA bytes checked by benchmark.py.
+tutorial.inp -text
+tutorial_reference.txt -text
